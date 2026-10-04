@@ -52,81 +52,190 @@ exports.handler = async function (event, context) {
     const safeCollege = collegeName || 'كلية طب الأسنان';
     const safeDean = deanName || 'الأستاذ الموقر';
     const safePhone = phone || 'غير محدد';
+    const isForgotPassword = payload.type === 'forgot_password' || payload.action === 'forgot_password';
 
-    const mailOptions = {
-      from: `"منظومة طب الأسنان" <${SMTP_USER}>`,
-      to: email,
-      subject: `كود التحقق لمنظومة كليات طب الأسنان: ${otp}`,
-      text: `مرحباً ${safeDean}،\n\nرمز التحقق (OTP) الخاص بك لتقديم طلب تسجيل (${safeCollege}) هو:\n\n${otp}\n\nرقم الهاتف: ${safePhone}\n\nإدارة منظومة كليات طب الأسنان العراقية.`,
-      html: `
-        <!DOCTYPE html>
-        <html dir="rtl" lang="ar">
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 24px; direction: rtl; text-align: right; }
-            .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
-            .header { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff; padding: 28px 24px; text-align: center; }
-            .header h1 { margin: 0 0 6px 0; font-size: 20px; font-weight: 800; }
-            .header p { margin: 0; font-size: 13px; opacity: 0.9; }
-            .content { padding: 28px 24px; color: #1e293b; line-height: 1.7; }
-            .greeting { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #0f172a; }
-            .otp-box { margin: 24px 0; background: #f0fdf4; border: 2px dashed #16a34a; border-radius: 14px; padding: 20px; text-align: center; }
-            .otp-title { font-size: 13px; font-weight: 700; color: #15803d; margin-bottom: 8px; }
-            .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #0f766e; direction: ltr; display: inline-block; }
-            .meta-table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px; background: #f8fafc; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
-            .meta-table td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
-            .meta-label { color: #64748b; font-weight: 600; width: 35%; }
-            .meta-value { color: #0f172a; font-weight: 700; }
-            .warning { margin-top: 22px; font-size: 12px; color: #64748b; line-height: 1.6; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-            .footer { background: #f8fafc; padding: 16px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <div class="header">
-              <h1>منظومة كليات طب الأسنان العراقية 🎓</h1>
-              <p>بوابة إدارة العيادات التعليمية والاعتماد السريري</p>
+    let mailOptions;
+
+    if (isForgotPassword) {
+      // High-Priority Google Security Prompt & Recovery Template
+      mailOptions = {
+        from: `"أمان المنظومة • عمادة الكلية" <${SMTP_USER}>`,
+        to: email,
+        subject: `كود التحقق [ ${otp} ] • نعم، هذا أنا (تأكيد استرداد حساب عميد الكلية)`,
+        priority: 'high',
+        headers: {
+          'X-Priority': '1',
+          'Importance': 'high',
+          'X-MSMail-Priority': 'High'
+        },
+        text: `[تنبيه أمان Google] نعم، هذا أنا - تأكيد استرداد حساب عميد الكلية\n\nكود التحقق الأمني الخاص بك هو: ${otp}\n\nمرحباً ${safeDean}،\nتلقينا طلباً لإعادة تعيين كلمة المرور لحساب عمادة (${safeCollege}).\nإذا كنت أنت صاحب الطلب، يرجى إدخال رمز التحقق الموضح أعلاه لإتمام تعيين كلمة المرور الجديدة.\n\nرمز التحقق: ${otp}\nصالح لمدة 10 دقائق فقط. لا تشارك هذا الرمز مع أي شخص.`,
+        html: `
+          <!DOCTYPE html>
+          <html dir="rtl" lang="ar">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>تأكيد أمان استرداد الحساب</title>
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 16px; direction: rtl; text-align: right; }
+              .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 30px -5px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
+              .header { background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: #ffffff; padding: 26px 22px; text-align: center; }
+              .header-icon { width: 52px; height: 52px; background: rgba(255,255,255,0.2); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 10px; }
+              .header h1 { margin: 0 0 6px 0; font-size: 20px; font-weight: 800; }
+              .header p { margin: 0; font-size: 13px; opacity: 0.95; }
+              .content { padding: 26px 22px; color: #1e293b; line-height: 1.7; }
+              .prompt-box { background: #f0fdf4; border: 2px solid #22c55e; border-radius: 16px; padding: 22px 18px; text-align: center; margin: 20px 0; box-shadow: 0 4px 12px rgba(34,197,94,0.12); }
+              .badge-yes { display: inline-block; background: #16a34a; color: #ffffff; padding: 7px 20px; border-radius: 9999px; font-size: 14px; font-weight: 800; margin-bottom: 12px; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(22,163,74,0.3); }
+              .prompt-title { font-size: 16px; font-weight: 800; color: #14532d; margin-bottom: 8px; }
+              .prompt-desc { font-size: 13px; color: #15803d; margin-bottom: 16px; }
+              .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 42px; font-weight: 900; letter-spacing: 10px; color: #0f766e; background: #ffffff; padding: 14px 22px; border-radius: 14px; border: 2px dashed #16a34a; display: inline-block; direction: ltr; box-shadow: inset 0 2px 4px rgba(0,0,0,0.04); }
+              .otp-validity { font-size: 12px; color: #64748b; margin-top: 12px; font-weight: 600; }
+              .meta-table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
+              .meta-table td { padding: 11px 14px; border-bottom: 1px solid #e2e8f0; }
+              .meta-label { color: #64748b; font-weight: 600; width: 35%; }
+              .meta-value { color: #0f172a; font-weight: 700; }
+              .security-notice { margin-top: 22px; padding: 14px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; font-size: 12px; color: #991b1b; line-height: 1.6; }
+              .footer { background: #f8fafc; padding: 18px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+            </style>
+          </head>
+          <body>
+            <!-- Notification Preheader Preview (Shows on Phone Lockscreen / Banner) -->
+            <div style="display:none;font-size:1px;color:#333;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">
+              رمز التحقق: [ ${otp} ] • نعم، هذا أنا (تأكيد استرداد حساب عميد الكلية: ${safeCollege}) • صالح لمدة 10 دقائق
             </div>
-            <div class="content">
-              <div class="greeting">مرحباً ${safeDean}،</div>
-              <p style="margin: 0; font-size: 14px; color: #334155;">
-                تلقينا طلباً لتقديم اعتماد وتسجيل كلية جديدة في المنظومة. يرجى استخدام رمز التحقق الأمني الموضح أدناه لإتمام طلبك:
-              </p>
 
-              <div class="otp-box">
-                <div class="otp-title">رمز التحقق الأمني المؤقت (OTP):</div>
-                <div class="otp-code">${otp}</div>
-                <div style="font-size: 11px; color: #64748b; margin-top: 8px;">صالح لمدة 10 دقائق فقط. لا تشارك هذا الرمز مع أي شخص.</div>
+            <div class="card">
+              <div class="header">
+                <div class="header-icon">🛡️</div>
+                <h1>تأكيد أمان استرداد الحساب • عمادة الكلية</h1>
+                <p>Google Account Security Prompt • منظومة كليات طب الأسنان</p>
               </div>
+              <div class="content">
+                <p style="margin: 0; font-size: 14px; color: #334155; font-weight: 600;">
+                  مرحباً سيادة العميد (<strong>${safeDean}</strong>)،
+                </p>
+                <p style="margin: 8px 0 0 0; font-size: 13px; color: #475569;">
+                  تلقينا طلباً من المنظومة لإعادة تعيين كلمة المرور لحساب عمادة الكلية. للتحقق من هويتك وتأكيد الطلب، استخدم الرمز أدناه:
+                </p>
 
-              <table class="meta-table">
-                <tr>
-                  <td class="meta-label">اسم الكلية:</td>
-                  <td class="meta-value">${safeCollege}</td>
-                </tr>
-                <tr>
-                  <td class="meta-label">البريد الإلكتروني:</td>
-                  <td class="meta-value" dir="ltr" style="text-align: right;">${email}</td>
-                </tr>
-                <tr>
-                  <td class="meta-label">رقم الهاتف:</td>
-                  <td class="meta-value" dir="ltr" style="text-align: right;">${safePhone}</td>
-                </tr>
-              </table>
+                <!-- Google-style Security Prompt & Big Confirmation Card -->
+                <div class="prompt-box">
+                  <div class="badge-yes">✅ نعم، هذا أنا (Yes, it's me)</div>
+                  <div class="prompt-title">تأكيد وموافقة استرداد الحساب</div>
+                  <div class="prompt-desc">رمز التحقق الأمني المباشر (OTP Verification Code):</div>
+                  <div class="otp-code">${otp}</div>
+                  <div class="otp-validity">⏱️ صالح للاستخدام لمرة واحدة فقط لمدة 10 دقائق</div>
+                </div>
 
-              <div class="warning">
-                ⚠️ إذا لم تكن أنت من قام بطلب تسجيل الكلية، يرجى تجاهل هذه الرسالة بأمان.
+                <table class="meta-table">
+                  <tr>
+                    <td class="meta-label">الكلية:</td>
+                    <td class="meta-value">${safeCollege}</td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label">الحساب المصرح له:</td>
+                    <td class="meta-value">عميد الكلية / أدمن الكلية 🎓</td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label">البريد الإلكتروني:</td>
+                    <td class="meta-value" dir="ltr" style="text-align: right;">${email}</td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label">نوع الإجراء:</td>
+                    <td class="meta-value" style="color: #0f766e;">إعادة تعيين كلمة المرور (Password Reset)</td>
+                  </tr>
+                </table>
+
+                <div class="security-notice">
+                  ⚠️ <strong>تنبيه أمني هام:</strong> إذا لم تكن أنت من طلب استرداد كلمة المرور، يرجى تجاهل هذه الرسالة. لا تشارك هذا الرمز مع أي شخص للحفاظ على أمان المنظومة.
+                </div>
+              </div>
+              <div class="footer">
+                جمهورية العراق - وزارة التعليم العالي والبحث العلمي &copy; 2026-2027<br>
+                النظام الأكاديمي الموحد للتدريب السريري والتقييم العملي
               </div>
             </div>
-            <div class="footer">
-              جمهورية العراق - وزارة التعليم العالي والبحث العلمي &copy; 2026-2027
+          </body>
+          </html>
+        `
+      };
+    } else {
+      // Standard College Registration Template
+      mailOptions = {
+        from: `"منظومة طب الأسنان" <${SMTP_USER}>`,
+        to: email,
+        subject: `كود التحقق لمنظومة كليات طب الأسنان: ${otp}`,
+        text: `مرحباً ${safeDean}،\n\nرمز التحقق (OTP) الخاص بك لتقديم طلب تسجيل (${safeCollege}) هو:\n\n${otp}\n\nرقم الهاتف: ${safePhone}\n\nإدارة منظومة كليات طب الأسنان العراقية.`,
+        html: `
+          <!DOCTYPE html>
+          <html dir="rtl" lang="ar">
+          <head>
+            <meta charset="utf-8">
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 24px; direction: rtl; text-align: right; }
+              .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+              .header { background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); color: #ffffff; padding: 28px 24px; text-align: center; }
+              .header h1 { margin: 0 0 6px 0; font-size: 20px; font-weight: 800; }
+              .header p { margin: 0; font-size: 13px; opacity: 0.9; }
+              .content { padding: 28px 24px; color: #1e293b; line-height: 1.7; }
+              .greeting { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #0f172a; }
+              .otp-box { margin: 24px 0; background: #f0fdf4; border: 2px dashed #16a34a; border-radius: 14px; padding: 20px; text-align: center; }
+              .otp-title { font-size: 13px; font-weight: 700; color: #15803d; margin-bottom: 8px; }
+              .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 8px; color: #0f766e; direction: ltr; display: inline-block; }
+              .meta-table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px; background: #f8fafc; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; }
+              .meta-table td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+              .meta-label { color: #64748b; font-weight: 600; width: 35%; }
+              .meta-value { color: #0f172a; font-weight: 700; }
+              .warning { margin-top: 22px; font-size: 12px; color: #64748b; line-height: 1.6; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+              .footer { background: #f8fafc; padding: 16px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+            </style>
+          </head>
+          <body>
+            <div class="card">
+              <div class="header">
+                <h1>منظومة كليات طب الأسنان العراقية 🎓</h1>
+                <p>بوابة إدارة العيادات التعليمية والاعتماد السريري</p>
+              </div>
+              <div class="content">
+                <div class="greeting">مرحباً ${safeDean}،</div>
+                <p style="margin: 0; font-size: 14px; color: #334155;">
+                  تلقينا طلباً لتقديم اعتماد وتسجيل كلية جديدة في المنظومة. يرجى استخدام رمز التحقق الأمني الموضح أدناه لإتمام طلبك:
+                </p>
+
+                <div class="otp-box">
+                  <div class="otp-title">رمز التحقق الأمني المؤقت (OTP):</div>
+                  <div class="otp-code">${otp}</div>
+                  <div style="font-size: 11px; color: #64748b; margin-top: 8px;">صالح لمدة 10 دقائق فقط. لا تشارك هذا الرمز مع أي شخص.</div>
+                </div>
+
+                <table class="meta-table">
+                  <tr>
+                    <td class="meta-label">اسم الكلية:</td>
+                    <td class="meta-value">${safeCollege}</td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label">البريد الإلكتروني:</td>
+                    <td class="meta-value" dir="ltr" style="text-align: right;">${email}</td>
+                  </tr>
+                  <tr>
+                    <td class="meta-label">رقم الهاتف:</td>
+                    <td class="meta-value" dir="ltr" style="text-align: right;">${safePhone}</td>
+                  </tr>
+                </table>
+
+                <div class="warning">
+                  ⚠️ إذا لم تكن أنت من قام بطلب تسجيل الكلية، يرجى تجاهل هذه الرسالة بأمان.
+                </div>
+              </div>
+              <div class="footer">
+                جمهورية العراق - وزارة التعليم العالي والبحث العلمي &copy; 2026-2027
+              </div>
             </div>
-          </div>
-        </body>
-        </html>
-      `
-    };
+          </body>
+          </html>
+        `
+      };
+    }
 
     const info = await transporter.sendMail(mailOptions);
     console.log('OTP Email successfully sent:', info.messageId);

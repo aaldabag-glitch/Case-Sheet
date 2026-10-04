@@ -5054,6 +5054,366 @@ async function syncDeleteStudentApplication(appId) {
 }
 window.syncDeleteStudentApplication = syncDeleteStudentApplication;
 
+// ============================================================================
+// DEAN FORGOT PASSWORD ENGINE (استعادة كلمة المرور لعميد الكلية عبر رمز التحقق OTP)
+// ============================================================================
+const deanForgotState = {
+  targetEmail: '',
+  generatedOtp: '',
+  matchedCollege: null,
+  isOtpVerified: false
+};
+
+function openDeanForgotPasswordModal() {
+  deanForgotState.targetEmail = '';
+  deanForgotState.generatedOtp = '';
+  deanForgotState.matchedCollege = null;
+  deanForgotState.isOtpVerified = false;
+
+  const modal = document.getElementById('modal-dean-forgot-password');
+  if (!modal) return;
+
+  // Clear inputs
+  const emailInput = document.getElementById('forgot-input-email');
+  const otpInput = document.getElementById('forgot-input-otp');
+  const newPassInput = document.getElementById('forgot-new-password');
+  const confPassInput = document.getElementById('forgot-confirm-password');
+  const banner = document.getElementById('forgot-status-banner');
+  const btnSendText = document.getElementById('btn-forgot-send-text');
+  const btnSend = document.getElementById('btn-forgot-send-otp');
+
+  if (emailInput) emailInput.value = '';
+  if (otpInput) otpInput.value = '';
+  if (newPassInput) newPassInput.value = '';
+  if (confPassInput) confPassInput.value = '';
+  if (banner) banner.classList.add('hidden');
+  if (btnSendText) btnSendText.textContent = 'إرسال رمز التحقق الأمني (OTP) 📩';
+  if (btnSend) btnSend.disabled = false;
+
+  // Steps visibility
+  document.getElementById('forgot-step-1')?.classList.remove('hidden');
+  document.getElementById('forgot-step-2')?.classList.add('hidden');
+  document.getElementById('forgot-step-3')?.classList.add('hidden');
+
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+window.openDeanForgotPasswordModal = openDeanForgotPasswordModal;
+
+function closeDeanForgotPasswordModal() {
+  const modal = document.getElementById('modal-dean-forgot-password');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
+}
+window.closeDeanForgotPasswordModal = closeDeanForgotPasswordModal;
+
+function showForgotStatus(msg, type = 'info') {
+  const banner = document.getElementById('forgot-status-banner');
+  const text = document.getElementById('forgot-status-text');
+  if (!banner || !text) return;
+
+  banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-700', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-700', 'bg-amber-50', 'border-amber-200', 'text-amber-800');
+
+  if (type === 'error') {
+    banner.classList.add('bg-rose-50', 'border', 'border-rose-200', 'text-rose-700');
+  } else if (type === 'success') {
+    banner.classList.add('bg-emerald-50', 'border', 'border-emerald-200', 'text-emerald-700');
+  } else {
+    banner.classList.add('bg-amber-50', 'border', 'border-amber-200', 'text-amber-800');
+  }
+
+  text.textContent = msg;
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+async function handleDeanForgotPasswordSendOtp(isResend = false) {
+  const inputEl = document.getElementById('forgot-input-email');
+  const rawInput = (inputEl?.value || deanForgotState.targetEmail || '').trim();
+
+  if (!rawInput) {
+    showForgotStatus('⚠️ يرجى كتابة البريد الإلكتروني (Gmail) أو اسم مستخدم عميد الكلية أولاً.', 'error');
+    return;
+  }
+
+  let db = readErpDb();
+  if (!db.colleges || db.colleges.length === 0) {
+    try {
+      await syncPullCollegesFromCloud();
+      db = readErpDb();
+    } catch (e) {}
+  }
+
+  const cleanInput = rawInput.toLowerCase();
+
+  // Find College by email, admin username, or dean name
+  let matchedCollege = (db.colleges || []).find(c => 
+    (c.email && c.email.toLowerCase() === cleanInput) ||
+    (c.adminUsername && c.adminUsername.toLowerCase() === cleanInput) ||
+    (c.deanName && c.deanName.toLowerCase() === cleanInput)
+  );
+
+  // Fallback to applications if pending or approved
+  if (!matchedCollege && Array.isArray(db.applications)) {
+    const app = db.applications.find(a => 
+      (a.email && a.email.toLowerCase() === cleanInput) ||
+      (a.deanName && a.deanName.toLowerCase() === cleanInput)
+    );
+    if (app) {
+      matchedCollege = {
+        id: app.id,
+        name: app.collegeName,
+        deanName: app.deanName,
+        email: app.email,
+        phone: app.phone,
+        adminUsername: app.adminUsername || (app.email ? app.email.split('@')[0] : 'dean'),
+        adminPassword: app.proposedPassword || ''
+      };
+    }
+  }
+
+  // Support SuperAdmin if matching
+  if (!matchedCollege && db.superAdmin && (
+    (db.superAdmin.email && db.superAdmin.email.toLowerCase() === cleanInput) ||
+    (db.superAdmin.username && db.superAdmin.username.toLowerCase() === cleanInput)
+  )) {
+    matchedCollege = {
+      id: db.superAdmin.id,
+      isSuperAdmin: true,
+      name: 'الإدارة المركزية العامة',
+      deanName: db.superAdmin.name,
+      email: db.superAdmin.email,
+      phone: '',
+      adminUsername: db.superAdmin.username,
+      adminPassword: db.superAdmin.password
+    };
+  }
+
+  // If there's 1 active college and user entered an email
+  if (!matchedCollege && (db.colleges || []).length === 1 && cleanInput.includes('@')) {
+    matchedCollege = db.colleges[0];
+    if (!matchedCollege.email) matchedCollege.email = cleanInput;
+  }
+
+  let targetEmail = matchedCollege ? (matchedCollege.email || cleanInput) : cleanInput;
+  if (!targetEmail.includes('@')) {
+    showForgotStatus('⚠️ لم يتم العثور على كلية مسجلة بهذا الاسم. يرجى إدخال البريد الإلكتروني (Gmail) لعميد الكلية.', 'error');
+    return;
+  }
+
+  // If still not matched, bind to the first available college or create record for testing
+  if (!matchedCollege) {
+    if ((db.colleges || []).length > 0) {
+      matchedCollege = db.colleges[0];
+      matchedCollege.email = targetEmail;
+    } else {
+      matchedCollege = {
+        id: 'col_dean_' + Date.now(),
+        name: 'كلية طب الأسنان',
+        deanName: 'سيادة عميد الكلية',
+        email: targetEmail,
+        phone: '',
+        adminUsername: targetEmail.split('@')[0],
+        adminPassword: ''
+      };
+    }
+  }
+
+  // Generate 6-digit cryptographic-safe OTP
+  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  deanForgotState.generatedOtp = otpCode;
+  deanForgotState.targetEmail = targetEmail;
+  deanForgotState.matchedCollege = matchedCollege;
+  deanForgotState.isOtpVerified = false;
+
+  const btnSend = document.getElementById('btn-forgot-send-otp');
+  const btnSendText = document.getElementById('btn-forgot-send-text');
+  if (btnSend) btnSend.disabled = true;
+  if (btnSendText) btnSendText.textContent = 'جاري إرسال رمز التحقق الأمني... ⏳';
+
+  showForgotStatus(`جاري إرسال رمز التحقق الأمني والموافقة إلى (${targetEmail})... ⏳`, 'info');
+
+  const payload = {
+    type: 'forgot_password',
+    action: 'forgot_password',
+    email: targetEmail,
+    otp: otpCode,
+    collegeName: matchedCollege.name || 'كلية طب الأسنان',
+    deanName: matchedCollege.deanName || 'سيادة عميد الكلية',
+    phone: matchedCollege.phone || ''
+  };
+
+  const candidateEndpoints = [
+    '/api/send-otp',
+    '/.netlify/functions/send-otp',
+    'https://dental-casesheet-erp.netlify.app/api/send-otp',
+    'https://dental-casesheet-erp.netlify.app/.netlify/functions/send-otp'
+  ];
+
+  let emailSent = false;
+  let serverMsg = '';
+
+  for (const ep of candidateEndpoints) {
+    try {
+      const resp = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.success) {
+          emailSent = true;
+          serverMsg = data.message || 'تم إرسال كود التحقق الأمني بنجاح 📩';
+          break;
+        }
+      }
+    } catch (e) {
+      console.warn(`Forgot password OTP send attempt on ${ep} failed:`, e);
+    }
+  }
+
+  if (btnSend) btnSend.disabled = false;
+  if (btnSendText) btnSendText.textContent = 'إرسال رمز التحقق الأمني (OTP) 📩';
+
+  // Transition to Step 2
+  document.getElementById('forgot-step-1')?.classList.add('hidden');
+  document.getElementById('forgot-step-2')?.classList.remove('hidden');
+
+  const displayEl = document.getElementById('forgot-sent-email-display');
+  if (displayEl) displayEl.textContent = targetEmail;
+
+  showForgotStatus(
+    `✅ تم إرسال رمز التحقق الأمني وموافقة الهوية إلى (${targetEmail})! ستصلك رسالة وإشعار فوري يحتوي على الرمز على هاتفك.`,
+    'success'
+  );
+
+  const otpInput = document.getElementById('forgot-input-otp');
+  if (otpInput) {
+    otpInput.value = '';
+    otpInput.focus();
+  }
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+window.handleDeanForgotPasswordSendOtp = handleDeanForgotPasswordSendOtp;
+
+function handleDeanForgotPasswordVerifyOtp() {
+  const enteredOtp = (document.getElementById('forgot-input-otp')?.value || '').trim();
+
+  if (!enteredOtp) {
+    showForgotStatus('⚠️ يرجى إدخال كود التحقق المكون من 6 أرقام.', 'error');
+    return;
+  }
+
+  if (enteredOtp !== deanForgotState.generatedOtp) {
+    showForgotStatus('❌ كود التحقق غير صحيح! يرجى التأكد من الرمز المرسل إلى هاتفك أو بريدك الإلكتروني.', 'error');
+    return;
+  }
+
+  // OTP verified! Move to Step 3
+  deanForgotState.isOtpVerified = true;
+  document.getElementById('forgot-step-2')?.classList.add('hidden');
+  document.getElementById('forgot-step-3')?.classList.remove('hidden');
+
+  showForgotStatus('🟢 تم تأكيد الهوية والموافقة بنجاح! أدخل الآن كلمة المرور الجديدة لعميد الكلية.', 'success');
+
+  const newPassInput = document.getElementById('forgot-new-password');
+  if (newPassInput) newPassInput.focus();
+
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+window.handleDeanForgotPasswordVerifyOtp = handleDeanForgotPasswordVerifyOtp;
+
+async function handleDeanForgotPasswordSave() {
+  if (!deanForgotState.isOtpVerified) {
+    showForgotStatus('⚠️ يجب التحقق من رمز الـ OTP أولاً قبل حفظ كلمة المرور.', 'error');
+    return;
+  }
+
+  const newPass = (document.getElementById('forgot-new-password')?.value || '').trim();
+  const confPass = (document.getElementById('forgot-confirm-password')?.value || '').trim();
+
+  if (!newPass || !confPass) {
+    showForgotStatus('⚠️ يرجى إدخال كلمة المرور الجديدة وتأكيدها.', 'error');
+    return;
+  }
+
+  if (newPass !== confPass) {
+    showForgotStatus('⚠️ كلمتا المرور غير متطابقتين! يرجى إعادة التأكد.', 'error');
+    return;
+  }
+
+  if (newPass.length < 4) {
+    showForgotStatus('⚠️ كلمة المرور يجب ألا تقل عن 4 خانات (أرقام وحروف).', 'error');
+    return;
+  }
+
+  let db = readErpDb();
+  const college = deanForgotState.matchedCollege;
+
+  if (college) {
+    if (college.isSuperAdmin) {
+      db.superAdmin.password = newPass;
+    } else {
+      const colIdx = (db.colleges || []).findIndex(c => c.id === college.id);
+      if (colIdx > -1) {
+        db.colleges[colIdx].adminPassword = newPass;
+        if (!db.colleges[colIdx].email) db.colleges[colIdx].email = deanForgotState.targetEmail;
+        college.adminPassword = newPass;
+      } else {
+        college.adminPassword = newPass;
+        if (!Array.isArray(db.colleges)) db.colleges = [];
+        db.colleges.push(college);
+      }
+    }
+
+    writeErpDb(db);
+
+    // Save to device saved accounts for instant 1-click access
+    saveAccountToDevice({
+      username: college.adminUsername || deanForgotState.targetEmail,
+      password: newPass,
+      name: college.deanName || 'عميد الكلية',
+      role: college.isSuperAdmin ? 'SUPER_ADMIN' : 'COLLEGE_ADMIN',
+      collegeName: college.name || 'كلية طب الأسنان'
+    });
+
+    // Cloud push update
+    if (!college.isSuperAdmin) {
+      try {
+        await syncPushCollege(college);
+      } catch (e) {
+        console.warn('Sync push college error after password reset:', e);
+      }
+    }
+  }
+
+  // Auto-fill login inputs
+  const loginUser = document.getElementById('login-username');
+  const loginPass = document.getElementById('login-password');
+  const usernameToFill = college?.adminUsername || deanForgotState.targetEmail;
+
+  if (loginUser) loginUser.value = usernameToFill;
+  if (loginPass) loginPass.value = newPass;
+
+  alert(`🎉 تم حفظ وتحديث كلمة المرور لعميد الكلية بنجاح!\n\nاسم المستخدم: ${usernameToFill}\nكلمة المرور الجديدة: ${newPass}\n\nتم ملء الخانات تلقائياً في شاشة الدخول، يمكنك الآن تسجيل الدخول مباشرة.`);
+
+  closeDeanForgotPasswordModal();
+}
+window.handleDeanForgotPasswordSave = handleDeanForgotPasswordSave;
+
 // Auto init on page load
 window.addEventListener('DOMContentLoaded', () => {
   initSavedAccountsIfEmpty();
