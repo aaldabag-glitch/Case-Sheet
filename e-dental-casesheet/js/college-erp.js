@@ -2304,6 +2304,13 @@ function renderInstructorDashboard() {
   document.getElementById('inst-doctor-name').textContent = user.name;
   document.getElementById('inst-college-tag').textContent = `${user.collegeName} • ${user.department}`;
 
+  if (typeof window.populateInstructorGroupOptions === 'function') {
+    window.populateInstructorGroupOptions();
+  }
+  if (window.McqExamSystem && typeof window.McqExamSystem.refreshUI === 'function') {
+    window.McqExamSystem.refreshUI();
+  }
+
   // Count of students strictly for this college
   const collegeStudents = db.students.filter(s => s.collegeId === user.collegeId);
   const instStudentsCount = document.getElementById('inst-students-count');
@@ -2516,6 +2523,10 @@ function renderStudentDashboard() {
   document.getElementById('student-name-display').textContent = user.name;
   document.getElementById('student-stage-badge').textContent = user.stage === '5th' ? 'طالب المرحلة الخامسة (5th Year BDS)' : 'طالب المرحلة الرابعة (4th Year BDS)';
   document.getElementById('student-info-sub').textContent = `${user.collegeName} • ${user.group || 'Group A'}`;
+
+  if (window.McqExamSystem && typeof window.McqExamSystem.refreshUI === 'function') {
+    window.McqExamSystem.refreshUI();
+  }
 
   // Strict isolation for this student
   const myCases = db.cases.filter(c => c.studentId === user.id && c.collegeId === user.collegeId);

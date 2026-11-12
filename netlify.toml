@@ -41,4 +41,19 @@
   to = "/.netlify/functions/applications?type=cases"
   status = 200
 
+[[redirects]]
+  from = "/api/exams"
+  to = "/.netlify/functions/applications?type=exams"
+  status = 200
+
+[[redirects]]
+  from = "/api/exam-submissions"
+  to = "/.netlify/functions/applications?type=exam_submissions"
+  status = 200
+
+[[redirects]]
+  from = "/api/exam-alerts"
+  to = "/.netlify/functions/applications?type=exam_alerts"
+  status = 200
+
 

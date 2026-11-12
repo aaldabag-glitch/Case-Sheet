@@ -58,6 +58,8 @@
   <script src="js/lucide.js"></script>
   <!-- Supabase JS Client (Self-Hosted First-Party) -->
   <script src="js/supabase.js"></script>
+  <!-- PDF.js (Self-Hosted First-Party) for Instructor PDF Exam Parsing -->
+  <script src="js/pdf.min.js"></script>
   <link rel="stylesheet" href="css/styles.css">
 
   <style>
@@ -107,6 +109,10 @@
       body * {
         visibility: hidden !important;
       }
+      .no-print, .no-print * {
+        display: none !important;
+        visibility: hidden !important;
+      }
       #printable-voucher-area, #printable-voucher-area * {
         visibility: visible !important;
       }
@@ -119,6 +125,24 @@
         border: 2px solid #0f766e !important;
         box-shadow: none !important;
         padding: 30px !important;
+      }
+      #view-instructor:not(.hidden) #inst-panel-history:not(.hidden),
+      #view-instructor:not(.hidden) #inst-panel-history:not(.hidden) *:not(.no-print):not(.no-print *) {
+        visibility: visible !important;
+      }
+      #view-instructor:not(.hidden) #inst-panel-history:not(.hidden) {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: white !important;
+        padding: 20px !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .print-only-header {
+        display: block !important;
+        visibility: visible !important;
       }
     }
   </style>
@@ -827,7 +851,41 @@
         </div>
       </div>
 
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4">
+      <!-- Instructor Section Switcher Tabs -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar no-print">
+        <button
+          type="button"
+          id="inst-tab-btn-clinical"
+          onclick="switchInstructorTab('clinical')"
+          class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-teal-700 text-white shadow-md shadow-teal-700/20 flex items-center gap-2 transition-all cursor-pointer shrink-0"
+        >
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>الحالات السريرية والكيس شيت</span>
+        </button>
+        <button
+          type="button"
+          id="inst-tab-btn-mcq"
+          onclick="switchInstructorTab('mcq_builder')"
+          class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-2 transition-all cursor-pointer shrink-0"
+        >
+          <i data-lucide="file-check-2" class="w-4 h-4 text-teal-700"></i>
+          <span>نظام الامتحانات التفاعلي (MCQ Live)</span>
+        </button>
+        <button
+          type="button"
+          id="inst-tab-btn-history"
+          onclick="switchInstructorTab('exam_history')"
+          class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-2 transition-all cursor-pointer shrink-0"
+        >
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-700"></i>
+          <span>سجل الامتحانات والإحصائيات (History)</span>
+        </button>
+      </div>
+
+      <!-- INSTRUCTOR TAB 1: CLINICAL CASES & STUDENTS DIRECTORY -->
+      <div id="inst-panel-clinical" class="space-y-4 sm:space-y-6">
+        <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 space-y-3 sm:space-y-4">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4">
           <div>
             <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
               <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
@@ -906,6 +964,243 @@
           </table>
         </div>
       </div>
+      </div> <!-- End #inst-panel-clinical -->
+
+      <!-- INSTRUCTOR TAB 2: INTERACTIVE MCQ EXAM BUILDER & REAL-TIME PROCTORING -->
+      <div id="inst-panel-mcq" class="hidden space-y-5">
+
+        <!-- Live Active Exam Monitor & Anti-Cheat Alerts -->
+        <div id="mcq-live-monitor-container"></div>
+
+        <!-- Step 1: Exam Metadata & Dynamic Score Calculator -->
+        <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-teal-700 text-white text-xs font-latin font-black flex items-center justify-center">1</span>
+                <span>إعداد تفاصيل الامتحان وحساب الدرجات (Metadata Form)</span>
+              </h3>
+              <p class="text-xs text-slate-500 font-semibold mt-0.5">أكمل تفاصيل الامتحان ونظام الدرجات أولاً لفتح قسم رفع ومعالجة الأسئلة</p>
+            </div>
+            <span id="mcq-step1-confirmed-badge" class="hidden px-3 py-1 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold"></span>
+          </div>
+
+          <form onsubmit="confirmMcqMetadataStep(event)" class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">نوع الامتحان *</label>
+                <select id="mcq-meta-type" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-teal-600 focus:bg-white">
+                  <option value="امتحان يومي (Daily Quiz)">امتحان يومي (Daily Quiz)</option>
+                  <option value="امتحان شهري (Midterm Exam)">امتحان شهري (Midterm Exam)</option>
+                  <option value="امتحان فصلي (Semester Exam)">امتحان فصلي (Semester Exam)</option>
+                  <option value="امتحان نهائي (Final Exam)">امتحان نهائي (Final Exam)</option>
+                  <option value="اختبار عملي / سريري (OSCE)">اختبار عملي / سريري (OSCE)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">اسم المادة الدراسية *</label>
+                <select id="mcq-meta-subject" onchange="handleMcqSubjectSelectChange()" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-teal-600 focus:bg-white">
+                  <option value="جراحة الفم والوجه والفكين">جراحة الفم والوجه والفكين (Oral Surgery)</option>
+                  <option value="أخلاقيات طب الأسنان">أخلاقيات طب الأسنان (Dental Ethics)</option>
+                  <option value="أمراض وجراحة اللثة">أمراض وجراحة اللثة (Periodontics)</option>
+                  <option value="معالجة وتحفظ الأسنان">معالجة وتحفظ الأسنان (Operative & Endo)</option>
+                  <option value="صناعة الأسنان">صناعة الأسنان (Prosthodontics)</option>
+                  <option value="تقويم الأسنان">تقويم الأسنان (Orthodontics)</option>
+                  <option value="طب أسنان الأطفال والوقائي">طب أسنان الأطفال والوقائي (Pedodontics)</option>
+                  <option value="تشخيص وأشعة الفم">تشخيص وأشعة الفم (Oral Diagnosis)</option>
+                  <option value="__CUSTOM__">✏️ كتابة اسم مادة أخرى...</option>
+                </select>
+                <div id="mcq-custom-subject-wrap" class="hidden mt-2">
+                  <input type="text" id="mcq-meta-custom-subject" placeholder="اكتب اسم المادة..." class="w-full p-2 bg-white border border-teal-400 rounded-xl font-bold">
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">المرحلة الدراسية المستهدفة *</label>
+                <select id="mcq-meta-stage" onchange="populateInstructorGroupOptions()" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-teal-600 focus:bg-white">
+                  <option value="4th">المرحلة الرابعة (4th Year BDS)</option>
+                  <option value="5th">المرحلة الخامسة (5th Year BDS)</option>
+                  <option value="ALL">جميع المراحل (4th & 5th)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">الجروب المستهدف (Group) *</label>
+                <select id="mcq-meta-group" onchange="handleMcqGroupSelectChange()" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-teal-600 focus:bg-white">
+                  <option value="ALL">جميع الكروبات (All Groups)</option>
+                </select>
+                <div id="mcq-custom-group-wrap" class="hidden mt-2">
+                  <input type="text" id="mcq-meta-custom-group" placeholder="مثال: A4 أو Group B" class="w-full p-2 bg-white border border-teal-400 rounded-xl font-bold font-latin">
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Score Calculation Grid -->
+            <div class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label class="block font-bold text-teal-950 mb-1">عدد الأسئلة الكلي *</label>
+                  <input type="number" id="mcq-meta-num-questions" min="1" max="200" value="10" oninput="recalculateMcqScores()" required class="w-full p-2.5 bg-white border border-teal-300 rounded-xl font-black font-latin text-slate-900">
+                </div>
+
+                <div>
+                  <label class="block font-bold text-teal-950 mb-1">طريقة احتساب الدرجات *</label>
+                  <div class="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-teal-300">
+                    <label class="flex-1 flex items-center justify-center gap-1.5 p-1.5 rounded-lg cursor-pointer has-[:checked]:bg-teal-700 has-[:checked]:text-white font-bold transition-all">
+                      <input type="radio" name="mcq-scoring-mode" value="per_question" checked onchange="recalculateMcqScores()" class="hidden">
+                      <span>الدرجة لكل سؤال</span>
+                    </label>
+                    <label class="flex-1 flex items-center justify-center gap-1.5 p-1.5 rounded-lg cursor-pointer has-[:checked]:bg-teal-700 has-[:checked]:text-white font-bold transition-all">
+                      <input type="radio" name="mcq-scoring-mode" value="total_score" onchange="recalculateMcqScores()" class="hidden">
+                      <span>الدرجة الكلية</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label id="mcq-meta-score-value-label" class="block font-bold text-teal-950 mb-1">الدرجة لكل سؤال *</label>
+                  <input type="number" id="mcq-meta-score-value" min="0.25" step="0.25" value="1" oninput="recalculateMcqScores()" required class="w-full p-2.5 bg-white border border-teal-300 rounded-xl font-black font-latin text-slate-900">
+                </div>
+              </div>
+
+              <!-- Live Computed Result Display -->
+              <div id="mcq-score-calc-preview" class="pt-1"></div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" class="px-6 py-3 bg-slate-900 hover:bg-teal-800 text-white rounded-xl font-black text-xs sm:text-sm shadow-md flex items-center gap-2 cursor-pointer transition-all">
+                <span>اعتماد التفاصيل وفتح معالجة الأسئلة (MCQs Parser)</span>
+                <i data-lucide="arrow-down-circle" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Step 2: MCQs Parser (PDF Upload or Text Area + 5-Option Review) -->
+        <div id="mcq-step2-parser-section" class="hidden glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-sky-700 text-white text-xs font-latin font-black flex items-center justify-center">2</span>
+                <span>معالجة وإدخال الأسئلة (PDF &amp; Text MCQs Parser)</span>
+              </h3>
+              <p class="text-xs text-slate-500 font-semibold mt-0.5">ارفع ملف PDF للأسئلة أو الصق النص مباشرة ليتم استخراج كل سؤال مع خياراته الخمسة والإجابة الصحيحة تلقائياً</p>
+            </div>
+            <button type="button" onclick="insertSampleMcqText()" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-xl text-xs font-bold cursor-pointer shrink-0">
+              ✨ إدراج نموذج تجريبي (5 أسئلة)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+            <div class="p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-center space-y-2">
+              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto">
+                <i data-lucide="file-up" class="w-5 h-5"></i>
+              </div>
+              <label for="mcq-pdf-upload" class="block text-xs font-black text-slate-800 cursor-pointer">
+                رفع ملف PDF أو TXT للأسئلة
+              </label>
+              <input type="file" id="mcq-pdf-upload" accept=".pdf,.txt" onchange="handleMcqPdfUpload(this)" class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-teal-700 file:text-white hover:file:bg-teal-800 cursor-pointer">
+              <p id="mcq-pdf-status" class="text-[11px] text-slate-500 font-semibold">يدعم استخراج النصوص التلقائي من ملفات PDF</p>
+            </div>
+
+            <div class="md:col-span-2 space-y-2">
+              <label class="block text-xs font-bold text-slate-700">أو الصق نص الأسئلة هنا (بصيغة أسئلة مرقمة + خيارات A..E + Answer):</label>
+              <textarea id="mcq-raw-text" rows="7" dir="auto" placeholder="1. Question text...&#10;A) Option 1&#10;B) Option 2&#10;C) Option 3&#10;D) Option 4&#10;E) Option 5&#10;Answer: B" class="w-full p-3 bg-slate-50 border border-slate-300 focus:border-teal-600 focus:bg-white rounded-2xl text-xs font-semibold leading-relaxed"></textarea>
+              <div class="flex justify-end">
+                <button type="button" onclick="parseAndRenderMcqPreview()" class="px-5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-black text-xs shadow-sm flex items-center gap-2 cursor-pointer">
+                  <i data-lucide="cpu" class="w-4 h-4"></i>
+                  <span>⚡ تحليل واستخراج الأسئلة تلقائياً</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mcq-parsed-summary-bar" class="hidden"></div>
+          <div id="mcq-parsed-preview-list" class="space-y-3"></div>
+
+          <!-- Step 3: Real-Time Broadcast Activation Button (Hidden until setup is complete) -->
+          <div id="mcq-activate-wrapper" class="hidden pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+              ✅ الأسئلة جاهزة ومعتمدة! اضغط التفعيل لإطلاق الإشارة اللحظية وفتح الامتحان على شاشات الطلبة المستهدفين.
+            </div>
+            <button
+              type="button"
+              id="btn-activate-mcq-exam"
+              onclick="activateAndBroadcastExam()"
+              class="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-2xl font-black text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all"
+            >
+              <i data-lucide="radio" class="w-5 h-5"></i>
+              <span>🚀 تفعيل الامتحان وبثه للطلبة لحظياً</span>
+            </button>
+          </div>
+        </div>
+
+      </div> <!-- End #inst-panel-mcq -->
+
+      <!-- INSTRUCTOR TAB 3: EXAM HISTORY, ANALYTICS & PRINT REPORTS -->
+      <div id="inst-panel-history" class="hidden glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 space-y-5">
+        <!-- Print-Only Official Academic Header -->
+        <div class="hidden print-only-header border-b-2 border-teal-800 pb-4 mb-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-black text-slate-900">التقرير الأكاديمي لسجل الامتحانات والإحصائيات (History of Exams)</h2>
+              <p id="mcq-print-header-meta" class="text-xs font-bold text-slate-600 mt-1"></p>
+            </div>
+            <div class="text-left font-latin text-xs font-black text-teal-800">Dental College Academic ERP</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+              <i data-lucide="history" class="w-5 h-5 text-teal-700"></i>
+              <span>History of Exams • سجل الامتحانات والإحصائيات التحليلية</span>
+            </h3>
+            <p class="text-xs text-slate-500 font-semibold mt-0.5">أرشيف الامتحانات السابقة، معدلات درجات الطلبة، متوسط المجموع الكلي، وتقارير الطباعة الأكاديمية</p>
+          </div>
+          <button
+            type="button"
+            onclick="printMcqHistoryReport()"
+            class="no-print px-4 py-2.5 bg-slate-900 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow-sm flex items-center gap-2 cursor-pointer shrink-0"
+          >
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>🖨️ طباعة التقارير (Print / PDF)</span>
+          </button>
+        </div>
+
+        <!-- Analytics Summary Cards -->
+        <div id="mcq-analytics-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+        <!-- Visual Comparison Chart across Exams -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-black text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="bar-chart-2" class="w-4 h-4 text-teal-700"></i>
+            <span>مقارنة معدلات درجات الطلبة بين الامتحانات المُجراة</span>
+          </h4>
+          <div id="mcq-analytics-chart-bars" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Exams History Table -->
+        <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
+          <table class="w-full text-right text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+              <tr>
+                <th class="p-3 whitespace-nowrap">المادة ونوع الامتحان</th>
+                <th class="p-3 whitespace-nowrap">التاريخ</th>
+                <th class="p-3 whitespace-nowrap">الفئة المستهدفة</th>
+                <th class="p-3 text-center whitespace-nowrap">الدرجة الكلية</th>
+                <th class="p-3 text-center whitespace-nowrap">الطلبة المشاركون</th>
+                <th class="p-3 text-center whitespace-nowrap">معدل الدرجات</th>
+                <th class="p-3 text-center whitespace-nowrap no-print">التفاصيل</th>
+              </tr>
+            </thead>
+            <tbody id="mcq-history-tbody" class="divide-y divide-slate-200 bg-white">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
 
     </section>
 
@@ -950,6 +1245,27 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- Interactive MCQ Live Exam Gate Card (Student Portal) -->
+      <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-teal-200 bg-gradient-to-r from-teal-50/70 via-white to-sky-50/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm sm:text-base font-black text-slate-900">بوابة الامتحانات التفاعلية المباشرة (MCQ Exam)</h3>
+            <span id="student-exam-gate-status" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">لا يوجد امتحان مفعّل حالياً</span>
+          </div>
+          <p id="student-exam-gate-meta" class="text-xs text-slate-600 font-semibold">سيتم تفعيل زر الامتحان تلقائياً فور إطلاق التدريسي للامتحان الخاص بمرحلتك وكروبك.</p>
+        </div>
+        <button
+          type="button"
+          id="btn-student-take-exam"
+          disabled
+          onclick="startStudentInteractiveExam()"
+          class="w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed flex items-center justify-center gap-2 transition-all shrink-0"
+        >
+          <span>🔒</span>
+          <span>إجراء الامتحان (معطّل بانتظار التفعيل)</span>
+        </button>
       </div>
 
       <!-- Student Cases Record -->
@@ -2217,8 +2533,81 @@
     </div>
   </footer>
 
+  <!-- ========================================================================
+       MODAL: EXAM HISTORY DETAILS (تفاصيل درجات الطلاب في الامتحان)
+       ======================================================================== -->
+  <div id="modal-mcq-history-details" class="hidden fixed inset-0 z-[99998] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-3xl w-full shadow-2xl border border-slate-200 space-y-4 my-auto max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="mcq-history-details-title" class="text-sm sm:text-base font-black text-slate-900">تفاصيل نتائج الامتحان</h3>
+        <button type="button" onclick="closeExamHistoryDetailsModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+      <div id="mcq-history-details-body"></div>
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeExamHistoryDetailsModal()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs cursor-pointer">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: STUDENT INTERACTIVE MCQ EXAM (WITH 3-SEC VISIBILITY API GUARD)
+       ======================================================================== -->
+  <div id="modal-student-mcq-exam" class="hidden fixed inset-0 z-[99999] bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto" style="display: none;">
+    <div class="bg-slate-50 rounded-2xl sm:rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-300 overflow-hidden flex flex-col max-h-[94vh] my-auto">
+      
+      <!-- Fixed Exam Header -->
+      <div class="bg-gradient-to-r from-slate-900 via-teal-950 to-sky-950 text-white p-4 sm:p-5 border-b border-slate-800 shrink-0 space-y-2.5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="stu-exam-header-type" class="px-2.5 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold">نوع الامتحان</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-400/30 text-[11px] font-bold">🛡️ مراقبة Visibility API مفعّلة (مهلة 3 ثوانٍ)</span>
+            </div>
+            <h3 id="stu-exam-header-subject" class="text-base sm:text-xl font-black text-white mt-1.5">اسم المادة الدراسية</h3>
+            <p id="stu-exam-header-student" class="text-xs text-slate-300 font-semibold mt-0.5"></p>
+          </div>
+          <button type="button" onclick="closeStudentMcqExamModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none cursor-pointer shrink-0" title="إغلاق">&times;</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-bold">
+          <span class="px-3 py-1 rounded-xl bg-white/10 border border-white/15">
+            الدرجة الكلية: <strong id="stu-exam-header-total" class="font-latin text-emerald-300">-</strong>
+          </span>
+          <span class="px-3 py-1 rounded-xl bg-white/10 border border-white/15">
+            درجة كل سؤال: <strong id="stu-exam-header-perq" class="font-latin text-sky-300">-</strong>
+          </span>
+          <span id="stu-exam-answered-counter" class="px-3 py-1 rounded-xl bg-teal-600/40 border border-teal-400/30 text-teal-100 mr-auto">
+            تمت الإجابة على 0 أسئلة
+          </span>
+        </div>
+      </div>
+
+      <!-- Real-Time Anti-Cheat 3s Warning Banner -->
+      <div id="stu-exam-cheat-warning" class="hidden mx-4 mt-3 p-3 rounded-xl border text-xs font-black flex items-center gap-2 shrink-0">
+        <span id="stu-exam-cheat-warning-text"></span>
+      </div>
+
+      <!-- Questions Scroll Body -->
+      <div id="stu-exam-questions-body" class="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4 flex-1"></div>
+
+      <!-- Instant Auto-Graded Result View -->
+      <div id="stu-exam-result-card" class="hidden p-4 sm:p-6 overflow-y-auto flex-1 bg-white"></div>
+
+      <!-- Exam Footer Submit Bar -->
+      <div id="stu-exam-footer-actions" class="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <span class="text-[11px] sm:text-xs font-bold text-rose-700">⚠️ تنبيه: مغادرة تبويب الامتحان لأكثر من 3 ثوانٍ يغلق الامتحان قسرياً ويرسل إشعاراً للتدريسي.</span>
+        <button type="button" onclick="submitStudentMcqExam(false, 'NORMAL_SUBMIT')" class="px-6 py-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm shadow-lg cursor-pointer shrink-0">
+          تسليم الإجابات والتصحيح الفوري ✅
+        </button>
+      </div>
+
+    </div>
+  </div>
+
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261004_forgot_pw"></script>
+  <script src="js/college-erp.js?v=20261112_mcq"></script>
+  <!-- Interactive MCQ Exam & Real-time System -->
+  <script src="js/mcq-exam-system.js?v=20261112_mcq"></script>
 
   <!-- Redundant Direct Event Listener Fallback -->
   <script>

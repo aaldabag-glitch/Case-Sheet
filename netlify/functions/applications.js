@@ -124,6 +124,12 @@ exports.handler = async function (event, context) {
       blobKey = 'registered_colleges';
     } else if (rawType === 'instructors' || rawPath.includes('instructors')) {
       blobKey = 'registered_instructors';
+    } else if (rawType === 'exam_submissions' || rawPath.includes('exam-submissions') || rawPath.includes('exam_submissions')) {
+      blobKey = 'exam_submissions';
+    } else if (rawType === 'exam_alerts' || rawPath.includes('exam-alerts') || rawPath.includes('exam_alerts')) {
+      blobKey = 'exam_alerts';
+    } else if (rawType === 'exams' || rawPath.includes('exams')) {
+      blobKey = 'registered_exams';
     } else if (rawType === 'students' || rawPath.includes('/students') || rawPath.endsWith('students')) {
       blobKey = 'registered_students';
     } else if (rawType === 'cases' || rawPath.includes('cases')) {
@@ -134,6 +140,7 @@ exports.handler = async function (event, context) {
 
     const isColleges = blobKey === 'registered_colleges';
     const isStudent = blobKey === 'student_applications';
+    const isPendingCollegeApp = blobKey === 'applications';
 
     if (event.httpMethod === 'GET') {
       const items = await getCloudApplications(blobKey);
@@ -149,6 +156,9 @@ exports.handler = async function (event, context) {
           instructors: blobKey === 'registered_instructors' ? (items || []) : undefined,
           students: blobKey === 'registered_students' ? (items || []) : undefined,
           cases: blobKey === 'registered_cases' ? (items || []) : undefined,
+          exams: blobKey === 'registered_exams' ? (items || []) : undefined,
+          submissions: blobKey === 'exam_submissions' ? (items || []) : undefined,
+          alerts: blobKey === 'exam_alerts' ? (items || []) : undefined,
           applications: items || []
         })
       };
@@ -181,7 +191,7 @@ exports.handler = async function (event, context) {
       }
 
       // Handle batch upsert
-      const batchList = parsedBody.items || parsedBody.colleges || parsedBody.students || parsedBody.instructors || parsedBody.cases;
+      const batchList = parsedBody.items || parsedBody.colleges || parsedBody.students || parsedBody.instructors || parsedBody.cases || parsedBody.exams || parsedBody.submissions || parsedBody.alerts;
       if (Array.isArray(batchList)) {
         batchList.forEach(obj => {
           if (!obj || !obj.id) return;
@@ -198,7 +208,7 @@ exports.handler = async function (event, context) {
       }
 
       // Upsert single item
-      const item = parsedBody.item || parsedBody.college || parsedBody.application || parsedBody.instructor || parsedBody.student || parsedBody.case;
+      const item = parsedBody.item || parsedBody.college || parsedBody.application || parsedBody.instructor || parsedBody.student || parsedBody.case || parsedBody.exam || parsedBody.submission || parsedBody.alert;
       if (!item || !item.id) {
         return {
           statusCode: 400,
@@ -232,7 +242,7 @@ exports.handler = async function (event, context) {
 
       await setCloudApplications(currentItems, blobKey);
 
-      if (isNew && !isStudent && !isColleges) {
+      if (isNew && isPendingCollegeApp) {
         notifySuperAdminNewApp(item).catch(() => {});
       }
 

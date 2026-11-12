@@ -1,0 +1,1665 @@
+/**
+ * Interactive MCQ Exam & Real-Time Proctoring System
+ * Integrated with Dental College Academic ERP (Instructor & Student Portals)
+ * Features:
+ * 1. Instructor Metadata Form + Dynamic Scoring Calculator
+ * 2. Smart 5-Option MCQs Parser (PDF via PDF.js & Plain Text)
+ * 3. Real-Time Exam Broadcast (BroadcastChannel + Netlify Blobs Cloud Sync + Optional Supabase Realtime)
+ * 4. Student Locked Portal -> Instant Unlock by Stage & Group
+ * 5. Anti-Cheat 3-Second Visibility API Rule (Auto-Submit + Real-Time Instructor Alert)
+ * 6. Instant Auto-Grader + Exam History, Analytics & Print Media Reports
+ */
+
+(function () {
+  'use strict';
+
+  const EXAMS_STORAGE_KEY = 'cosmo_dental_mcq_exams_v1';
+  const SUBMISSIONS_STORAGE_KEY = 'cosmo_dental_mcq_submissions_v1';
+  const ALERTS_STORAGE_KEY = 'cosmo_dental_mcq_alerts_v1';
+  const REALTIME_CHANNEL_NAME = 'dental_erp_mcq_realtime_v1';
+
+  const safeStore = window.safeStorage || {
+    getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    setItem(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  };
+
+  function getSession() {
+    if (typeof window.getCurrentSession === 'function') {
+      return window.getCurrentSession();
+    }
+    try {
+      const raw = sessionStorage.getItem('cosmo_dental_college_session') || localStorage.getItem('cosmo_dental_college_session');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function playAlertTone(isUrgent = false) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isUrgent ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(isUrgent ? 740 : 587.33, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isUrgent ? 0.35 : 0.2));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (isUrgent ? 0.36 : 0.22));
+    } catch (e) {}
+  }
+
+  // ============================================================================
+  // 1. LOCAL + CLOUD DATA & REAL-TIME SYNC ENGINE
+  // ============================================================================
+  const mcqState = {
+    exams: [],
+    submissions: [],
+    alerts: [],
+    draftMeta: null,
+    parsedQuestions: [],
+    activeInstructorTab: 'clinical', // 'clinical' | 'mcq_builder' | 'exam_history'
+    pollTimerId: null,
+    broadcastChannel: null,
+    supabaseChannel: null,
+    studentExamSession: {
+      exam: null,
+      answers: {}, // { questionIndex: optionIndex (0..4) }
+      startedAt: null,
+      isSubmitted: false,
+      visibilityTimerId: null,
+      leaveTimestamp: null,
+      warningCount: 0,
+      isOutsideTab: false
+    }
+  };
+
+  function loadLocalMcqData() {
+    try {
+      const ex = JSON.parse(safeStore.getItem(EXAMS_STORAGE_KEY) || '[]');
+      const sub = JSON.parse(safeStore.getItem(SUBMISSIONS_STORAGE_KEY) || '[]');
+      const al = JSON.parse(safeStore.getItem(ALERTS_STORAGE_KEY) || '[]');
+      if (Array.isArray(ex)) mcqState.exams = ex;
+      if (Array.isArray(sub)) mcqState.submissions = sub;
+      if (Array.isArray(al)) mcqState.alerts = al;
+    } catch (e) {}
+  }
+
+  function saveLocalMcqData() {
+    try {
+      safeStore.setItem(EXAMS_STORAGE_KEY, JSON.stringify(mcqState.exams));
+      safeStore.setItem(SUBMISSIONS_STORAGE_KEY, JSON.stringify(mcqState.submissions));
+      safeStore.setItem(ALERTS_STORAGE_KEY, JSON.stringify(mcqState.alerts));
+    } catch (e) {}
+  }
+
+  function mergeById(existingList, incomingList) {
+    if (!Array.isArray(incomingList)) return existingList || [];
+    const map = new Map();
+    (existingList || []).forEach(item => {
+      if (item && item.id) map.set(item.id, item);
+    });
+    incomingList.forEach(item => {
+      if (item && item.id) {
+        const prev = map.get(item.id);
+        if (!prev || !prev.updatedAt || !item.updatedAt || item.updatedAt >= prev.updatedAt) {
+          map.set(item.id, { ...(prev || {}), ...item });
+        }
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const ta = new Date(a.activatedAt || a.createdAt || a.submittedAt || 0).getTime();
+      const tb = new Date(b.activatedAt || b.createdAt || b.submittedAt || 0).getTime();
+      return tb - ta;
+    });
+  }
+
+  async function cloudFetchCollection(type) {
+    const endpoints = type === 'exams'
+      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
+      : type === 'exam_submissions'
+        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
+        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+
+    for (const ep of endpoints) {
+      try {
+        const res = await fetch(ep, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.items)) {
+            return data.items;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function cloudPushItem(type, item) {
+    const endpoints = type === 'exams'
+      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
+      : type === 'exam_submissions'
+        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
+        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+
+    const bodyKey = type === 'exams' ? 'exam' : type === 'exam_submissions' ? 'submission' : 'alert';
+
+    for (const ep of endpoints) {
+      try {
+        const res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type, action: 'upsert', [bodyKey]: item, item })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success) return data;
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function broadcastRealtimeEvent(eventType, payload) {
+    const msg = { eventType, payload, ts: Date.now() };
+    try {
+      if (mcqState.broadcastChannel) {
+        mcqState.broadcastChannel.postMessage(msg);
+      }
+    } catch (e) {}
+    try {
+      if (mcqState.supabaseChannel) {
+        mcqState.supabaseChannel.send({
+          type: 'broadcast',
+          event: eventType,
+          payload
+        });
+      }
+    } catch (e) {}
+  }
+
+  function handleIncomingRealtimeMessage(eventType, payload) {
+    let changed = false;
+    if (eventType === 'EXAM_ACTIVATED' || eventType === 'EXAM_UPDATED' || eventType === 'EXAM_CLOSED') {
+      if (payload && payload.id) {
+        mcqState.exams = mergeById(mcqState.exams, [payload]);
+        changed = true;
+      }
+    } else if (eventType === 'EXAM_SUBMITTED') {
+      if (payload && payload.id) {
+        mcqState.submissions = mergeById(mcqState.submissions, [payload]);
+        changed = true;
+      }
+    } else if (eventType === 'CHEAT_ALERT') {
+      if (payload && payload.id) {
+        const exists = mcqState.alerts.some(a => a.id === payload.id);
+        mcqState.alerts = mergeById(mcqState.alerts, [payload]);
+        changed = true;
+        const sess = getSession();
+        if (!exists && sess && sess.role === 'INSTRUCTOR' && payload.collegeId === sess.collegeId) {
+          playAlertTone(true);
+        }
+      }
+    }
+
+    if (changed) {
+      saveLocalMcqData();
+      refreshMcqUiForCurrentRole();
+    }
+  }
+
+  async function syncMcqFromCloud(silent = true) {
+    try {
+      const [remoteExams, remoteSubs, remoteAlerts] = await Promise.all([
+        cloudFetchCollection('exams'),
+        cloudFetchCollection('exam_submissions'),
+        cloudFetchCollection('exam_alerts')
+      ]);
+
+      let changed = false;
+      if (Array.isArray(remoteExams)) {
+        const prevJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.updatedAt || '')));
+        mcqState.exams = mergeById(remoteExams, mcqState.exams.filter(e => e._pendingSync));
+        const nextJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.updatedAt || '')));
+        if (prevJson !== nextJson) changed = true;
+      }
+      if (Array.isArray(remoteSubs)) {
+        const prevLen = mcqState.submissions.length;
+        mcqState.submissions = mergeById(remoteSubs, mcqState.submissions.filter(s => s._pendingSync));
+        if (mcqState.submissions.length !== prevLen) changed = true;
+      }
+      if (Array.isArray(remoteAlerts)) {
+        const prevAlertIds = new Set(mcqState.alerts.map(a => a.id));
+        mcqState.alerts = mergeById(remoteAlerts, mcqState.alerts.filter(a => a._pendingSync));
+        const newAlerts = mcqState.alerts.filter(a => !prevAlertIds.has(a.id));
+        if (newAlerts.length > 0) {
+          changed = true;
+          const sess = getSession();
+          if (sess && sess.role === 'INSTRUCTOR') {
+            const relevant = newAlerts.some(a => a.collegeId === sess.collegeId);
+            if (relevant) playAlertTone(true);
+          }
+        }
+      }
+
+      if (changed || !silent) {
+        saveLocalMcqData();
+        refreshMcqUiForCurrentRole();
+      }
+    } catch (e) {
+      if (!silent) console.warn('MCQ Cloud sync error:', e);
+    }
+  }
+
+  function initRealtimeListeners() {
+    loadLocalMcqData();
+
+    if (typeof BroadcastChannel !== 'undefined' && !mcqState.broadcastChannel) {
+      try {
+        mcqState.broadcastChannel = new BroadcastChannel(REALTIME_CHANNEL_NAME);
+        mcqState.broadcastChannel.onmessage = (event) => {
+          if (event && event.data && event.data.eventType) {
+            handleIncomingRealtimeMessage(event.data.eventType, event.data.payload);
+          }
+        };
+      } catch (e) {}
+    }
+
+    try {
+      if (typeof window.getErpSupabaseClient === 'function') {
+        const sb = window.getErpSupabaseClient();
+        if (sb && typeof sb.channel === 'function' && !mcqState.supabaseChannel) {
+          const ch = sb.channel('dental-mcq-realtime');
+          ['EXAM_ACTIVATED', 'EXAM_UPDATED', 'EXAM_CLOSED', 'EXAM_SUBMITTED', 'CHEAT_ALERT'].forEach(ev => {
+            ch.on('broadcast', { event: ev }, (msg) => {
+              handleIncomingRealtimeMessage(ev, msg.payload);
+            });
+          });
+          ch.subscribe();
+          mcqState.supabaseChannel = ch;
+        }
+      }
+    } catch (e) {}
+
+    if (mcqState.pollTimerId) clearInterval(mcqState.pollTimerId);
+    mcqState.pollTimerId = setInterval(() => {
+      const sess = getSession();
+      if (sess && (sess.role === 'INSTRUCTOR' || sess.role === 'STUDENT')) {
+        syncMcqFromCloud(true);
+      }
+    }, 2500);
+
+    syncMcqFromCloud(false);
+  }
+
+  function refreshMcqUiForCurrentRole() {
+    const sess = getSession();
+    if (!sess) return;
+    if (sess.role === 'INSTRUCTOR') {
+      renderInstructorLiveMonitor();
+      renderInstructorExamHistory();
+    } else if (sess.role === 'STUDENT') {
+      renderStudentExamGate();
+    }
+  }
+
+  // ============================================================================
+  // 2. INSTRUCTOR DASHBOARD: TABS, METADATA FORM & DYNAMIC SCORING
+  // ============================================================================
+  function switchInstructorTab(tabName) {
+    mcqState.activeInstructorTab = tabName;
+
+    const tabs = [
+      { id: 'clinical', btnId: 'inst-tab-btn-clinical', panelId: 'inst-panel-clinical' },
+      { id: 'mcq_builder', btnId: 'inst-tab-btn-mcq', panelId: 'inst-panel-mcq' },
+      { id: 'exam_history', btnId: 'inst-tab-btn-history', panelId: 'inst-panel-history' }
+    ];
+
+    tabs.forEach(t => {
+      const btn = document.getElementById(t.btnId);
+      const panel = document.getElementById(t.panelId);
+      const isActive = t.id === tabName;
+      if (panel) panel.classList.toggle('hidden', !isActive);
+      if (btn) {
+        if (isActive) {
+          btn.className = 'px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-teal-700 text-white shadow-md shadow-teal-700/20 flex items-center gap-2 transition-all cursor-pointer shrink-0';
+        } else {
+          btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-2 transition-all cursor-pointer shrink-0';
+        }
+      }
+    });
+
+    if (tabName === 'mcq_builder') {
+      populateInstructorGroupOptions();
+      recalculateMcqScores();
+      renderInstructorLiveMonitor();
+    } else if (tabName === 'exam_history') {
+      renderInstructorExamHistory();
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+  window.switchInstructorTab = switchInstructorTab;
+
+  function populateInstructorGroupOptions() {
+    const sess = getSession();
+    const groupSelect = document.getElementById('mcq-meta-group');
+    const stageSelect = document.getElementById('mcq-meta-stage');
+    if (!groupSelect || !sess) return;
+
+    const currentVal = groupSelect.value;
+    let db = { students: [] };
+    try {
+      if (typeof window.readErpDb === 'function') db = window.readErpDb();
+    } catch (e) {}
+
+    const stageVal = stageSelect ? stageSelect.value : 'ALL';
+    const collegeStudents = (db.students || []).filter(s => s.collegeId === sess.collegeId && (stageVal === 'ALL' || !stageVal || s.stage === stageVal));
+    const uniqueGroups = Array.from(new Set(collegeStudents.map(s => (s.group || '').trim()).filter(Boolean)));
+
+    const defaultGroups = ['A4', 'Group A', 'Group B', 'Group C'];
+    const allGroups = Array.from(new Set([...uniqueGroups, ...defaultGroups]));
+
+    let html = `<option value="ALL">جميع الكروبات (All Groups)</option>`;
+    allGroups.forEach(g => {
+      const count = collegeStudents.filter(s => (s.group || '').trim().toLowerCase() === g.toLowerCase()).length;
+      const suffix = count > 0 ? ` (${count} طالب مسجل)` : '';
+      html += `<option value="${escapeHtml(g)}">${escapeHtml(g)}${suffix}</option>`;
+    });
+    html += `<option value="__CUSTOM__">✏️ كتابة اسم جروب مخصص...</option>`;
+
+    groupSelect.innerHTML = html;
+    if (currentVal && Array.from(groupSelect.options).some(o => o.value === currentVal)) {
+      groupSelect.value = currentVal;
+    } else if (uniqueGroups.length > 0) {
+      groupSelect.value = uniqueGroups[0];
+    }
+  }
+  window.populateInstructorGroupOptions = populateInstructorGroupOptions;
+
+  function handleMcqGroupSelectChange() {
+    const sel = document.getElementById('mcq-meta-group');
+    const customWrap = document.getElementById('mcq-custom-group-wrap');
+    if (!sel || !customWrap) return;
+    customWrap.classList.toggle('hidden', sel.value !== '__CUSTOM__');
+  }
+  window.handleMcqGroupSelectChange = handleMcqGroupSelectChange;
+
+  function handleMcqSubjectSelectChange() {
+    const sel = document.getElementById('mcq-meta-subject');
+    const customWrap = document.getElementById('mcq-custom-subject-wrap');
+    if (!sel || !customWrap) return;
+    customWrap.classList.toggle('hidden', sel.value !== '__CUSTOM__');
+  }
+  window.handleMcqSubjectSelectChange = handleMcqSubjectSelectChange;
+
+  function recalculateMcqScores() {
+    const numQEl = document.getElementById('mcq-meta-num-questions');
+    const modeEl = document.querySelector('input[name="mcq-scoring-mode"]:checked');
+    const valEl = document.getElementById('mcq-meta-score-value');
+    const valLabelEl = document.getElementById('mcq-meta-score-value-label');
+    const summaryEl = document.getElementById('mcq-score-calc-preview');
+
+    if (!numQEl || !valEl || !summaryEl) return null;
+
+    const numQuestions = Math.max(1, parseInt(numQEl.value || '10', 10) || 1);
+    const mode = modeEl ? modeEl.value : 'per_question';
+    const rawVal = parseFloat(valEl.value || '1');
+    const safeVal = isNaN(rawVal) || rawVal <= 0 ? 1 : rawVal;
+
+    if (valLabelEl) {
+      valLabelEl.textContent = mode === 'per_question'
+        ? 'الدرجة لكل سؤال (Points / Question) *'
+        : 'الدرجة الكلية للامتحان (Total Exam Score) *';
+    }
+
+    let pointsPerQuestion = 1;
+    let totalScore = numQuestions;
+
+    if (mode === 'per_question') {
+      pointsPerQuestion = Number(safeVal.toFixed(2));
+      totalScore = Number((numQuestions * pointsPerQuestion).toFixed(2));
+    } else {
+      totalScore = Number(safeVal.toFixed(2));
+      pointsPerQuestion = Number((totalScore / numQuestions).toFixed(3));
+    }
+
+    summaryEl.innerHTML = `
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-black text-teal-900">
+        <span class="px-2.5 py-1 bg-white rounded-lg border border-teal-200 font-latin">${numQuestions} سؤال</span>
+        <span>×</span>
+        <span class="px-2.5 py-1 bg-white rounded-lg border border-teal-200 font-latin">${pointsPerQuestion} درجة للسؤال</span>
+        <span>=</span>
+        <span class="px-3 py-1 bg-emerald-600 text-white rounded-lg shadow-xs font-latin">${totalScore} درجة كلية</span>
+      </div>
+    `;
+
+    return { numQuestions, mode, pointsPerQuestion, totalScore };
+  }
+  window.recalculateMcqScores = recalculateMcqScores;
+
+  function confirmMcqMetadataStep(event) {
+    if (event) event.preventDefault();
+
+    const examType = (document.getElementById('mcq-meta-type')?.value || '').trim();
+    const subjectSel = document.getElementById('mcq-meta-subject')?.value || '';
+    const customSubj = (document.getElementById('mcq-meta-custom-subject')?.value || '').trim();
+    const subject = subjectSel === '__CUSTOM__' ? customSubj : subjectSel;
+    const stage = (document.getElementById('mcq-meta-stage')?.value || '').trim();
+    const groupSel = document.getElementById('mcq-meta-group')?.value || '';
+    const customGroup = (document.getElementById('mcq-meta-custom-group')?.value || '').trim();
+    const group = groupSel === '__CUSTOM__' ? customGroup : groupSel;
+
+    const calc = recalculateMcqScores();
+
+    if (!examType) return alert('⚠️ يرجى اختيار نوع الامتحان.');
+    if (!subject) return alert('⚠️ يرجى اختيار أو كتابة اسم المادة.');
+    if (!stage) return alert('⚠️ يرجى اختيار المرحلة الدراسية.');
+    if (!group) return alert('⚠️ يرجى تحديد الجروب المستهدف.');
+    if (!calc || calc.numQuestions < 1 || calc.totalScore <= 0) {
+      return alert('⚠️ يرجى التأكد من صحة عدد الأسئلة والدرجات.');
+    }
+
+    mcqState.draftMeta = {
+      examType,
+      subject,
+      stage,
+      group,
+      totalQuestions: calc.numQuestions,
+      pointsPerQuestion: calc.pointsPerQuestion,
+      totalScore: calc.totalScore,
+      scoringMode: calc.mode
+    };
+
+    const step2Wrap = document.getElementById('mcq-step2-parser-section');
+    const step1Badge = document.getElementById('mcq-step1-confirmed-badge');
+    if (step2Wrap) {
+      step2Wrap.classList.remove('hidden');
+      step2Wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (step1Badge) {
+      step1Badge.classList.remove('hidden');
+      step1Badge.innerHTML = `✅ معتمد: ${escapeHtml(subject)} (${escapeHtml(examType)}) • مرحلة ${stage === 'ALL' ? 'الكل' : stage} • جروب ${escapeHtml(group)} • ${calc.totalQuestions} أسئلة (${calc.totalScore} درجة)`;
+    }
+
+    updateActivateButtonVisibility();
+  }
+  window.confirmMcqMetadataStep = confirmMcqMetadataStep;
+
+  // ============================================================================
+  // 3. SMART 5-OPTION MCQs PARSER (PDF & TEXT AREA)
+  // ============================================================================
+  async function handleMcqPdfUpload(inputEl) {
+    const file = inputEl?.files?.[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('mcq-pdf-status');
+    const textarea = document.getElementById('mcq-raw-text');
+
+    if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')) {
+      const txt = await file.text();
+      if (textarea) textarea.value = txt;
+      if (statusEl) statusEl.textContent = `✅ تم تحميل الملف النصي (${file.name}) بنجاح.`;
+      parseAndRenderMcqPreview();
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.className = 'text-xs font-bold text-sky-700 mt-1.5';
+      statusEl.textContent = `⏳ جاري استخراج النصوص من ملف PDF (${file.name})...`;
+    }
+
+    try {
+      if (!window.pdfjsLib) {
+        throw new Error('مكتبة قراءة PDF غير محملة.');
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
+
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+
+        let lastY = null;
+        let pageLines = [];
+        let currentLine = '';
+
+        textContent.items.forEach(item => {
+          const y = item.transform ? Math.round(item.transform[5]) : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+            if (currentLine.trim()) pageLines.push(currentLine.trim());
+            currentLine = item.str;
+          } else {
+            currentLine += (currentLine && !currentLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+          }
+          if (y !== null) lastY = y;
+        });
+        if (currentLine.trim()) pageLines.push(currentLine.trim());
+
+        fullText += pageLines.join('\n') + '\n\n';
+      }
+
+      if (textarea) textarea.value = fullText.trim();
+      if (statusEl) {
+        statusEl.className = 'text-xs font-bold text-emerald-700 mt-1.5';
+        statusEl.textContent = `✅ تم استخراج النص من ${pdf.numPages} صفحة بنجاح! جاري تحليل الأسئلة...`;
+      }
+
+      parseAndRenderMcqPreview();
+    } catch (err) {
+      console.error('PDF extract error:', err);
+      if (statusEl) {
+        statusEl.className = 'text-xs font-bold text-rose-600 mt-1.5';
+        statusEl.textContent = `⚠️ تعذر قراءة ملف PDF: ${err.message}. يمكنك نسخ النص ولصقه مباشرة في المربع أدناه.`;
+      }
+    }
+  }
+  window.handleMcqPdfUpload = handleMcqPdfUpload;
+
+  function insertSampleMcqText() {
+    const textarea = document.getElementById('mcq-raw-text');
+    if (!textarea) return;
+    textarea.value = `1. Which nerve is most commonly injured during surgical removal of an impacted mandibular third molar?
+A) Lingual nerve and Inferior alveolar nerve
+B) Buccal nerve only
+C) Mental nerve solely
+D) Hypoglossal nerve
+E) Facial nerve main trunk
+Answer: A
+
+2. What is the gold standard radiographic view for evaluating maxillary sinus pathology prior to implant placement?
+A) Periapical radiograph
+B) Bitewing radiograph
+C) Cone Beam Computed Tomography (CBCT)
+D) Occlusal radiograph
+E) Lateral cephalogram
+Answer: C
+
+3. Which suture material is classified as synthetic absorbable braided?
+A) Black silk
+B) Nylon (Ethilon)
+C) Polyglactin 910 (Vicryl)
+D) Stainless steel
+E) Plain catgut
+Answer: C
+
+4. During an acute anaphylactic emergency in the dental clinic, what is the first-line drug of choice and route?
+A) Hydrocortisone IV 100mg
+B) Chlorpheniramine IM 10mg
+C) Epinephrine 1:1000 IM (0.3-0.5 mg)
+D) Salbutamol inhaler
+E) Diazepam IV 5mg
+Answer: C
+
+5. What is the maximum recommended dose of Lidocaine 2% with epinephrine 1:100,000 for a healthy 70 kg adult?
+A) 100 mg
+B) 200 mg
+C) 300 mg
+D) 500 mg
+E) 750 mg
+Answer: D`;
+    parseAndRenderMcqPreview();
+  }
+  window.insertSampleMcqText = insertSampleMcqText;
+
+  function parseMcqQuestionsAlgorithm(rawText) {
+    if (!rawText || !rawText.trim()) return [];
+
+    const letterToIdx = {
+      'a': 0, 'أ': 0, 'ا': 0, '1': 0,
+      'b': 1, 'ب': 1, '2': 1,
+      'c': 2, 'ج': 2, 'ت': 2, '3': 2,
+      'd': 3, 'د': 3, 'ث': 3, '4': 3,
+      'e': 4, 'ه': 4, 'هـ': 4, '5': 4
+    };
+
+    const lines = rawText.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+
+    const answerKeyMap = {};
+    const filteredLines = [];
+    let inAnswerKeySection = false;
+
+    for (const line of lines) {
+      if (/^(answer\s*key|answers|key|مفتاح الإجابات|الإجابات النموذجية)\s*[:：]?$/i.test(line)) {
+        inAnswerKeySection = true;
+        continue;
+      }
+      if (inAnswerKeySection) {
+        const matches = [...line.matchAll(/(\d+)\s*[-.):\s]\s*([a-eA-Eأبجدهـ])/g)];
+        matches.forEach(m => {
+          const qNum = parseInt(m[1], 10);
+          const ch = m[2].toLowerCase();
+          if (letterToIdx[ch] !== undefined) answerKeyMap[qNum] = letterToIdx[ch];
+        });
+        continue;
+      }
+      filteredLines.push(line);
+    }
+
+    const questionStartRegex = /^(?:(?:Q(?:uestion)?|س(?:ؤال)?)\s*#?\s*\d+\s*[:.)\-]|(\d+)\s*[.):\-](?!\d))\s*(.*)$/i;
+    const optionRegex = /^(?:\(?([A-Ea-e]|[أبجده]|هـ)\)?\s*[.):\-ـ]+)\s*(.+)$/;
+    const answerLineRegex = /^(?:Answer|Ans|Correct(?:\s*Answer)?|Key|الإجابة(?:\s*الصحيحة)?|الجواب(?:\s*الصحيح)?)\s*[:：\-]?\s*\(?([A-Ea-e]|[أبجده]|هـ|[1-5])\)?\.?/i;
+
+    const questions = [];
+    let currentQ = null;
+
+    const pushCurrent = () => {
+      if (!currentQ) return;
+      if (currentQ.text && currentQ.options.length >= 2) {
+        while (currentQ.options.length < 5) {
+          currentQ.options.push('');
+        }
+        if (currentQ.options.length > 5) {
+          currentQ.options = currentQ.options.slice(0, 5);
+        }
+        if (currentQ.correctIndex === -1 && currentQ.qNumber && answerKeyMap[currentQ.qNumber] !== undefined) {
+          currentQ.correctIndex = answerKeyMap[currentQ.qNumber];
+        }
+        if (currentQ.correctIndex < 0 || currentQ.correctIndex >= 5) {
+          currentQ.correctIndex = 0;
+        }
+        questions.push({
+          id: 'q_' + (questions.length + 1) + '_' + Date.now(),
+          text: currentQ.text.trim(),
+          options: currentQ.options,
+          correctIndex: currentQ.correctIndex
+        });
+      }
+    };
+
+    for (const line of filteredLines) {
+      const ansMatch = line.match(answerLineRegex);
+      if (ansMatch && currentQ) {
+        const ch = ansMatch[1].toLowerCase();
+        if (letterToIdx[ch] !== undefined) {
+          currentQ.correctIndex = letterToIdx[ch];
+        }
+        continue;
+      }
+
+      const optMatch = line.match(optionRegex);
+      if (optMatch && currentQ) {
+        const optLetter = optMatch[1].toLowerCase();
+        let optText = optMatch[2].trim();
+        let isMarkedCorrect = false;
+
+        if (/(\*\s*$|\(correct\)|\[correct\]|\(صح\)|✓|✔)/i.test(optText) || /^\*/.test(optText)) {
+          isMarkedCorrect = true;
+          optText = optText.replace(/^\*+|\*+$|\(correct\)|\[correct\]|\(صح\)|✓|✔/gi, '').trim();
+        }
+
+        const slotIdx = letterToIdx[optLetter];
+        if (slotIdx !== undefined && slotIdx < 5) {
+          while (currentQ.options.length <= slotIdx) currentQ.options.push('');
+          currentQ.options[slotIdx] = optText;
+          if (isMarkedCorrect) currentQ.correctIndex = slotIdx;
+        } else {
+          currentQ.options.push(optText);
+          if (isMarkedCorrect) currentQ.correctIndex = currentQ.options.length - 1;
+        }
+        continue;
+      }
+
+      const qMatch = line.match(questionStartRegex);
+      if (qMatch) {
+        pushCurrent();
+        const numMatch = line.match(/\d+/);
+        const qNum = numMatch ? parseInt(numMatch[0], 10) : (questions.length + 1);
+        const qText = line.replace(/^(?:(?:Q(?:uestion)?|س(?:ؤال)?)\s*#?\s*\d+\s*[:.)\-]|\d+\s*[.):\-])\s*/i, '').trim();
+        currentQ = {
+          qNumber: qNum,
+          text: qText,
+          options: [],
+          correctIndex: -1
+        };
+        continue;
+      }
+
+      if (currentQ) {
+        if (currentQ.options.length === 0) {
+          currentQ.text += (currentQ.text ? ' ' : '') + line;
+        } else {
+          const lastIdx = currentQ.options.length - 1;
+          currentQ.options[lastIdx] += ' ' + line;
+        }
+      }
+    }
+
+    pushCurrent();
+    return questions;
+  }
+  window.parseMcqQuestionsAlgorithm = parseMcqQuestionsAlgorithm;
+
+  function parseAndRenderMcqPreview() {
+    const rawText = document.getElementById('mcq-raw-text')?.value || '';
+    const parsed = parseMcqQuestionsAlgorithm(rawText);
+    mcqState.parsedQuestions = parsed;
+    renderParsedQuestionsList();
+    updateActivateButtonVisibility();
+  }
+  window.parseAndRenderMcqPreview = parseAndRenderMcqPreview;
+
+  function renderParsedQuestionsList() {
+    const container = document.getElementById('mcq-parsed-preview-list');
+    const summaryBar = document.getElementById('mcq-parsed-summary-bar');
+    if (!container) return;
+
+    const list = mcqState.parsedQuestions || [];
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+
+    if (summaryBar) {
+      const targetCount = mcqState.draftMeta?.totalQuestions || 0;
+      const isMatch = targetCount > 0 && list.length === targetCount;
+      summaryBar.classList.remove('hidden');
+      summaryBar.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${isMatch ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'} text-xs font-bold">
+          <span>📋 الأسئلة المستخرجة للمراجعة: <strong class="font-latin text-sm">${list.length}</strong> ${targetCount ? `(المطلوب في التفاصيل: <strong class="font-latin">${targetCount}</strong>)` : ''}</span>
+          <div class="flex items-center gap-2">
+            ${(!isMatch && list.length > 0 && mcqState.draftMeta) ? `<button type="button" onclick="syncMetaQuestionsCountToParsed()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold cursor-pointer">ضبط العدد لـ (${list.length}) سؤال 🔄</button>` : ''}
+            <button type="button" onclick="addEmptyParsedQuestion()" class="px-2.5 py-1 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-[11px] font-bold cursor-pointer">+ إضافة سؤال يدوياً</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (list.length === 0) {
+      container.innerHTML = `<div class="text-center p-6 bg-slate-50 border border-dashed border-slate-300 rounded-2xl text-xs text-slate-500 font-semibold">لم يتم استخراج أسئلة بعد. قم برفع ملف PDF أو الصق نص الأسئلة ثم اضغط "تحليل واستخراج الأسئلة تلقائياً".</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map((q, qIdx) => `
+      <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex-1">
+            <label class="text-[11px] font-black text-teal-800 block mb-1">السؤال رقم (${qIdx + 1})</label>
+            <input type="text" value="${escapeHtml(q.text)}" onchange="updateParsedQuestionText(${qIdx}, this.value)" class="w-full p-2 bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+          </div>
+          <button type="button" onclick="deleteParsedQuestion(${qIdx})" class="px-2 py-1 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-bold cursor-pointer" title="حذف السؤال">🗑️</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${letters.map((ltr, oIdx) => {
+            const isCorrect = q.correctIndex === oIdx;
+            const optVal = (q.options && q.options[oIdx]) ? q.options[oIdx] : '';
+            return `
+              <div class="flex items-center gap-2 p-2 rounded-xl border ${isCorrect ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400/40' : 'bg-slate-50 border-slate-200'}">
+                <input type="radio" name="parsed-correct-${qIdx}" ${isCorrect ? 'checked' : ''} onchange="setParsedCorrectOption(${qIdx}, ${oIdx})" title="تحديد كإجابة صحيحة" class="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0">
+                <span class="w-6 h-6 rounded-lg ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'} font-latin font-black text-xs flex items-center justify-center shrink-0">${ltr}</span>
+                <input type="text" value="${escapeHtml(optVal)}" placeholder="الخيار ${ltr}..." onchange="updateParsedOptionText(${qIdx}, ${oIdx}, this.value)" class="flex-1 bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  window.syncMetaQuestionsCountToParsed = function () {
+    const count = mcqState.parsedQuestions.length;
+    if (!count) return;
+    const numEl = document.getElementById('mcq-meta-num-questions');
+    if (numEl) numEl.value = count;
+    const calc = recalculateMcqScores();
+    if (mcqState.draftMeta && calc) {
+      mcqState.draftMeta.totalQuestions = calc.numQuestions;
+      mcqState.draftMeta.pointsPerQuestion = calc.pointsPerQuestion;
+      mcqState.draftMeta.totalScore = calc.totalScore;
+      confirmMcqMetadataStep();
+    }
+    renderParsedQuestionsList();
+  };
+
+  window.addEmptyParsedQuestion = function () {
+    mcqState.parsedQuestions.push({
+      id: 'q_' + Date.now(),
+      text: 'سؤال جديد...',
+      options: ['الخيار A', 'الخيار B', 'الخيار C', 'الخيار D', 'الخيار E'],
+      correctIndex: 0
+    });
+    renderParsedQuestionsList();
+    updateActivateButtonVisibility();
+  };
+
+  window.updateParsedQuestionText = function (qIdx, val) {
+    if (mcqState.parsedQuestions[qIdx]) mcqState.parsedQuestions[qIdx].text = val;
+  };
+  window.updateParsedOptionText = function (qIdx, oIdx, val) {
+    if (mcqState.parsedQuestions[qIdx]) mcqState.parsedQuestions[qIdx].options[oIdx] = val;
+  };
+  window.setParsedCorrectOption = function (qIdx, oIdx) {
+    if (mcqState.parsedQuestions[qIdx]) {
+      mcqState.parsedQuestions[qIdx].correctIndex = oIdx;
+      renderParsedQuestionsList();
+    }
+  };
+  window.deleteParsedQuestion = function (qIdx) {
+    mcqState.parsedQuestions.splice(qIdx, 1);
+    renderParsedQuestionsList();
+    updateActivateButtonVisibility();
+  };
+
+  function updateActivateButtonVisibility() {
+    const activateWrap = document.getElementById('mcq-activate-wrapper');
+    const activateBtn = document.getElementById('btn-activate-mcq-exam');
+    const ready = !!(mcqState.draftMeta && mcqState.parsedQuestions && mcqState.parsedQuestions.length > 0);
+    if (activateWrap) activateWrap.classList.toggle('hidden', !ready);
+    if (activateBtn) activateBtn.disabled = !ready;
+  }
+
+  // ============================================================================
+  // 4. REAL-TIME EXAM ACTIVATION & LIVE PROCTORING MONITOR (INSTRUCTOR)
+  // ============================================================================
+  async function activateAndBroadcastExam() {
+    const sess = getSession();
+    if (!sess || sess.role !== 'INSTRUCTOR') {
+      return alert('⚠️ هذه الصلاحية خاصة بالتدريسي فقط.');
+    }
+    if (!mcqState.draftMeta || mcqState.parsedQuestions.length === 0) {
+      return alert('⚠️ يرجى إكمال تفاصيل الامتحان واستخراج الأسئلة أولاً.');
+    }
+
+    const meta = mcqState.draftMeta;
+    const finalQuestions = mcqState.parsedQuestions.map((q, idx) => ({
+      id: q.id || `q_${idx + 1}`,
+      text: q.text,
+      options: q.options.map(o => o || '-'),
+      correctIndex: q.correctIndex
+    }));
+
+    const actualCount = finalQuestions.length;
+    let pointsPerQ = meta.pointsPerQuestion;
+    let totalScore = meta.totalScore;
+    if (meta.scoringMode === 'per_question') {
+      totalScore = Number((actualCount * pointsPerQ).toFixed(2));
+    } else {
+      pointsPerQ = Number((totalScore / actualCount).toFixed(3));
+    }
+
+    const nowIso = new Date().toISOString();
+    const newExam = {
+      id: 'exam_' + Date.now(),
+      collegeId: sess.collegeId,
+      collegeName: sess.collegeName || 'كلية طب الأسنان',
+      instructorId: sess.id,
+      instructorName: sess.name,
+      examType: meta.examType,
+      subject: meta.subject,
+      stage: meta.stage,
+      group: meta.group,
+      totalQuestions: actualCount,
+      pointsPerQuestion: pointsPerQ,
+      totalScore: totalScore,
+      questions: finalQuestions,
+      status: 'ACTIVE',
+      activatedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+
+    mcqState.exams.unshift(newExam);
+    saveLocalMcqData();
+    broadcastRealtimeEvent('EXAM_ACTIVATED', newExam);
+
+    const btn = document.getElementById('btn-activate-mcq-exam');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ جاري البث للطلبة سحابياً...</span>';
+    }
+
+    await cloudPushItem('exams', newExam);
+
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="radio" class="w-5 h-5"></i><span>🚀 تفعيل الامتحان وبثه للطلبة لحظياً</span>';
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    renderInstructorLiveMonitor();
+    renderInstructorExamHistory();
+    alert(`📡 تم تفعيل الامتحان وبثه لحظياً بنجاح!\n\nالمادة: ${newExam.subject}\nالفئة المستهدفة: المرحلة ${newExam.stage === 'ALL' ? 'الرابعة والخامسة' : newExam.stage} • جروب (${newExam.group})\n\nأصبح زر "إجراء الامتحان" مفعّلاً الآن على شاشات الطلبة المستهدفين.`);
+  }
+  window.activateAndBroadcastExam = activateAndBroadcastExam;
+
+  async function closeActiveExam(examId) {
+    const exam = mcqState.exams.find(e => e.id === examId);
+    if (!exam) return;
+    if (!confirm(`هل تريد إنهاء وإغلاق امتحان (${exam.subject}) لجميع الطلاب وأرشفته في السجل؟`)) return;
+
+    exam.status = 'COMPLETED';
+    exam.closedAt = new Date().toISOString();
+    exam.updatedAt = exam.closedAt;
+
+    saveLocalMcqData();
+    broadcastRealtimeEvent('EXAM_CLOSED', exam);
+    await cloudPushItem('exams', exam);
+
+    renderInstructorLiveMonitor();
+    renderInstructorExamHistory();
+  }
+  window.closeActiveExam = closeActiveExam;
+
+  function renderInstructorLiveMonitor() {
+    const sess = getSession();
+    const container = document.getElementById('mcq-live-monitor-container');
+    if (!container || !sess || sess.role !== 'INSTRUCTOR') return;
+
+    const activeExams = mcqState.exams.filter(e =>
+      e.collegeId === sess.collegeId &&
+      e.instructorId === sess.id &&
+      e.status === 'ACTIVE'
+    );
+
+    if (activeExams.length === 0) {
+      container.innerHTML = `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-semibold text-center">
+          📡 لا يوجد امتحان قيد البث المباشر حالياً. عند تفعيل أي امتحان ستظهر هنا لوحة المراقبة الحية وتنبيهات الـ Visibility API فورياً.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = activeExams.map(exam => {
+      const examSubs = mcqState.submissions.filter(s => s.examId === exam.id);
+      const examAlerts = mcqState.alerts.filter(a => a.examId === exam.id);
+      const avg = examSubs.length
+        ? (examSubs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / examSubs.length).toFixed(2)
+        : '0.00';
+
+      return `
+        <div class="rounded-2xl border-2 border-emerald-500 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/40 p-4 sm:p-5 space-y-4 shadow-lg shadow-emerald-600/10">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200/70 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+              <div>
+                <h4 class="text-sm sm:text-base font-black text-emerald-950">بث مباشر مفعّل: ${escapeHtml(exam.subject)} (${escapeHtml(exam.examType)})</h4>
+                <p class="text-xs font-bold text-teal-800">المستهدفون: المرحلة ${escapeHtml(exam.stage)} • جروب ${escapeHtml(exam.group)} • الدرجة الكلية: ${exam.totalScore}</p>
+              </div>
+            </div>
+            <button type="button" onclick="closeActiveExam('${exam.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer shrink-0">
+              ⏹️ إنهاء وإغلاق الامتحان
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-white p-3 rounded-xl border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">الطلبة المسلّمون</span>
+              <span class="text-lg font-black text-teal-800 font-latin">${examSubs.length}</span>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">معدل الدرجات</span>
+              <span class="text-lg font-black text-emerald-700 font-latin">${avg} / ${exam.totalScore}</span>
+            </div>
+            <div class="bg-white p-3 rounded-xl border ${examAlerts.length > 0 ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}">
+              <span class="text-[11px] font-bold ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-500'} block">مخالفات الـ 3 ثوانٍ</span>
+              <span class="text-lg font-black ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-700'} font-latin">${examAlerts.length}</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h5 class="text-xs font-black text-rose-800 flex items-center gap-1.5">
+              <span>🛡️ إشعارات المراقبة اللحظية (Visibility API - 3s Rule)</span>
+            </h5>
+            ${examAlerts.length === 0 ? `
+              <div class="p-3 rounded-xl bg-white/80 border border-slate-200 text-xs text-slate-500 font-semibold">
+                ✅ لم يتم رصد أي محاولة مغادرة تتجاوز 3 ثوانٍ حتى الآن.
+              </div>
+            ` : `
+              <div class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                ${examAlerts.map(al => `
+                  <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 text-xs font-bold flex items-center justify-between gap-2">
+                    <span>🚨 ${escapeHtml(al.message)}</span>
+                    <span class="text-[10px] font-latin text-rose-700 shrink-0">${new Date(al.createdAt).toLocaleTimeString('ar-EG')}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          ${examSubs.length > 0 ? `
+            <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+              <table class="w-full text-right text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="p-2.5">اسم الطالب</th>
+                    <th class="p-2.5 text-center">الدرجة</th>
+                    <th class="p-2.5 text-center">الإجابات الصحيحة</th>
+                    <th class="p-2.5 text-center">طريقة التسليم</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${examSubs.map(s => `
+                    <tr>
+                      <td class="p-2.5 font-bold text-slate-900">${escapeHtml(s.studentName)} <span class="text-[10px] text-slate-400">(${escapeHtml(s.group || '')})</span></td>
+                      <td class="p-2.5 text-center font-black font-latin text-emerald-700">${s.earnedScore} / ${s.totalScore}</td>
+                      <td class="p-2.5 text-center font-latin">${s.correctCount} / ${s.totalQuestions}</td>
+                      <td class="p-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
+                          ${s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (مغادرة 3ث) 🚨' : 'تسليم نظامي ✅'}
+                        </span>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ============================================================================
+  // 5. STUDENT PORTAL: LOCKED GATE, HEADER, VISIBILITY API 3s RULE & AUTO-GRADER
+  // ============================================================================
+  function getMatchingActiveExamForStudent(student) {
+    if (!student) return null;
+    const studentStage = (student.stage || '').trim().toLowerCase();
+    const studentGroup = (student.group || '').trim().toLowerCase();
+
+    return mcqState.exams.find(ex => {
+      if (ex.status !== 'ACTIVE') return false;
+      if (ex.collegeId !== student.collegeId) return false;
+      const exStage = (ex.stage || 'ALL').trim().toLowerCase();
+      const exGroup = (ex.group || 'ALL').trim().toLowerCase();
+      const stageMatch = exStage === 'all' || !exStage || exStage === studentStage;
+      const groupMatch = exGroup === 'all' || !exGroup || exGroup === studentGroup;
+      return stageMatch && groupMatch;
+    }) || null;
+  }
+
+  function renderStudentExamGate() {
+    const sess = getSession();
+    if (!sess || sess.role !== 'STUDENT') return;
+
+    const btn = document.getElementById('btn-student-take-exam');
+    const statusBadge = document.getElementById('student-exam-gate-status');
+    const metaText = document.getElementById('student-exam-gate-meta');
+    if (!btn) return;
+
+    const activeExam = getMatchingActiveExamForStudent(sess);
+    if (!activeExam) {
+      btn.disabled = true;
+      btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed flex items-center justify-center gap-2 transition-all';
+      btn.innerHTML = '<span>🔒</span><span>إجراء الامتحان (معطّل بانتظار التفعيل)</span>';
+      if (statusBadge) {
+        statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+        statusBadge.textContent = 'لا يوجد امتحان مفعّل حالياً';
+      }
+      if (metaText) {
+        metaText.textContent = `سيتم تفعيل الزر تلقائياً بمجرد قيام التدريسي ببث الامتحان للمرحلة (${sess.stage || '-'}) وجروب (${sess.group || '-'}).`;
+      }
+      return;
+    }
+
+    const existingSub = mcqState.submissions.find(s => s.examId === activeExam.id && s.studentId === sess.id);
+    if (existingSub) {
+      btn.disabled = true;
+      btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-emerald-100 text-emerald-900 border border-emerald-300 cursor-default flex items-center justify-center gap-2';
+      btn.innerHTML = `<span>✅</span><span>تم إكمال الامتحان • درجتك: ${existingSub.earnedScore} / ${existingSub.totalScore}</span>`;
+      if (statusBadge) {
+        statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        statusBadge.textContent = existingSub.terminationReason === 'CHEATING_TERMINATED' ? 'أُغلق قسرياً (مغادرة التبويب)' : 'تم التسليم والتصحيح';
+      }
+      if (metaText) {
+        metaText.textContent = `${activeExam.subject} (${activeExam.examType}) — الإجابات الصحيحة: ${existingSub.correctCount} من ${existingSub.totalQuestions}`;
+      }
+      return;
+    }
+
+    btn.disabled = false;
+    btn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-600/30 animate-pulse cursor-pointer flex items-center justify-center gap-2 transition-all';
+    btn.innerHTML = `<span>🚀</span><span>إجراء الامتحان الآن: ${escapeHtml(activeExam.subject)}</span>`;
+    if (statusBadge) {
+      statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500 text-white shadow-xs';
+      statusBadge.textContent = '🟢 مفعّل الآن (مباشر)';
+    }
+    if (metaText) {
+      metaText.textContent = `${activeExam.examType} • ${activeExam.totalQuestions} أسئلة • الدرجة الكلية: ${activeExam.totalScore} (${activeExam.pointsPerQuestion} درجة لكل سؤال) • المشرف: د. ${activeExam.instructorName}`;
+    }
+  }
+
+  function startStudentInteractiveExam() {
+    const sess = getSession();
+    if (!sess || sess.role !== 'STUDENT') return;
+    const exam = getMatchingActiveExamForStudent(sess);
+    if (!exam) {
+      return alert('⚠️ عذراً، لا يوجد امتحان مفعّل حالياً لمرحلتك وجروبك.');
+    }
+
+    const existingSub = mcqState.submissions.find(s => s.examId === exam.id && s.studentId === sess.id);
+    if (existingSub) {
+      return alert(`لقد قمت بأداء هذا الامتحان مسبقاً. درجتك المسجلة هي: ${existingSub.earnedScore} / ${existingSub.totalScore}`);
+    }
+
+    mcqState.studentExamSession = {
+      exam,
+      answers: {},
+      startedAt: new Date().toISOString(),
+      isSubmitted: false,
+      visibilityTimerId: null,
+      leaveTimestamp: null,
+      warningCount: 0,
+      isOutsideTab: false
+    };
+
+    const modal = document.getElementById('modal-student-mcq-exam');
+    if (!modal) return;
+
+    const hSubj = document.getElementById('stu-exam-header-subject');
+    const hType = document.getElementById('stu-exam-header-type');
+    const hTotal = document.getElementById('stu-exam-header-total');
+    const hPerQ = document.getElementById('stu-exam-header-perq');
+    const hMeta = document.getElementById('stu-exam-header-student');
+
+    if (hSubj) hSubj.textContent = exam.subject;
+    if (hType) hType.textContent = exam.examType;
+    if (hTotal) hTotal.textContent = `${exam.totalScore} درجة`;
+    if (hPerQ) hPerQ.textContent = `${exam.pointsPerQuestion} درجة / سؤال`;
+    if (hMeta) hMeta.textContent = `${sess.name} • مرحلة ${sess.stage} • ${sess.group || ''}`;
+
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const resultBox = document.getElementById('stu-exam-result-card');
+    const bodyBox = document.getElementById('stu-exam-questions-body');
+    const footerBox = document.getElementById('stu-exam-footer-actions');
+
+    if (warnBanner) warnBanner.classList.add('hidden');
+    if (resultBox) resultBox.classList.add('hidden');
+    if (bodyBox) bodyBox.classList.remove('hidden');
+    if (footerBox) footerBox.classList.remove('hidden');
+
+    renderStudentExamQuestions();
+
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+
+    attachVisibilityAntiCheatListeners();
+  }
+  window.startStudentInteractiveExam = startStudentInteractiveExam;
+
+  function renderStudentExamQuestions() {
+    const bodyBox = document.getElementById('stu-exam-questions-body');
+    const sExam = mcqState.studentExamSession;
+    if (!bodyBox || !sExam.exam) return;
+
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+    bodyBox.innerHTML = sExam.exam.questions.map((q, qIdx) => {
+      const selected = sExam.answers[qIdx];
+      return `
+        <div class="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+          <div class="flex items-start gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-teal-700 text-white font-latin font-black text-xs flex items-center justify-center shrink-0 mt-0.5">${qIdx + 1}</span>
+            <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed" dir="auto">${escapeHtml(q.text)}</p>
+          </div>
+          <div class="space-y-2 pr-0 sm:pr-9">
+            ${q.options.map((opt, oIdx) => {
+              if (!opt && oIdx >= 4) return '';
+              const isChecked = selected === oIdx;
+              return `
+                <label class="flex items-center gap-3 p-3 rounded-xl border ${isChecked ? 'bg-teal-50 border-teal-500 ring-1 ring-teal-500/30' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'} cursor-pointer transition-all">
+                  <input type="radio" name="stu-ans-${qIdx}" ${isChecked ? 'checked' : ''} onchange="selectStudentAnswer(${qIdx}, ${oIdx})" class="w-4 h-4 accent-teal-700 shrink-0">
+                  <span class="w-6 h-6 rounded-lg ${isChecked ? 'bg-teal-700 text-white' : 'bg-white border border-slate-300 text-slate-700'} font-latin font-black text-xs flex items-center justify-center shrink-0">${letters[oIdx]}</span>
+                  <span class="text-xs sm:text-sm font-semibold text-slate-800 flex-1" dir="auto">${escapeHtml(opt)}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    updateStudentAnsweredCounter();
+  }
+
+  window.selectStudentAnswer = function (qIdx, oIdx) {
+    if (mcqState.studentExamSession.isSubmitted) return;
+    mcqState.studentExamSession.answers[qIdx] = oIdx;
+    renderStudentExamQuestions();
+  };
+
+  function updateStudentAnsweredCounter() {
+    const el = document.getElementById('stu-exam-answered-counter');
+    const sExam = mcqState.studentExamSession;
+    if (!el || !sExam.exam) return;
+    const answeredCount = Object.keys(sExam.answers).length;
+    el.textContent = `تمت الإجابة على ${answeredCount} من أصل ${sExam.exam.totalQuestions} سؤال`;
+  }
+
+  function handleVisibilityOrBlurLeave() {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted || sExam.isOutsideTab) return;
+
+    sExam.isOutsideTab = true;
+    sExam.leaveTimestamp = Date.now();
+    sExam.warningCount += 1;
+
+    playAlertTone(true);
+
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const warnText = document.getElementById('stu-exam-cheat-warning-text');
+    if (warnBanner && warnText) {
+      warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+      warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+      warnText.textContent = '🚨 تحذير أمني: غادرت نافذة الامتحان! عد فوراً خلال 3 ثوانٍ وإلا سيُغلق الامتحان قسرياً وتُسحب إجاباتك!';
+    }
+
+    if (sExam.visibilityTimerId) clearTimeout(sExam.visibilityTimerId);
+    sExam.visibilityTimerId = setTimeout(() => {
+      if (sExam.isOutsideTab && !sExam.isSubmitted) {
+        triggerCheatForcedTermination();
+      }
+    }, 3000);
+  }
+
+  function handleVisibilityOrFocusReturn() {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted || !sExam.isOutsideTab) return;
+
+    const elapsedMs = Date.now() - (sExam.leaveTimestamp || Date.now());
+    if (elapsedMs < 3000) {
+      clearTimeout(sExam.visibilityTimerId);
+      sExam.visibilityTimerId = null;
+      sExam.isOutsideTab = false;
+
+      const warnBanner = document.getElementById('stu-exam-cheat-warning');
+      const warnText = document.getElementById('stu-exam-cheat-warning-text');
+      if (warnBanner && warnText) {
+        warnBanner.classList.remove('hidden', 'bg-rose-50', 'border-rose-400', 'text-rose-950');
+        warnBanner.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-950');
+        warnText.textContent = `⚠️ تنبيه (${sExam.warningCount}): تم رصد مغادرتك للامتحان وعودتك خلال ${(elapsedMs / 1000).toFixed(1)} ثانية. البقاء خارج التبويب لـ 3 ثوانٍ يغلق الامتحان قسرياً!`;
+      }
+    }
+  }
+
+  function onDocumentVisibilityChange() {
+    if (document.hidden) {
+      handleVisibilityOrBlurLeave();
+    } else {
+      handleVisibilityOrFocusReturn();
+    }
+  }
+
+  function onWindowBlur() {
+    handleVisibilityOrBlurLeave();
+  }
+
+  function onWindowFocus() {
+    handleVisibilityOrFocusReturn();
+  }
+
+  function attachVisibilityAntiCheatListeners() {
+    detachVisibilityAntiCheatListeners();
+    document.addEventListener('visibilitychange', onDocumentVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
+  }
+
+  function detachVisibilityAntiCheatListeners() {
+    document.removeEventListener('visibilitychange', onDocumentVisibilityChange);
+    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('focus', onWindowFocus);
+    const sExam = mcqState.studentExamSession;
+    if (sExam.visibilityTimerId) {
+      clearTimeout(sExam.visibilityTimerId);
+      sExam.visibilityTimerId = null;
+    }
+  }
+
+  async function triggerCheatForcedTermination() {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted) return;
+
+    const sess = getSession();
+    const exam = sExam.exam;
+
+    const alertObj = {
+      id: 'alert_' + Date.now(),
+      examId: exam.id,
+      collegeId: exam.collegeId,
+      instructorId: exam.instructorId,
+      studentId: sess?.id || '',
+      studentName: sess?.name || 'طالب',
+      stage: sess?.stage || '',
+      group: sess?.group || '',
+      message: `الطالب (${sess?.name || 'طالب'}) غادر الامتحان ولم يعد ضمن المهلة`,
+      createdAt: new Date().toISOString(),
+      _pendingSync: true
+    };
+
+    mcqState.alerts.unshift(alertObj);
+    saveLocalMcqData();
+    broadcastRealtimeEvent('CHEAT_ALERT', alertObj);
+    cloudPushItem('exam_alerts', alertObj).then(() => {
+      alertObj._pendingSync = false;
+      saveLocalMcqData();
+    });
+
+    await submitStudentMcqExam(true, 'CHEATING_TERMINATED');
+  }
+
+  async function submitStudentMcqExam(isForced = false, terminationReason = 'NORMAL_SUBMIT') {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted) return;
+
+    if (!isForced) {
+      const answeredCount = Object.keys(sExam.answers).length;
+      if (answeredCount < sExam.exam.totalQuestions) {
+        if (!confirm(`لقد أجبت على ${answeredCount} من أصل ${sExam.exam.totalQuestions} سؤال. هل أنت متأكد من تسليم الامتحان الآن؟`)) {
+          return;
+        }
+      }
+    }
+
+    sExam.isSubmitted = true;
+    detachVisibilityAntiCheatListeners();
+
+    const sess = getSession();
+    const exam = sExam.exam;
+
+    let correctCount = 0;
+    exam.questions.forEach((q, idx) => {
+      if (sExam.answers[idx] === q.correctIndex) {
+        correctCount += 1;
+      }
+    });
+
+    const earnedScore = Number((correctCount * exam.pointsPerQuestion).toFixed(2));
+    const percentage = exam.totalScore > 0 ? Math.round((earnedScore / exam.totalScore) * 100) : 0;
+
+    const submission = {
+      id: 'sub_' + exam.id + '_' + (sess?.id || Date.now()),
+      examId: exam.id,
+      collegeId: exam.collegeId,
+      instructorId: exam.instructorId,
+      subject: exam.subject,
+      examType: exam.examType,
+      studentId: sess?.id || 'unknown',
+      studentName: sess?.name || 'طالب',
+      stage: sess?.stage || exam.stage,
+      group: sess?.group || exam.group,
+      answers: { ...sExam.answers },
+      correctCount,
+      totalQuestions: exam.totalQuestions,
+      earnedScore,
+      totalScore: exam.totalScore,
+      percentage,
+      terminationReason,
+      submittedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      _pendingSync: true
+    };
+
+    mcqState.submissions = mergeById(mcqState.submissions, [submission]);
+    saveLocalMcqData();
+    broadcastRealtimeEvent('EXAM_SUBMITTED', submission);
+
+    await cloudPushItem('exam_submissions', submission);
+    submission._pendingSync = false;
+    saveLocalMcqData();
+
+    const bodyBox = document.getElementById('stu-exam-questions-body');
+    const footerBox = document.getElementById('stu-exam-footer-actions');
+    const resultBox = document.getElementById('stu-exam-result-card');
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+
+    if (bodyBox) bodyBox.classList.add('hidden');
+    if (footerBox) footerBox.classList.add('hidden');
+    if (warnBanner) warnBanner.classList.add('hidden');
+
+    if (resultBox) {
+      resultBox.classList.remove('hidden');
+      const wasCheat = terminationReason === 'CHEATING_TERMINATED';
+      resultBox.innerHTML = `
+        <div class="text-center space-y-4 p-4 sm:p-6">
+          <div class="w-16 h-16 rounded-2xl ${wasCheat ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'} flex items-center justify-center mx-auto text-3xl shadow-xs">
+            ${wasCheat ? '🚨' : '🎓'}
+          </div>
+          <div>
+            <h4 class="text-lg sm:text-xl font-black ${wasCheat ? 'text-rose-900' : 'text-emerald-950'}">
+              ${wasCheat ? 'تم إغلاق الامتحان قسرياً (مغادرة التبويب أكثر من 3 ثوانٍ)' : 'تم تسليم الامتحان والتصحيح الفوري بنجاح!'}
+            </h4>
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
+              ${wasCheat ? 'تم سحب إجاباتك الحالية تلقائياً وإرسال إشعار فوري إلى شاشة التدريسي.' : 'تم حفظ درجتك رسمياً وإرسالها إلى سجل التدريسي.'}
+            </p>
+          </div>
+          <div class="max-w-md mx-auto grid grid-cols-3 gap-3">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">الدرجة النهائية</span>
+              <span class="text-xl font-black font-latin text-teal-800">${earnedScore} / ${exam.totalScore}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">الإجابات الصحيحة</span>
+              <span class="text-xl font-black font-latin text-emerald-700">${correctCount} / ${exam.totalQuestions}</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">النسبة المئوية</span>
+              <span class="text-xl font-black font-latin text-sky-700">${percentage}%</span>
+            </div>
+          </div>
+          <button type="button" onclick="closeStudentMcqExamModal()" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs sm:text-sm cursor-pointer">
+            إغلاق والعودة للبوابة
+          </button>
+        </div>
+      `;
+    }
+
+    renderStudentExamGate();
+  }
+  window.submitStudentMcqExam = submitStudentMcqExam;
+
+  function closeStudentMcqExamModal() {
+    const sExam = mcqState.studentExamSession;
+    if (sExam.exam && !sExam.isSubmitted) {
+      if (!confirm('⚠️ الامتحان لم يُسلّم بعد! هل تريد تسليم إجاباتك الحالية وإغلاق النافذة؟')) return;
+      submitStudentMcqExam(true, 'NORMAL_SUBMIT');
+      return;
+    }
+    detachVisibilityAntiCheatListeners();
+    const modal = document.getElementById('modal-student-mcq-exam');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+    renderStudentExamGate();
+  }
+  window.closeStudentMcqExamModal = closeStudentMcqExamModal;
+
+  // ============================================================================
+  // 6. EXAM HISTORY, ANALYTICS & PRINT MEDIA REPORTS
+  // ============================================================================
+  function renderInstructorExamHistory() {
+    const sess = getSession();
+    const tbody = document.getElementById('mcq-history-tbody');
+    const summaryCards = document.getElementById('mcq-analytics-summary-cards');
+    const chartBox = document.getElementById('mcq-analytics-chart-bars');
+    const printHeaderMeta = document.getElementById('mcq-print-header-meta');
+    if (!tbody || !sess || sess.role !== 'INSTRUCTOR') return;
+
+    const myExams = mcqState.exams.filter(e => e.collegeId === sess.collegeId && e.instructorId === sess.id);
+
+    if (printHeaderMeta) {
+      printHeaderMeta.textContent = `${sess.collegeName || 'كلية طب الأسنان'} • التدريسي: د. ${sess.name} • تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}`;
+    }
+
+    let totalParticipations = 0;
+    let sumPercentAllExams = 0;
+    let examsWithParticipants = 0;
+
+    const enriched = myExams.map(exam => {
+      const subs = mcqState.submissions.filter(s => s.examId === exam.id);
+      const count = subs.length;
+      totalParticipations += count;
+      const avgScore = count > 0
+        ? (subs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / count)
+        : 0;
+      const avgPct = (count > 0 && exam.totalScore > 0)
+        ? Math.round((avgScore / exam.totalScore) * 100)
+        : 0;
+      if (count > 0) {
+        sumPercentAllExams += avgPct;
+        examsWithParticipants += 1;
+      }
+      return { exam, subs, count, avgScore: Number(avgScore.toFixed(2)), avgPct };
+    });
+
+    const overallAvgPct = examsWithParticipants > 0 ? Math.round(sumPercentAllExams / examsWithParticipants) : 0;
+
+    if (summaryCards) {
+      summaryCards.innerHTML = `
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <span class="text-xs font-bold text-slate-500 block">إجمالي الامتحانات المنشأة</span>
+          <span class="text-2xl font-black font-latin text-slate-900 mt-1 block">${myExams.length}</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <span class="text-xs font-bold text-slate-500 block">إجمالي مشاركات الطلبة</span>
+          <span class="text-2xl font-black font-latin text-teal-800 mt-1 block">${totalParticipations}</span>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <span class="text-xs font-bold text-slate-500 block">متوسط المجموع الكلي للامتحانات</span>
+          <span class="text-2xl font-black font-latin text-emerald-700 mt-1 block">${overallAvgPct}%</span>
+        </div>
+      `;
+    }
+
+    if (chartBox) {
+      if (enriched.length === 0) {
+        chartBox.innerHTML = `<p class="text-xs text-slate-400 font-semibold text-center py-4">ستظهر مقارنة معدلات الامتحانات هنا بعد إجراء أول امتحان.</p>`;
+      } else {
+        chartBox.innerHTML = enriched.slice(0, 8).map(item => `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-800 truncate max-w-[220px]">${escapeHtml(item.exam.subject)} (${escapeHtml(item.exam.examType)})</span>
+              <span class="font-latin text-teal-800">${item.avgScore} / ${item.exam.totalScore} (${item.avgPct}%)</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div class="h-full bg-gradient-to-r from-teal-600 to-emerald-500 rounded-full transition-all" style="width: ${Math.max(item.avgPct, 3)}%;"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    if (enriched.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center p-8 text-slate-400 font-semibold">لا يوجد سجل امتحانات سابقة حتى الآن.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = enriched.map(({ exam, count, avgScore, avgPct }) => `
+      <tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="p-3">
+          <strong class="font-bold text-slate-900 block">${escapeHtml(exam.subject)}</strong>
+          <span class="text-[11px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
+        </td>
+        <td class="p-3 font-latin text-xs text-slate-600 whitespace-nowrap">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</td>
+        <td class="p-3 whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-bold">
+            مرحلة ${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}
+          </span>
+        </td>
+        <td class="p-3 text-center font-latin font-bold text-slate-800">${exam.totalScore} <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} أسئلة)</span></td>
+        <td class="p-3 text-center font-latin font-black text-teal-800">${count}</td>
+        <td class="p-3 text-center font-latin font-black text-emerald-700">${avgScore} <span class="text-[10px] text-slate-500">(${avgPct}%)</span></td>
+        <td class="p-3 text-center no-print whitespace-nowrap">
+          <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-lg font-bold text-xs transition-all cursor-pointer">
+            الدرجات والتفاصيل 📄
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  window.renderInstructorExamHistory = renderInstructorExamHistory;
+
+  window.openExamHistoryDetailsModal = function (examId) {
+    const exam = mcqState.exams.find(e => e.id === examId);
+    if (!exam) return;
+    const subs = mcqState.submissions.filter(s => s.examId === examId);
+    const bodyEl = document.getElementById('mcq-history-details-body');
+    const titleEl = document.getElementById('mcq-history-details-title');
+    const modal = document.getElementById('modal-mcq-history-details');
+    if (!modal || !bodyEl) return;
+
+    if (titleEl) {
+      titleEl.textContent = `تفاصيل نتائج: ${exam.subject} (${exam.examType}) — ${exam.totalScore} درجة`;
+    }
+
+    if (subs.length === 0) {
+      bodyEl.innerHTML = `<p class="text-center p-6 text-slate-500 text-xs font-bold">لم يشارك أي طالب في هذا الامتحان حتى الآن.</p>`;
+    } else {
+      bodyEl.innerHTML = `
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-right text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+              <tr>
+                <th class="p-3">اسم الطالب</th>
+                <th class="p-3 text-center">المرحلة والكروب</th>
+                <th class="p-3 text-center">الإجابات الصحيحة</th>
+                <th class="p-3 text-center">الدرجة المستحقة</th>
+                <th class="p-3 text-center">الحالة الأمنية (Visibility API)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">
+              ${subs.map(s => `
+                <tr>
+                  <td class="p-3 font-bold text-slate-900">${escapeHtml(s.studentName)}</td>
+                  <td class="p-3 text-center font-latin">${escapeHtml(s.stage)} • ${escapeHtml(s.group)}</td>
+                  <td class="p-3 text-center font-latin">${s.correctCount} / ${s.totalQuestions}</td>
+                  <td class="p-3 text-center font-black font-latin text-emerald-700">${s.earnedScore} / ${s.totalScore} (${s.percentage}%)</td>
+                  <td class="p-3 text-center">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
+                      ${s.terminationReason === 'CHEATING_TERMINATED' ? '🚨 مغادرة > 3 ثوانٍ (إغلاق قسري)' : '✅ نظامي'}
+                    </span>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    modal.classList.remove('hidden');
+  };
+
+  window.closeExamHistoryDetailsModal = function () {
+    document.getElementById('modal-mcq-history-details')?.classList.add('hidden');
+  };
+
+  function printMcqHistoryReport() {
+    window.print();
+  }
+  window.printMcqHistoryReport = printMcqHistoryReport;
+
+  // ============================================================================
+  // 7. INITIALIZATION HOOKS
+  // ============================================================================
+  window.McqExamSystem = {
+    init: initRealtimeListeners,
+    sync: syncMcqFromCloud,
+    refreshUI: refreshMcqUiForCurrentRole,
+    switchInstructorTab,
+    parseMcqQuestionsAlgorithm
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initRealtimeListeners();
+    recalculateMcqScores();
+    populateInstructorGroupOptions();
+    refreshMcqUiForCurrentRole();
+  });
+})();

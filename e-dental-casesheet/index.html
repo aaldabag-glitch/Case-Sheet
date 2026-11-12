@@ -228,6 +228,30 @@
     </div>
 
     <!-- ========================================================================
+         INTERACTIVE MCQ LIVE EXAM GATE (STUDENT PORTAL)
+         Disabled by default; unlocks in Real-Time when Instructor broadcasts
+         ======================================================================== -->
+    <div id="student-mcq-gate-card" class="mb-6 bg-gradient-to-r from-teal-50/90 via-white to-sky-50/90 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-teal-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-sm sm:text-base font-black text-slate-900">📝 بوابة الامتحانات التفاعلية المباشرة (MCQ Exam)</h3>
+          <span id="student-exam-gate-status" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">لا يوجد امتحان مفعّل حالياً</span>
+        </div>
+        <p id="student-exam-gate-meta" class="text-xs text-slate-600 font-semibold">سيتم تفعيل زر "إجراء الامتحان" تلقائياً فور إطلاق التدريسي للامتحان الخاص بمرحلتك وكروبك.</p>
+      </div>
+      <button
+        type="button"
+        id="btn-student-take-exam"
+        disabled
+        onclick="startStudentInteractiveExam()"
+        class="w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed flex items-center justify-center gap-2 transition-all shrink-0"
+      >
+        <span>🔒</span>
+        <span>إجراء الامتحان (معطّل بانتظار التفعيل)</span>
+      </button>
+    </div>
+
+    <!-- ========================================================================
          THE DIRECT & SIMPLIFIED SELECTION CARD (الشكل المبسط المباشر)
          ======================================================================== -->
     <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-xl shadow-slate-200/50 space-y-6">
@@ -2095,10 +2119,66 @@
     </div>
   </footer>
 
+  <!-- ========================================================================
+       MODAL: STUDENT INTERACTIVE MCQ EXAM (WITH 3-SEC VISIBILITY API GUARD)
+       ======================================================================== -->
+  <div id="modal-student-mcq-exam" class="hidden fixed inset-0 z-[99999] bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto" style="display: none;">
+    <div class="bg-slate-50 rounded-2xl sm:rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-300 overflow-hidden flex flex-col max-h-[94vh] my-auto">
+      
+      <!-- Fixed Exam Header -->
+      <div class="bg-gradient-to-r from-slate-900 via-teal-950 to-sky-950 text-white p-4 sm:p-5 border-b border-slate-800 shrink-0 space-y-2.5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="stu-exam-header-type" class="px-2.5 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold">نوع الامتحان</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-400/30 text-[11px] font-bold">🛡️ مراقبة Visibility API مفعّلة (مهلة 3 ثوانٍ)</span>
+            </div>
+            <h3 id="stu-exam-header-subject" class="text-base sm:text-xl font-black text-white mt-1.5">اسم المادة الدراسية</h3>
+            <p id="stu-exam-header-student" class="text-xs text-slate-300 font-semibold mt-0.5"></p>
+          </div>
+          <button type="button" onclick="closeStudentMcqExamModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none cursor-pointer shrink-0" title="إغلاق">&times;</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-bold">
+          <span class="px-3 py-1 rounded-xl bg-white/10 border border-white/15">
+            الدرجة الكلية: <strong id="stu-exam-header-total" class="font-latin text-emerald-300">-</strong>
+          </span>
+          <span class="px-3 py-1 rounded-xl bg-white/10 border border-white/15">
+            درجة كل سؤال: <strong id="stu-exam-header-perq" class="font-latin text-sky-300">-</strong>
+          </span>
+          <span id="stu-exam-answered-counter" class="px-3 py-1 rounded-xl bg-teal-600/40 border border-teal-400/30 text-teal-100 mr-auto">
+            تمت الإجابة على 0 أسئلة
+          </span>
+        </div>
+      </div>
+
+      <!-- Real-Time Anti-Cheat 3s Warning Banner -->
+      <div id="stu-exam-cheat-warning" class="hidden mx-4 mt-3 p-3 rounded-xl border text-xs font-black flex items-center gap-2 shrink-0">
+        <span id="stu-exam-cheat-warning-text"></span>
+      </div>
+
+      <!-- Questions Scroll Body -->
+      <div id="stu-exam-questions-body" class="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4 flex-1"></div>
+
+      <!-- Instant Auto-Graded Result View -->
+      <div id="stu-exam-result-card" class="hidden p-4 sm:p-6 overflow-y-auto flex-1 bg-white"></div>
+
+      <!-- Exam Footer Submit Bar -->
+      <div id="stu-exam-footer-actions" class="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <span class="text-[11px] sm:text-xs font-bold text-rose-700">⚠️ تنبيه: مغادرة تبويب الامتحان لأكثر من 3 ثوانٍ يغلق الامتحان قسرياً ويرسل إشعاراً للتدريسي.</span>
+        <button type="button" onclick="submitStudentMcqExam(false, 'NORMAL_SUBMIT')" class="px-6 py-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm shadow-lg cursor-pointer shrink-0">
+          تسليم الإجابات والتصحيح الفوري ✅
+        </button>
+      </div>
+
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script src="js/supabase.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/data.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/mcq-exam-system.js?v=20261112_mcq"></script>
 </body>
 </html>
