@@ -634,21 +634,51 @@ Answer: D`;
     const lines = rawText.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
 
     const answerKeyMap = {};
+    const sequentialAnswerKey = [];
     const filteredLines = [];
     let inAnswerKeySection = false;
+    const inlineAnswerKeySplitRegex = /(?:مفتاح\s*الإجابات(?:\s*الصحيحة|\s*النموذجية)?|الإجابات\s*(?:الصحيحة|النموذجية)|Correct\s*Answers?|Answer\s*Key|Answers?)\s*(?:\([^)]*\))?\s*[:：]/i;
 
-    for (const line of lines) {
-      if (/^(answer\s*key|answers|key|مفتاح الإجابات|الإجابات النموذجية)\s*[:：]?$/i.test(line)) {
-        inAnswerKeySection = true;
-        continue;
-      }
-      if (inAnswerKeySection) {
-        const matches = [...line.matchAll(/(\d+)\s*[-.):\s]\s*([a-eA-Eأبجدهـ])/g)];
-        matches.forEach(m => {
+    const parseAnswerKeyChunk = (chunkText) => {
+      if (!chunkText) return;
+      // 1. Check numbered format: 1. C, 2-B, 3: A
+      const numberedMatches = [...chunkText.matchAll(/(\d+)\s*[-.):\s]\s*\(?([a-eA-Eأبجده]|هـ)\)?/g)];
+      if (numberedMatches.length > 0) {
+        numberedMatches.forEach(m => {
           const qNum = parseInt(m[1], 10);
           const ch = m[2].toLowerCase();
           if (letterToIdx[ch] !== undefined) answerKeyMap[qNum] = letterToIdx[ch];
         });
+        return;
+      }
+      // 2. Unnumbered format like: "C (Upper straight forceps No. 1) B (Wedge) C (No. 18R) ..."
+      // Remove parenthesized explanations so inner words/numbers don't interfere
+      const strippedParens = chunkText.replace(/\([^)]*\)/g, ' ');
+      const letterTokens = [...strippedParens.matchAll(/(?:^|[\s,;،\-|])([A-Ea-eأبجده]|هـ)(?=$|[\s,;،\-|.])/g)];
+      letterTokens.forEach(m => {
+        const ch = m[1].toLowerCase();
+        if (letterToIdx[ch] !== undefined) {
+          sequentialAnswerKey.push(letterToIdx[ch]);
+        }
+      });
+    };
+
+    for (const line of lines) {
+      if (inAnswerKeySection) {
+        parseAnswerKeyChunk(line);
+        continue;
+      }
+      if (/^(answer\s*key|answers|key|مفتاح\s*الإجابات(?:\s*الصحيحة|\s*النموذجية)?|الإجابات\s*(?:الصحيحة|النموذجية))\s*(?:\([^)]*\))?\s*[:：]?$/i.test(line)) {
+        inAnswerKeySection = true;
+        continue;
+      }
+      const splitMatch = line.match(inlineAnswerKeySplitRegex);
+      if (splitMatch && typeof splitMatch.index === 'number') {
+        const beforePart = line.slice(0, splitMatch.index).trim();
+        const afterPart = line.slice(splitMatch.index + splitMatch[0].length).trim();
+        if (beforePart) filteredLines.push(beforePart);
+        parseAnswerKeyChunk(afterPart);
+        inAnswerKeySection = true;
         continue;
       }
       filteredLines.push(line);
@@ -670,8 +700,12 @@ Answer: D`;
         if (currentQ.options.length > 5) {
           currentQ.options = currentQ.options.slice(0, 5);
         }
+        const qIdx = questions.length;
         if (currentQ.correctIndex === -1 && currentQ.qNumber && answerKeyMap[currentQ.qNumber] !== undefined) {
           currentQ.correctIndex = answerKeyMap[currentQ.qNumber];
+        }
+        if (currentQ.correctIndex === -1 && sequentialAnswerKey[qIdx] !== undefined) {
+          currentQ.correctIndex = sequentialAnswerKey[qIdx];
         }
         if (currentQ.correctIndex < 0 || currentQ.correctIndex >= 5) {
           currentQ.correctIndex = 0;
@@ -1041,6 +1075,7 @@ Answer: D`;
                     <th class="p-2.5 text-center">الدرجة</th>
                     <th class="p-2.5 text-center">الإجابات الصحيحة</th>
                     <th class="p-2.5 text-center">طريقة التسليم</th>
+                    <th class="p-2.5 text-center">إجراء</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -1053,6 +1088,11 @@ Answer: D`;
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
                           ${s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (مغادرة 3ث) 🚨' : 'تسليم نظامي ✅'}
                         </span>
+                      </td>
+                      <td class="p-2.5 text-center">
+                        <button type="button" onclick="resetStudentExamAttempt('${s.id}')" class="px-2 py-1 bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-800 border border-sky-200 rounded-lg text-[10px] font-bold cursor-pointer">
+                          🔄 السماح بإعادة المحاولة
+                        </button>
                       </td>
                     </tr>
                   `).join('')}
@@ -1152,6 +1192,7 @@ Answer: D`;
       exam,
       answers: {},
       startedAt: new Date().toISOString(),
+      armedAt: Date.now() + 1500, // Grace period during exam open transition
       isSubmitted: false,
       visibilityTimerId: null,
       leaveTimestamp: null,
@@ -1244,6 +1285,9 @@ Answer: D`;
   function handleVisibilityOrBlurLeave() {
     const sExam = mcqState.studentExamSession;
     if (!sExam.exam || sExam.isSubmitted || sExam.isOutsideTab) return;
+    // Only trigger when Visibility API explicitly reports tab is hidden & after open grace window
+    if (!document.hidden) return;
+    if (sExam.armedAt && Date.now() < sExam.armedAt) return;
 
     sExam.isOutsideTab = true;
     sExam.leaveTimestamp = Date.now();
@@ -1256,13 +1300,16 @@ Answer: D`;
     if (warnBanner && warnText) {
       warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
       warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
-      warnText.textContent = '🚨 تحذير أمني: غادرت نافذة الامتحان! عد فوراً خلال 3 ثوانٍ وإلا سيُغلق الامتحان قسرياً وتُسحب إجاباتك!';
+      warnText.textContent = '🚨 تحذير أمني: غادرت تبويب الامتحان! عد فوراً خلال 3 ثوانٍ وإلا سيُغلق الامتحان قسرياً وتُسحب إجاباتك!';
     }
 
     if (sExam.visibilityTimerId) clearTimeout(sExam.visibilityTimerId);
     sExam.visibilityTimerId = setTimeout(() => {
-      if (sExam.isOutsideTab && !sExam.isSubmitted) {
+      // Strictly confirm the tab is STILL hidden after 3 full seconds before forced termination
+      if (document.hidden && sExam.isOutsideTab && !sExam.isSubmitted) {
         triggerCheatForcedTermination();
+      } else {
+        sExam.isOutsideTab = false;
       }
     }, 3000);
   }
@@ -1295,31 +1342,41 @@ Answer: D`;
     }
   }
 
-  function onWindowBlur() {
-    handleVisibilityOrBlurLeave();
-  }
-
-  function onWindowFocus() {
-    handleVisibilityOrFocusReturn();
-  }
-
   function attachVisibilityAntiCheatListeners() {
     detachVisibilityAntiCheatListeners();
     document.addEventListener('visibilitychange', onDocumentVisibilityChange);
-    window.addEventListener('blur', onWindowBlur);
-    window.addEventListener('focus', onWindowFocus);
   }
 
   function detachVisibilityAntiCheatListeners() {
     document.removeEventListener('visibilitychange', onDocumentVisibilityChange);
-    window.removeEventListener('blur', onWindowBlur);
-    window.removeEventListener('focus', onWindowFocus);
     const sExam = mcqState.studentExamSession;
     if (sExam.visibilityTimerId) {
       clearTimeout(sExam.visibilityTimerId);
       sExam.visibilityTimerId = null;
     }
   }
+
+  async function resetStudentExamAttempt(submissionId) {
+    if (!submissionId) return;
+    if (!confirm('هل تريد حذف هذه المحاولة والسماح للطالب بالدخول للامتحان مجدداً؟')) return;
+    mcqState.submissions = mcqState.submissions.filter(s => s.id !== submissionId);
+    saveLocalMcqData();
+    const endpoints = ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions'];
+    for (const ep of endpoints) {
+      try {
+        const res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'exam_submissions', action: 'delete', id: submissionId })
+        });
+        if (res.ok) break;
+      } catch (e) {}
+    }
+    renderInstructorLiveMonitor();
+    renderInstructorExamHistory();
+    alert('✅ تم السماح للطالب بإعادة دخول الامتحان بنجاح.');
+  }
+  window.resetStudentExamAttempt = resetStudentExamAttempt;
 
   async function triggerCheatForcedTermination() {
     const sExam = mcqState.studentExamSession;

@@ -46,10 +46,10 @@ document.addEventListener('DOMContentLoaded', () => {
     odontogramData: {}, // { toothNumber: { condition: 'caries', notes: '...' } }
     savedDrafts: JSON.parse(safeStorage.getItem('e_dental_drafts') || '[]'),
     stats: {
-      todayCases: STUDENT_SESSION.stats.todayCases,
-      savedDrafts: STUDENT_SESSION.stats.savedDrafts,
-      approvedRequirements: STUDENT_SESSION.stats.approvedRequirements,
-      totalRequired: STUDENT_SESSION.stats.totalRequired
+      todayCases: (typeof STUDENT_SESSION !== 'undefined' && STUDENT_SESSION?.stats?.todayCases) || 0,
+      savedDrafts: (typeof STUDENT_SESSION !== 'undefined' && STUDENT_SESSION?.stats?.savedDrafts) || 0,
+      approvedRequirements: (typeof STUDENT_SESSION !== 'undefined' && STUDENT_SESSION?.stats?.approvedRequirements) || 0,
+      totalRequired: (typeof STUDENT_SESSION !== 'undefined' && STUDENT_SESSION?.stats?.totalRequired) || 25
     }
   };
 
