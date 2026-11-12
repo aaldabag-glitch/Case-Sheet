@@ -682,7 +682,13 @@ function getCurrentSession() {
 function setCurrentSession(user) {
   currentSession = user;
   if (user) {
-    safeSessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    const serialized = JSON.stringify(user);
+    safeSessionStorage.setItem(SESSION_KEY, serialized);
+    // Keep STUDENT / INSTRUCTOR / COLLEGE_ADMIN session shared across browser tabs
+    // so opening clinical sheets never forces re-login, while keeping SUPER_ADMIN tab-isolated.
+    if (user.role !== 'SUPER_ADMIN') {
+      safeStorage.setItem(SESSION_KEY, serialized);
+    }
   } else {
     safeSessionStorage.removeItem(SESSION_KEY);
     safeStorage.removeItem(SESSION_KEY);
@@ -2358,19 +2364,20 @@ function renderInstructorDashboard() {
               <div class="flex items-center justify-center gap-1.5 flex-wrap">
                 <button 
                   type="button"
-                  onclick="openEvalCaseModal('${item.id}')"
+                  onclick="openCaseEvaluationSheetModal('${item.id}')"
                   class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold text-xs shadow-sm flex items-center gap-1 cursor-pointer"
                 >
-                  <span>رصد الدرجة (Mark)</span>
+                  <span>فتح طبلة التقييم ورصد الدرجة</span>
+                  <span>📋</span>
+                </button>
+                <button 
+                  type="button"
+                  onclick="openEvalCaseModal('${item.id}')"
+                  class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>رصد سريع</span>
                   <span>✍️</span>
                 </button>
-                <a 
-                  href="${item.sheetUrl || 'periodontics-page4.html'}" 
-                  target="_blank"
-                  class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg font-bold text-xs inline-flex items-center"
-                >
-                  فتح الطبلة 📄
-                </a>
               </div>
             </td>
           </tr>
@@ -2427,6 +2434,305 @@ function openEvalCaseModal(caseId) {
 function closeEvalCaseModal() {
   document.getElementById('modal-eval-case')?.classList.add('hidden');
 }
+
+let activeEvalSheetCaseId = null;
+
+function escapeCaseEvalHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function openCaseEvaluationSheetModal(caseId, readOnlyMode = false) {
+  const db = readErpDb();
+  const c = (db.cases || []).find(x => x.id === caseId);
+  if (!c) {
+    alert('⚠️ تعذر العثور على بيانات هذه الطبلة.');
+    return;
+  }
+
+  const user = getCurrentSession();
+  const isReadOnly = readOnlyMode || !user || (user.role !== 'INSTRUCTOR' && user.role !== 'COLLEGE_ADMIN');
+  activeEvalSheetCaseId = c.id;
+
+  const modal = document.getElementById('modal-case-sheet-eval');
+  const bodyEl = document.getElementById('case-eval-sheet-body');
+  const idBadge = document.getElementById('case-eval-sheet-id-badge');
+  const titleEl = document.getElementById('case-eval-sheet-title');
+  const subEl = document.getElementById('case-eval-sheet-subtitle');
+  const extLink = document.getElementById('case-eval-external-link');
+  const saveBtn = document.getElementById('btn-save-case-eval-sheet');
+
+  if (!modal || !bodyEl) return;
+  if (modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
+
+  const isPerio = (c.type || '').includes('اللثة') || (c.type || '').toLowerCase().includes('perio');
+  const targetUrl = c.sheetUrl || (isPerio ? 'periodontics-page4.html' : 'oral-surgery-complete.html');
+  if (extLink) extLink.setAttribute('href', targetUrl);
+
+  if (idBadge) idBadge.textContent = c.id;
+  if (titleEl) titleEl.textContent = `طبلة التقييم السريري: ${c.type || 'كيس شيت سريري'}`;
+  if (subEl) {
+    const dt = c.createdAt ? new Date(c.createdAt).toLocaleDateString('ar-EG') : '-';
+    subEl.textContent = `الطالب: ${c.studentName || '-'} • المرحلة ${c.stage === '5th' ? 'الخامسة' : 'الرابعة'} BDS • المريض: ${c.patientName || '-'} • تاريخ الإرسال: ${dt}`;
+  }
+  if (saveBtn) {
+    saveBtn.classList.toggle('hidden', isReadOnly);
+  }
+
+  const sd = c.sheetData || {};
+  const hasFullData = c.sheetData && Object.keys(c.sheetData).length > 0;
+  const rm = c.rubricMarks || {};
+  const existingMarkNum = (c.assignedMark && c.assignedMark !== '-' && c.assignedMark !== 'Pending')
+    ? parseFloat(c.assignedMark)
+    : null;
+
+  const r1 = rm.caseSheet ?? (existingMarkNum !== null ? Number((existingMarkNum * 0.2).toFixed(1)) : 2.0);
+  const r2 = rm.la ?? (existingMarkNum !== null ? Number((existingMarkNum * 0.1).toFixed(1)) : 1.0);
+  const r3 = rm.extraction ?? (existingMarkNum !== null ? Number((existingMarkNum * 0.2).toFixed(1)) : 2.0);
+  const r4 = rm.sterilization ?? (existingMarkNum !== null ? Number((existingMarkNum * 0.2).toFixed(1)) : 2.0);
+  const r5 = rm.woundCare ?? (existingMarkNum !== null ? Number((existingMarkNum * 0.1).toFixed(1)) : 1.0);
+  const r6 = rm.ethics ?? (existingMarkNum !== null ? Number((existingMarkNum * 0.2).toFixed(1)) : 2.0);
+  const initialTotal = existingMarkNum !== null
+    ? existingMarkNum.toFixed(1)
+    : (Number(r1) + Number(r2) + Number(r3) + Number(r4) + Number(r5) + Number(r6)).toFixed(1);
+
+  const infoField = (label, val) => `
+    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+      <span class="text-[11px] font-bold text-slate-500 block">${label}</span>
+      <span class="text-xs font-black text-slate-900 block mt-0.5 break-words" dir="auto">${escapeCaseEvalHtml(val || 'غير محدد')}</span>
+    </div>
+  `;
+
+  const odontCount = sd.odontogramData ? Object.keys(sd.odontogramData).length : 0;
+  const odontListHtml = odontCount > 0
+    ? Object.entries(sd.odontogramData).map(([tooth, info]) => `
+        <span class="px-2 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-950 font-latin">
+          #${escapeCaseEvalHtml(tooth)}: ${escapeCaseEvalHtml(info?.condition || '-')}
+        </span>
+      `).join(' ')
+    : '<span class="text-xs text-slate-500">لم تُحدد أسنان إضافية على المخطط</span>';
+
+  const filledSheetSection = hasFullData ? `
+    <div class="space-y-3">
+      <div class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-black flex items-center justify-between">
+        <span>1. البيانات السريرية التي ملأها الطالب (${escapeCaseEvalHtml(c.studentName)})</span>
+        <span class="text-[11px] text-emerald-300 font-latin">${escapeCaseEvalHtml(sd.template || 'CLINICAL SHEET')}</span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${infoField('اسم المريض', c.patientName)}
+        ${infoField('العمر / الجنس', [sd.patientAge, sd.patientSex].filter(Boolean).join(' • ') || '-')}
+        ${infoField('رقم الهاتف', sd.patientPhone || '-')}
+        ${infoField('ضغط الدم (BP)', sd.bloodPressure || '-')}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        ${infoField('الشكوى الرئيسية (Chief Complaint)', [sd.chiefComplaint, sd.chiefComplaintNotes].filter(Boolean).join(' — ') || c.chiefComplaint)}
+        ${infoField('التاريخ الطبي والأدوية (Medical Alerts)', [
+          Array.isArray(sd.medicalAlerts) && sd.medicalAlerts.length > 0 ? sd.medicalAlerts.join('، ') : 'لا توجد أمراض مزمنة معلنة (Fit)',
+          sd.medications
+        ].filter(Boolean).join(' | '))}
+      </div>
+
+      ${sd.template === 'OMFS' ? `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          ${infoField('السن المستهدف وحالته', [sd.targetTooth, sd.toothCondition].filter(Boolean).join(' — '))}
+          ${infoField('التشخيص التفريقي والنهائي', [sd.differentialDiagnosis, sd.diagnosis].filter(Boolean).join(' / '))}
+          ${infoField('خطة العلاج والتخدير الموضعي', [sd.treatmentPlan, sd.laTechnique, sd.laAgent].filter(Boolean).join(' • '))}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${infoField('الفحص خارج الفم (Extraoral & TMJ)', sd.extraoral ? `التناظر: ${sd.extraoral.symmetry || '-'} | العقد: ${sd.extraoral.lymphNodes || '-'} | المفصل: ${sd.extraoral.tmj || '-'} | الفتحة: ${sd.extraoral.mouthOpening || '-'}` : '-')}
+          ${infoField('الأشعة وملاحظات الطالب السريرية', [sd.radiographFindings, sd.notes].filter(Boolean).join(' — '))}
+        </div>
+      ` : `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${infoField('التشخيص وخطة العلاج', [sd.diagnosis || c.diagnosis, sd.treatmentPlan].filter(Boolean).join(' • '))}
+          ${infoField('ملاحظات الطالب السريرية', sd.notes || '-')}
+        </div>
+      `}
+
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+        <span class="text-[11px] font-bold text-slate-500 block">مخطط الأسنان التفاعلي (Odontogram):</span>
+        <div class="flex flex-wrap gap-1.5">${odontListHtml}</div>
+      </div>
+    </div>
+  ` : `
+    <div class="space-y-3">
+      <div class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-black flex items-center justify-between">
+        <span>1. ملخص الطبلة السريرية المرسلة من الطالب</span>
+        <span class="text-[11px] text-amber-300">${escapeCaseEvalHtml(c.id)}</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${infoField('اسم الطالب', c.studentName)}
+        ${infoField('المرحلة الأكاديمية', c.stage === '5th' ? 'المرحلة الخامسة' : 'المرحلة الرابعة BDS')}
+        ${infoField('الشعبة / نوع الطبلة', c.type)}
+        ${infoField('اسم المريض', c.patientName)}
+      </div>
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-950">
+        ℹ️ هذه الحالة أُرسلت بالصيغة المختصرة السابقة قبل تفعيل أرشفة الحقول التفصيلية؛ يمكنك الاطلاع على ملخصها أعلاه ورصد درجة التقييم التفصيلية للطالب مباشرة في القسم التالي أدناه. (جميع الحالات التي يرسلها الطلبة من الآن فصاعداً ستظهر بكامل حقولها هنا تلقائياً).
+      </div>
+    </div>
+  `;
+
+  const rubricRow = (idx, label, maxMark, val) => `
+    <tr class="hover:bg-slate-50">
+      <td class="p-2.5 font-bold text-slate-800">${label}</td>
+      <td class="p-2.5 text-center font-latin font-bold text-slate-500">${maxMark.toFixed(1)}</td>
+      <td class="p-2.5 text-center">
+        <input
+          type="number"
+          id="case-eval-rubric-${idx}"
+          data-max="${maxMark}"
+          min="0"
+          max="${maxMark}"
+          step="0.5"
+          value="${Number(val).toFixed(1)}"
+          ${isReadOnly ? 'disabled' : ''}
+          oninput="recalcCaseEvalSheetTotal()"
+          class="w-24 p-1.5 text-center rounded-lg border border-teal-300 bg-teal-50/70 font-latin font-black text-teal-950 focus:outline-none focus:ring-2 focus:ring-teal-500"
+        >
+      </td>
+    </tr>
+  `;
+
+  const gradingSection = `
+    <div class="space-y-3 pt-1">
+      <div class="px-3 py-2 rounded-xl bg-gradient-to-r from-teal-800 to-emerald-700 text-white text-xs font-black flex items-center justify-between">
+        <span>2. جدول التقييم الأكاديمي ورصد الدرجة (من 10 درجات)</span>
+        <span class="font-latin text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full">Clinical Evaluation Rubric</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+            <tr>
+              <th class="p-2.5">معيار التقييم السريري (Evaluation Criterion)</th>
+              <th class="p-2.5 text-center w-28">الدرجة القصوى</th>
+              <th class="p-2.5 text-center w-36">درجة الطالب</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 bg-white">
+            ${rubricRow(1, '1. تنظيم الطبلة وأخذ التاريخ المرضي (Case Sheet & History)', 2.0, r1)}
+            ${rubricRow(2, '2. دقة التشخيص والتخدير الموضعي وخطة العلاج (Diagnosis & L.A)', 1.0, r2)}
+            ${rubricRow(3, '3. الإجراء السريري والتقنية العملية (Clinical Procedure)', 2.0, r3)}
+            ${rubricRow(4, '4. التعقيم والالتزام بمكافحة العدوى (Sterilization & Infection Control)', 2.0, r4)}
+            ${rubricRow(5, '5. العناية بالنسج وتعليمات ما بعد العلاج (Post-Op Care)', 1.0, r5)}
+            ${rubricRow(6, '6. الأخلاقيات المهنية والتعامل مع المريض (Ethics & Professionalism)', 2.0, r6)}
+          </tbody>
+          <tfoot class="bg-emerald-50 border-t-2 border-emerald-300">
+            <tr>
+              <td class="p-3 font-black text-emerald-950 text-sm">المجموع النهائي المعتمد (من 10 علامات):</td>
+              <td class="p-3 text-center font-latin font-black text-slate-600">10.0</td>
+              <td class="p-3 text-center">
+                <input
+                  type="number"
+                  id="case-eval-total-input"
+                  min="0"
+                  max="10"
+                  step="0.5"
+                  value="${initialTotal}"
+                  ${isReadOnly ? 'disabled' : ''}
+                  class="w-28 p-2 text-center rounded-xl border-2 border-emerald-500 bg-white font-latin font-black text-base text-emerald-800 focus:outline-none"
+                >
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div>
+        <label class="block text-xs font-black text-slate-700 mb-1">الملاحظات التوجيهية للمشرف (Clinical Feedback):</label>
+        <textarea id="case-eval-feedback-input" rows="2" ${isReadOnly ? 'disabled' : ''} class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="اكتب ملاحظاتك الأكاديمية وتوجيهاتك للطالب حول الحالة...">${escapeCaseEvalHtml(c.feedback || '')}</textarea>
+      </div>
+    </div>
+  `;
+
+  bodyEl.innerHTML = filledSheetSection + gradingSection;
+  modal.classList.remove('hidden');
+}
+window.openCaseEvaluationSheetModal = openCaseEvaluationSheetModal;
+
+function recalcCaseEvalSheetTotal() {
+  let total = 0;
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`case-eval-rubric-${i}`);
+    if (!el) continue;
+    const maxV = parseFloat(el.dataset.max || '2');
+    let v = parseFloat(el.value || '0');
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > maxV) v = maxV;
+    total += v;
+  }
+  const totalEl = document.getElementById('case-eval-total-input');
+  if (totalEl) {
+    totalEl.value = Math.min(10, total).toFixed(1);
+  }
+}
+window.recalcCaseEvalSheetTotal = recalcCaseEvalSheetTotal;
+
+function closeCaseEvaluationSheetModal() {
+  document.getElementById('modal-case-sheet-eval')?.classList.add('hidden');
+  activeEvalSheetCaseId = null;
+}
+window.closeCaseEvaluationSheetModal = closeCaseEvaluationSheetModal;
+
+function printCaseEvaluationSheet() {
+  document.body.classList.add('printing-case-sheet-eval');
+  const cleanup = () => {
+    document.body.classList.remove('printing-case-sheet-eval');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
+}
+window.printCaseEvaluationSheet = printCaseEvaluationSheet;
+
+function saveCaseEvaluationSheet() {
+  const user = getCurrentSession();
+  if (!user || (user.role !== 'INSTRUCTOR' && user.role !== 'COLLEGE_ADMIN')) return;
+  if (!activeEvalSheetCaseId) return;
+
+  const totalEl = document.getElementById('case-eval-total-input');
+  const feedbackEl = document.getElementById('case-eval-feedback-input');
+  let markVal = parseFloat(totalEl?.value || '0');
+  if (isNaN(markVal) || markVal < 0) markVal = 0;
+  if (markVal > 10) markVal = 10;
+  const formattedMark = markVal.toFixed(1);
+
+  const rubricMarks = {
+    caseSheet: document.getElementById('case-eval-rubric-1')?.value || '0',
+    la: document.getElementById('case-eval-rubric-2')?.value || '0',
+    extraction: document.getElementById('case-eval-rubric-3')?.value || '0',
+    sterilization: document.getElementById('case-eval-rubric-4')?.value || '0',
+    woundCare: document.getElementById('case-eval-rubric-5')?.value || '0',
+    ethics: document.getElementById('case-eval-rubric-6')?.value || '0'
+  };
+
+  const db = readErpDb();
+  const c = (db.cases || []).find(x => x.id === activeEvalSheetCaseId);
+  if (!c) return;
+
+  c.assignedMark = formattedMark;
+  c.rubricMarks = rubricMarks;
+  c.feedback = (feedbackEl?.value || '').trim();
+  c.status = 'Approved';
+  c.instructorId = user.id;
+  c.instructorName = user.name;
+  c.evaluatedAt = new Date().toISOString();
+
+  writeErpDb(db);
+  syncPushCase(c);
+  closeCaseEvaluationSheetModal();
+  renderInstructorDashboard();
+  alert(`✅ تم حفظ التقييم واعتماد الدرجة (${formattedMark} / 10) للطالب ${c.studentName} بنجاح!\n\nيمكنك الآن رفع الدرجات المعتمدة إلى العمادة عبر زر "رفع الدرجات المعتمدة إلى العمادة 📤".`);
+}
+window.saveCaseEvaluationSheet = saveCaseEvaluationSheet;
 
 function handleSaveEvaluationSubmit(event) {
   event.preventDefault();
@@ -2558,9 +2864,9 @@ function renderStudentDashboard() {
           </span>
         </td>
         <td class="p-3 text-center whitespace-nowrap min-w-[100px]">
-          <a href="${item.sheetUrl || 'periodontics-page4.html'}" target="_blank" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-lg font-bold text-xs inline-flex items-center">
-            عرض الطبلة 📄
-          </a>
+          <button type="button" onclick="openCaseEvaluationSheetModal('${item.id}', true)" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-lg font-bold text-xs inline-flex items-center cursor-pointer">
+            عرض الطبلة والتقييم 📄
+          </button>
         </td>
       </tr>
     `;

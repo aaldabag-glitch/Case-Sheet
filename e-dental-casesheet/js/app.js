@@ -1359,11 +1359,85 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const patientName = document.getElementById('modal-patient-name')?.value.trim() || 'مريض تدريب سريري';
+      const aqNameEl = document.getElementById('aq-name');
+      const modalNameEl = document.getElementById('modal-patient-name');
+      const genericNameEl = document.getElementById('patient-name');
+      const patientName = (aqNameEl && aqNameEl.value.trim()) ||
+                          (genericNameEl && genericNameEl.value.trim()) ||
+                          (modalNameEl && modalNameEl.value.trim()) ||
+                          'مريض تدريب سريري';
+
       const isAlqabas = state.currentOpenSheet.sheet.id === 'omfs-ext-01' || state.currentOpenSheet.dept.id === 'omfs';
+      const isPerio = state.currentOpenSheet.dept.id === 'perio';
+      const targetSheetUrl = isAlqabas ? 'oral-surgery-complete.html' : (isPerio ? 'periodontics-page4.html' : 'oral-surgery-complete.html');
       const scoreVal = calculateTotalScore();
       const finalScore = isAlqabas ? (scoreVal !== null ? `${scoreVal} / 10` : 'قيد تقييم المشرف') : '9/10';
-      const finalNotes = isAlqabas ? (document.getElementById('p2-notes')?.value || 'Oral Surgery Case submitted') : 'تم تقديم الكيس شيت للاعتماد السريري من قبل الطالب';
+      const finalNotes = isAlqabas
+        ? (document.getElementById('p2-notes')?.value || 'Oral Surgery Case submitted')
+        : (document.getElementById('patient-notes')?.value || 'تم تقديم الكيس شيت للاعتماد السريري من قبل الطالب');
+
+      // Collect complete filled clinical snapshot so Instructor's Evaluation Case Sheet renders every student entry
+      let filledSnapshot = {};
+      if (isAlqabas) {
+        const medHistory = {};
+        for (let i = 1; i <= 24; i++) {
+          const el = document.getElementById(`aq-med-${i}`);
+          if (el && el.value && !el.value.toLowerCase().startsWith('no')) {
+            medHistory[`disease_${i}`] = el.value;
+          }
+        }
+        filledSnapshot = {
+          template: 'OMFS',
+          patientAge: document.getElementById('aq-age')?.value || '',
+          patientSex: document.getElementById('aq-sex')?.value || '',
+          patientPhone: document.getElementById('aq-phone')?.value || '',
+          patientOccupation: document.getElementById('aq-occ')?.value || '',
+          patientAddress: document.getElementById('aq-address')?.value || '',
+          chiefComplaint: document.getElementById('aq-cc')?.value || '',
+          chiefComplaintNotes: document.getElementById('aq-cc-notes')?.value || '',
+          hpi: {
+            site: document.getElementById('aq-hpi-site')?.value || '',
+            severity: document.getElementById('aq-hpi-severity')?.value || '',
+            onset: document.getElementById('aq-hpi-onset')?.value || '',
+            aggravating: document.getElementById('aq-hpi-aggravating')?.value || '',
+            duration: document.getElementById('aq-hpi-duration')?.value || '',
+            relieving: document.getElementById('aq-hpi-relieving')?.value || ''
+          },
+          medicalAlerts: Object.values(medHistory),
+          medications: document.getElementById('aq-meds-class')?.value || '',
+          medicationsNotes: document.getElementById('aq-meds-notes')?.value || '',
+          bloodPressure: `${document.getElementById('aq-bp-sys')?.value || '120'}/${document.getElementById('aq-bp-dia')?.value || '80'} (${document.getElementById('aq-bp')?.value || ''})`,
+          extraoral: {
+            symmetry: document.getElementById('aq-exam-sym')?.value || '',
+            lymphNodes: document.getElementById('aq-exam-ln')?.value || '',
+            tmj: document.getElementById('aq-exam-tmj')?.value || '',
+            mouthOpening: document.getElementById('aq-exam-opening')?.value || ''
+          },
+          targetTooth: document.getElementById('p2-target-tooth')?.value || '',
+          toothCondition: document.getElementById('p2-tooth-condition')?.value || '',
+          radiographFindings: document.getElementById('p2-rad-findings')?.value || '',
+          differentialDiagnosis: document.getElementById('p2-diff-text')?.value || '',
+          diagnosis: document.getElementById('p2-diag-text')?.value || '',
+          treatmentPlan: document.getElementById('p2-treatment-plan')?.value || '',
+          laTechnique: document.getElementById('p2-la-tech')?.value || '',
+          laAgent: document.getElementById('p2-la-agent')?.value || '',
+          notes: finalNotes,
+          odontogramData: state.odontogramData || {}
+        };
+      } else {
+        filledSnapshot = {
+          template: 'GENERAL',
+          patientAge: document.getElementById('patient-age')?.value || '',
+          patientSex: document.getElementById('patient-gender')?.value || '',
+          patientPhone: document.getElementById('patient-phone')?.value || '',
+          chiefComplaint: document.getElementById('patient-cc')?.value || '',
+          medicalHistory: document.getElementById('patient-med')?.value || '',
+          diagnosis: document.getElementById('patient-diagnosis')?.value || '',
+          treatmentPlan: document.getElementById('patient-plan')?.value || '',
+          notes: finalNotes,
+          odontogramData: state.odontogramData || {}
+        };
+      }
 
       // Check if logged in via College ERP
       try {
@@ -1383,7 +1457,12 @@ document.addEventListener('DOMContentLoaded', () => {
               studentName: user.name,
               stage: user.stage || '5th',
               type: state.currentOpenSheet.sheet.titleAr || 'جراحة الفم والقلع',
+              deptName: state.currentOpenSheet.dept.nameAr || '',
               patientName: patientName,
+              chiefComplaint: filledSnapshot.chiefComplaint || '',
+              diagnosis: filledSnapshot.diagnosis || '',
+              sheetUrl: targetSheetUrl,
+              sheetData: filledSnapshot,
               status: 'Pending',
               assignedMark: '-',
               feedback: '',
