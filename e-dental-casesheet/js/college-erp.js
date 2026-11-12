@@ -2596,6 +2596,7 @@ const erpSupabaseMemoryStorage = {
   removeItem: function(key) { delete erpSupabaseAuthMemory[key]; }
 };
 
+let erpSupabaseClient = null;
 function getErpSupabaseClient() {
   if (erpSupabaseClient) return erpSupabaseClient;
   const url = safeStorage.getItem(SB_URL_KEY) || DEFAULT_SB_URL;

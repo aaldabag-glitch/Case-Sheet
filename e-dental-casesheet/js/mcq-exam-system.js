@@ -1169,7 +1169,7 @@ Answer: D`;
     }
 
     btn.disabled = false;
-    btn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-600/30 animate-pulse cursor-pointer flex items-center justify-center gap-2 transition-all';
+    btn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400/50 cursor-pointer flex items-center justify-center gap-2 transition-all';
     btn.innerHTML = `<span>🚀</span><span>إجراء الامتحان الآن: ${escapeHtml(activeExam.subject)}</span>`;
     if (statusBadge) {
       statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500 text-white shadow-xs';
@@ -1207,6 +1207,9 @@ Answer: D`;
 
     const modal = document.getElementById('modal-student-mcq-exam');
     if (!modal) return;
+    if (modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
 
     const hSubj = document.getElementById('stu-exam-header-subject');
     const hType = document.getElementById('stu-exam-header-type');
@@ -1654,6 +1657,9 @@ Answer: D`;
     const titleEl = document.getElementById('mcq-history-details-title');
     const modal = document.getElementById('modal-mcq-history-details');
     if (!modal || !bodyEl) return;
+    if (modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
 
     if (titleEl) {
       titleEl.textContent = `تفاصيل نتائج: ${exam.subject} (${exam.examType}) — ${exam.totalScore} درجة`;
