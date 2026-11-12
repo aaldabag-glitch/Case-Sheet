@@ -1981,7 +1981,15 @@ Answer: D`;
   };
 
   function printMcqHistoryReport() {
+    document.body.classList.remove('printing-mcq-details');
+    document.body.classList.add('printing-mcq-history');
+    const cleanup = () => {
+      document.body.classList.remove('printing-mcq-history');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
     window.print();
+    setTimeout(cleanup, 1500);
   }
   window.printMcqHistoryReport = printMcqHistoryReport;
 
