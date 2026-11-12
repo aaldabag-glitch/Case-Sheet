@@ -1087,8 +1087,8 @@ Answer: D`;
                   ${examSubs.map(s => `
                     <tr>
                       <td class="p-2.5 font-bold text-slate-900">${escapeHtml(s.studentName)} <span class="text-[10px] text-slate-400">(${escapeHtml(s.group || '')})</span></td>
-                      <td class="p-2.5 text-center font-black font-latin text-emerald-700">${s.earnedScore} / ${s.totalScore}</td>
-                      <td class="p-2.5 text-center font-latin">${s.correctCount} / ${s.totalQuestions}</td>
+                      <td class="p-2.5 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore}</span></td>
+                      <td class="p-2.5 text-center"><span class="font-latin" dir="ltr">${s.correctCount} / ${s.totalQuestions}</span></td>
                       <td class="p-2.5 text-center">
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
                           ${s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (مغادرة 3ث) 🚨' : 'تسليم نظامي ✅'}
@@ -1630,15 +1630,15 @@ Answer: D`;
           <strong class="font-bold text-slate-900 block">${escapeHtml(exam.subject)}</strong>
           <span class="text-[11px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
         </td>
-        <td class="p-3 font-latin text-xs text-slate-600 whitespace-nowrap">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</td>
+        <td class="p-3 text-xs text-slate-600 whitespace-nowrap"><span class="font-latin" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</span></td>
         <td class="p-3 whitespace-nowrap">
           <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-bold">
             مرحلة ${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}
           </span>
         </td>
-        <td class="p-3 text-center font-latin font-bold text-slate-800">${exam.totalScore} <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} أسئلة)</span></td>
-        <td class="p-3 text-center font-latin font-black text-teal-800">${count}</td>
-        <td class="p-3 text-center font-latin font-black text-emerald-700">${avgScore} <span class="text-[10px] text-slate-500">(${avgPct}%)</span></td>
+        <td class="p-3 text-center font-bold text-slate-800"><span class="font-latin" dir="ltr">${exam.totalScore}</span> <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} أسئلة)</span></td>
+        <td class="p-3 text-center font-black text-teal-800"><span class="font-latin" dir="ltr">${count}</span></td>
+        <td class="p-3 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${avgScore}</span> <span class="text-[10px] text-slate-500 font-latin" dir="ltr">(${avgPct}%)</span></td>
         <td class="p-3 text-center no-print whitespace-nowrap">
           <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-lg font-bold text-xs transition-all cursor-pointer">
             الدرجات والتفاصيل 📄
@@ -1649,30 +1649,270 @@ Answer: D`;
   }
   window.renderInstructorExamHistory = renderInstructorExamHistory;
 
+  let activeDetailsContext = null;
+
+  function buildMcqDetailsTextReport(exam, subs) {
+    const sess = getSession();
+    const dateStr = new Date(exam.createdAt || Date.now()).toLocaleDateString('ar-EG');
+    const avgScore = subs.length > 0
+      ? (subs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / subs.length).toFixed(2)
+      : '0';
+    const avgPct = (subs.length > 0 && exam.totalScore > 0)
+      ? Math.round((Number(avgScore) / exam.totalScore) * 100)
+      : 0;
+
+    const lines = [
+      `تقرير درجات امتحان: ${exam.subject} (${exam.examType})`,
+      `الكلية: ${sess?.collegeName || 'كلية طب الأسنان'} | التدريسي: د. ${exam.instructorName || sess?.name || '-'}`,
+      `المرحلة والكروب: ${exam.stage} • ${exam.group} | التاريخ: ${dateStr}`,
+      `الدرجة الكلية: ${exam.totalScore} (${exam.totalQuestions} أسئلة) | المشاركون: ${subs.length} | المعدل: ${avgScore} / ${exam.totalScore} (${avgPct}%)`,
+      `----------------------------------------`
+    ];
+
+    if (subs.length === 0) {
+      lines.push('لا توجد مشاركات مسجلة حتى الآن.');
+    } else {
+      subs.forEach((s, idx) => {
+        const statusTxt = s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (>3ث)' : 'نظامي';
+        lines.push(`${idx + 1}. ${s.studentName} (${s.stage} • ${s.group}) — الدرجة: ${s.earnedScore}/${s.totalScore} (${s.percentage}%) — الصحيحة: ${s.correctCount}/${s.totalQuestions} — الحالة: ${statusTxt}`);
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function buildMcqDetailsTsvReport(exam, subs) {
+    const header = ['#', 'اسم الطالب', 'المرحلة', 'الكروب', 'الإجابات الصحيحة', 'عدد الأسئلة', 'الدرجة المستحقة', 'الدرجة الكلية', 'النسبة المئوية', 'الحالة الأمنية'].join('\t');
+    const rows = subs.map((s, idx) => [
+      idx + 1,
+      s.studentName || '',
+      s.stage || '',
+      s.group || '',
+      s.correctCount ?? 0,
+      s.totalQuestions ?? exam.totalQuestions,
+      s.earnedScore ?? 0,
+      s.totalScore ?? exam.totalScore,
+      `${s.percentage ?? 0}%`,
+      s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (>3 ثوانٍ)' : 'نظامي'
+    ].join('\t'));
+    return [header, ...rows].join('\n');
+  }
+
+  function showDetailsActionToast(msg, isError = false) {
+    const el = document.getElementById('mcq-details-action-toast');
+    if (!el) return;
+    el.className = `text-xs font-black min-h-[1rem] ${isError ? 'text-rose-700' : 'text-emerald-700'}`;
+    el.textContent = msg;
+    clearTimeout(el._toastTimer);
+    el._toastTimer = setTimeout(() => {
+      if (el.textContent === msg) el.textContent = '';
+    }, 4000);
+  }
+
+  window.switchMcqDetailsCopyMode = function (mode) {
+    if (!activeDetailsContext) return;
+    const { exam, subs } = activeDetailsContext;
+    const ta = document.getElementById('mcq-details-copy-textarea');
+    const btnText = document.getElementById('btn-copy-mode-text');
+    const btnTsv = document.getElementById('btn-copy-mode-tsv');
+    if (!ta) return;
+
+    const isTsv = mode === 'tsv';
+    ta.value = isTsv ? buildMcqDetailsTsvReport(exam, subs) : buildMcqDetailsTextReport(exam, subs);
+    ta.dir = isTsv ? 'rtl' : 'rtl';
+
+    if (btnText && btnTsv) {
+      btnText.className = !isTsv
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-black bg-teal-700 text-white cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 cursor-pointer';
+      btnTsv.className = isTsv
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-black bg-sky-700 text-white cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 cursor-pointer';
+    }
+  };
+
+  window.copyMcqDetailsReport = async function (mode = 'text') {
+    if (!activeDetailsContext) return;
+    const { exam, subs } = activeDetailsContext;
+    if (subs.length === 0 && mode === 'tsv') {
+      return showDetailsActionToast('⚠️ لا توجد درجات طلاب لنسخها بعد.', true);
+    }
+
+    window.switchMcqDetailsCopyMode(mode);
+    const content = mode === 'tsv'
+      ? buildMcqDetailsTsvReport(exam, subs)
+      : buildMcqDetailsTextReport(exam, subs);
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(content);
+        copied = true;
+      }
+    } catch (e) {}
+
+    if (!copied) {
+      const ta = document.getElementById('mcq-details-copy-textarea');
+      if (ta) {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        try {
+          copied = document.execCommand('copy');
+        } catch (e) {}
+      }
+    }
+
+    if (copied) {
+      showDetailsActionToast(
+        mode === 'tsv'
+          ? '✅ تم نسخ جدول الدرجات (جاهز للصق مباشرة في Excel / Sheets)!'
+          : '✅ تم نسخ التقرير والدرجات بنجاح (جاهز للإرسال واللصق)!'
+      );
+    } else {
+      showDetailsActionToast('ℹ️ تم تحديد النص في المربع أدناه — اضغط Ctrl+C للنسخ.');
+    }
+  };
+
+  window.downloadMcqDetailsCsv = function () {
+    if (!activeDetailsContext) return;
+    const { exam, subs } = activeDetailsContext;
+    if (subs.length === 0) {
+      return showDetailsActionToast('⚠️ لا توجد درجات لتصديرها حتى الآن.', true);
+    }
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['#', 'اسم الطالب', 'المرحلة', 'الكروب', 'الإجابات الصحيحة', 'عدد الأسئلة', 'الدرجة المستحقة', 'الدرجة الكلية', 'النسبة المئوية', 'الحالة الأمنية'];
+    const lines = [headers.map(csvEscape).join(',')];
+    subs.forEach((s, idx) => {
+      lines.push([
+        idx + 1,
+        s.studentName || '',
+        s.stage || '',
+        s.group || '',
+        s.correctCount ?? 0,
+        s.totalQuestions ?? exam.totalQuestions,
+        s.earnedScore ?? 0,
+        s.totalScore ?? exam.totalScore,
+        `${s.percentage ?? 0}%`,
+        s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (>3 ثوانٍ)' : 'نظامي'
+      ].map(csvEscape).join(','));
+    });
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safeSubject = (exam.subject || 'exam').replace(/[\\/:*?"<>|]/g, '_');
+    a.download = `تقرير_درجات_${safeSubject}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showDetailsActionToast('✅ تم تنزيل ملف CSV (Excel) بنجاح.');
+  };
+
+  window.shareMcqDetailsReport = async function () {
+    if (!activeDetailsContext) return;
+    const { exam, subs } = activeDetailsContext;
+    const reportText = buildMcqDetailsTextReport(exam, subs);
+
+    const shareBar = document.getElementById('mcq-details-share-bar');
+    if (shareBar) {
+      shareBar.classList.toggle('hidden');
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `تقرير درجات: ${exam.subject}`,
+          text: reportText
+        });
+        showDetailsActionToast('✅ تمت مشاركة التقرير بنجاح.');
+      } catch (e) {
+        // User cancelled or desktop browser chose quick-share bar
+      }
+    }
+  };
+
+  window.printMcqDetailsReport = function () {
+    if (!activeDetailsContext) return;
+    document.body.classList.add('printing-mcq-details');
+    const cleanup = () => {
+      document.body.classList.remove('printing-mcq-details');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1500);
+  };
+
   window.openExamHistoryDetailsModal = function (examId) {
     const exam = mcqState.exams.find(e => e.id === examId);
     if (!exam) return;
+    const sess = getSession();
     const subs = mcqState.submissions.filter(s => s.examId === examId);
+    activeDetailsContext = { exam, subs };
+
     const bodyEl = document.getElementById('mcq-history-details-body');
     const titleEl = document.getElementById('mcq-history-details-title');
+    const printTitleEl = document.getElementById('mcq-details-print-title');
+    const printMetaEl = document.getElementById('mcq-details-print-meta');
     const modal = document.getElementById('modal-mcq-history-details');
     if (!modal || !bodyEl) return;
     if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);
     }
 
+    const avgScore = subs.length > 0
+      ? (subs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / subs.length).toFixed(2)
+      : '0';
+    const avgPct = (subs.length > 0 && exam.totalScore > 0)
+      ? Math.round((Number(avgScore) / exam.totalScore) * 100)
+      : 0;
+    const examDate = new Date(exam.createdAt || Date.now()).toLocaleDateString('ar-EG');
+
     if (titleEl) {
       titleEl.textContent = `تفاصيل نتائج: ${exam.subject} (${exam.examType}) — ${exam.totalScore} درجة`;
     }
+    if (printTitleEl) {
+      printTitleEl.textContent = `تقرير نتائج: ${exam.subject} (${exam.examType})`;
+    }
+    if (printMetaEl) {
+      printMetaEl.textContent = `${sess?.collegeName || 'كلية طب الأسنان'} • التدريسي: د. ${exam.instructorName || sess?.name || '-'} • المرحلة ${exam.stage} (${exam.group}) • التاريخ: ${examDate} • عدد الطلبة: ${subs.length}`;
+    }
 
-    if (subs.length === 0) {
-      bodyEl.innerHTML = `<p class="text-center p-6 text-slate-500 text-xs font-bold">لم يشارك أي طالب في هذا الامتحان حتى الآن.</p>`;
-    } else {
-      bodyEl.innerHTML = `
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-right text-xs">
+    const reportText = buildMcqDetailsTextReport(exam, subs);
+    const encodedReport = encodeURIComponent(reportText);
+    const encodedSubject = encodeURIComponent(`تقرير درجات: ${exam.subject} (${exam.examType})`);
+
+    const summaryBarHtml = `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[11px] font-bold text-slate-500 block">عدد المشاركين</span>
+          <strong class="text-sm font-black font-latin text-slate-900">${subs.length}</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[11px] font-bold text-slate-500 block">الدرجة الكلية</span>
+          <strong class="text-sm font-black font-latin text-teal-800">${exam.totalScore} (${exam.totalQuestions}س)</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[11px] font-bold text-slate-500 block">متوسط الدرجات</span>
+          <strong class="text-sm font-black font-latin text-emerald-700">${avgScore} (${avgPct}%)</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[11px] font-bold text-slate-500 block">الفئة المستهدفة</span>
+          <strong class="text-xs font-black text-sky-900">مرحلة ${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}</strong>
+        </div>
+      </div>
+    `;
+
+    const tableHtml = subs.length === 0
+      ? `<p class="text-center p-6 text-slate-500 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50">لم يشارك أي طالب في هذا الامتحان حتى الآن.</p>`
+      : `
+        <div class="overflow-x-auto rounded-xl border border-slate-200 select-text">
+          <table class="w-full text-right text-xs border-collapse">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
+                <th class="p-3 text-center w-10">#</th>
                 <th class="p-3">اسم الطالب</th>
                 <th class="p-3 text-center">المرحلة والكروب</th>
                 <th class="p-3 text-center">الإجابات الصحيحة</th>
@@ -1681,13 +1921,14 @@ Answer: D`;
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200 bg-white">
-              ${subs.map(s => `
-                <tr>
-                  <td class="p-3 font-bold text-slate-900">${escapeHtml(s.studentName)}</td>
-                  <td class="p-3 text-center font-latin">${escapeHtml(s.stage)} • ${escapeHtml(s.group)}</td>
-                  <td class="p-3 text-center font-latin">${s.correctCount} / ${s.totalQuestions}</td>
-                  <td class="p-3 text-center font-black font-latin text-emerald-700">${s.earnedScore} / ${s.totalScore} (${s.percentage}%)</td>
-                  <td class="p-3 text-center">
+              ${subs.map((s, idx) => `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="p-3 text-center font-bold text-slate-500"><span class="font-latin" dir="ltr">${idx + 1}</span></td>
+                  <td class="p-3 font-bold text-slate-900 select-all">${escapeHtml(s.studentName)}</td>
+                  <td class="p-3 text-center"><span class="font-latin" dir="ltr">${escapeHtml(s.stage)} • ${escapeHtml(s.group)}</span></td>
+                  <td class="p-3 text-center"><span class="font-latin" dir="ltr">${s.correctCount} / ${s.totalQuestions}</span></td>
+                  <td class="p-3 text-center font-black text-emerald-700 select-all"><span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore} (${s.percentage}%)</span></td>
+                  <td class="p-3 text-center whitespace-nowrap">
                     <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
                       ${s.terminationReason === 'CHEATING_TERMINATED' ? '🚨 مغادرة > 3 ثوانٍ (إغلاق قسري)' : '✅ نظامي'}
                     </span>
@@ -1698,8 +1939,40 @@ Answer: D`;
           </table>
         </div>
       `;
-    }
 
+    const copyAndSendBoxHtml = `
+      <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-black text-slate-800 flex items-center gap-1.5">
+            <span>📝</span><span>مربع نسخ الدرجات والتقرير (اضغط للتحديد أو النسخ الفوري):</span>
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-copy-mode-text" onclick="switchMcqDetailsCopyMode('text')" class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-teal-700 text-white cursor-pointer">
+              تقرير نصي للإرسال
+            </button>
+            <button type="button" id="btn-copy-mode-tsv" onclick="switchMcqDetailsCopyMode('tsv')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+              أعمدة Excel (TSV)
+            </button>
+          </div>
+        </div>
+        <textarea id="mcq-details-copy-textarea" readonly rows="4" onclick="this.select()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-[11px] sm:text-xs font-semibold text-slate-800 leading-relaxed select-all focus:outline-none focus:ring-2 focus:ring-teal-500 custom-scrollbar">${escapeHtml(reportText)}</textarea>
+        <div id="mcq-details-share-bar" class="hidden pt-2 border-t border-slate-200 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-black text-slate-700">إرسال مباشر عبر:</span>
+          <a href="https://wa.me/?text=${encodedReport}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black inline-flex items-center gap-1">
+            <span>💬</span><span>واتساب (WhatsApp)</span>
+          </a>
+          <a href="https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodedReport}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-black inline-flex items-center gap-1">
+            <span>✈️</span><span>تيليجرام (Telegram)</span>
+          </a>
+          <a href="mailto:?subject=${encodedSubject}&body=${encodedReport}" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-[11px] font-black inline-flex items-center gap-1">
+            <span>✉️</span><span>البريد الإلكتروني</span>
+          </a>
+        </div>
+      </div>
+    `;
+
+    bodyEl.innerHTML = summaryBarHtml + tableHtml + copyAndSendBoxHtml;
+    showDetailsActionToast('');
     modal.classList.remove('hidden');
   };
 

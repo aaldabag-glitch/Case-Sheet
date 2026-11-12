@@ -25,6 +25,10 @@ body {
   direction: ltr;
   display: inline-block;
 }
+td.font-latin, th.font-latin {
+  display: table-cell !important;
+  direction: ltr;
+}
 
 /* Glassmorphic Clinical Cards */
 .clinical-glass-card {
