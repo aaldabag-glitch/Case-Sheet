@@ -238,7 +238,12 @@
       }
       if (Array.isArray(remoteSubs)) {
         const prevLen = mcqState.submissions.length;
-        mcqState.submissions = mergeById(remoteSubs, mcqState.submissions.filter(s => s._pendingSync));
+        const recentPendingSubs = mcqState.submissions.filter(s =>
+          s._pendingSync &&
+          s.submittedAt &&
+          (Date.now() - new Date(s.submittedAt).getTime() < 15000)
+        );
+        mcqState.submissions = mergeById(remoteSubs, recentPendingSubs);
         if (mcqState.submissions.length !== prevLen) changed = true;
       }
       if (Array.isArray(remoteAlerts)) {
@@ -1458,16 +1463,15 @@ Answer: D`;
       percentage,
       terminationReason,
       submittedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      _pendingSync: true
+      updatedAt: new Date().toISOString()
     };
 
-    mcqState.submissions = mergeById(mcqState.submissions, [submission]);
+    mcqState.submissions = mergeById(mcqState.submissions, [{ ...submission, _pendingSync: true }]);
     saveLocalMcqData();
     broadcastRealtimeEvent('EXAM_SUBMITTED', submission);
 
     await cloudPushItem('exam_submissions', submission);
-    submission._pendingSync = false;
+    mcqState.submissions = mergeById(mcqState.submissions, [submission]);
     saveLocalMcqData();
 
     const bodyBox = document.getElementById('stu-exam-questions-body');
