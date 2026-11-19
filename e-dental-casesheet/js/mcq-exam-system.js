@@ -75,6 +75,17 @@
     pollTimerId: null,
     broadcastChannel: null,
     supabaseChannel: null,
+    lanGateway: {
+      online: false,
+      port: 3000,
+      primaryIp: safeStore.getItem('edental_lan_custom_ip') || '192.168.1.37',
+      customIp: safeStore.getItem('edental_lan_custom_ip') || '',
+      interfaces: [],
+      liveStudents: [],
+      pendingSyncCount: 0,
+      cloudOnline: false,
+      lastCloudSyncAt: null
+    },
     studentExamSession: {
       exam: null,
       answers: {}, // { questionIndex: optionIndex (0..4) }
@@ -86,6 +97,206 @@
       isOutsideTab: false
     }
   };
+
+  // ============================================================================
+  // 1B. 100% OFFLINE PURE-JS ISO/IEC 18004 QR CODE SVG GENERATOR (FOR LAN LINKS)
+  // ============================================================================
+  const QR_VERSIONS_L = [
+    null,
+    { v: 1, size: 21, total: 26, data: 19, ec: 7, align: [] },
+    { v: 2, size: 25, total: 44, data: 34, ec: 10, align: [6, 18] },
+    { v: 3, size: 29, total: 70, data: 55, ec: 15, align: [6, 22] },
+    { v: 4, size: 33, total: 100, data: 80, ec: 20, align: [6, 26] },
+    { v: 5, size: 37, total: 134, data: 108, ec: 26, align: [6, 30] },
+    { v: 6, size: 41, total: 172, data: 136, ec: 18, blocks: 2, align: [6, 34] }
+  ];
+
+  function qrGfTables() {
+    const exp = new Uint8Array(512);
+    const log = new Uint8Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      exp[i] = x;
+      log[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+    return { exp, log };
+  }
+  const QR_GF = qrGfTables();
+
+  function qrRsEncode(dataBytes, ecLen) {
+    const { exp, log } = QR_GF;
+    let gen = new Uint8Array([1]);
+    for (let i = 0; i < ecLen; i++) {
+      const next = new Uint8Array(gen.length + 1);
+      for (let j = 0; j < gen.length; j++) {
+        next[j] ^= gen[j];
+        next[j + 1] ^= exp[log[gen[j]] + i];
+      }
+      gen = next;
+    }
+    const msg = new Uint8Array(dataBytes.length + ecLen);
+    msg.set(dataBytes, 0);
+    for (let i = 0; i < dataBytes.length; i++) {
+      const coef = msg[i];
+      if (coef !== 0) {
+        const l = log[coef];
+        for (let j = 0; j < gen.length; j++) {
+          msg[i + j] ^= exp[l + log[gen[j]]];
+        }
+      }
+    }
+    return msg.slice(dataBytes.length);
+  }
+
+  function generateOfflineQrSvg(text, pixelSize = 168) {
+    try {
+      const bytes = Array.from(new TextEncoder().encode(String(text || '')));
+      let cfg = QR_VERSIONS_L[3];
+      for (let v = 1; v <= 5; v++) {
+        if (bytes.length + 2 <= QR_VERSIONS_L[v].data) {
+          cfg = QR_VERSIONS_L[v];
+          break;
+        }
+      }
+      if (bytes.length + 2 > cfg.data) {
+        cfg = QR_VERSIONS_L[5];
+      }
+      const maxLen = cfg.data - 2;
+      const payload = bytes.slice(0, maxLen);
+
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+      };
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(payload.length, 8);
+      payload.forEach(b => pushBits(b, 8));
+      const maxBits = cfg.data * 8;
+      pushBits(0, Math.min(4, maxBits - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCodewords = new Uint8Array(cfg.data);
+      for (let i = 0; i < bits.length / 8; i++) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+        dataCodewords[i] = b;
+      }
+      const pads = [0xec, 0x11];
+      for (let i = bits.length / 8, p = 0; i < cfg.data; i++, p ^= 1) {
+        dataCodewords[i] = pads[p];
+      }
+
+      const ecCodewords = qrRsEncode(dataCodewords, cfg.ec);
+      const allCodewords = new Uint8Array(cfg.data + cfg.ec);
+      allCodewords.set(dataCodewords, 0);
+      allCodewords.set(ecCodewords, cfg.data);
+
+      const size = cfg.size;
+      const mat = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+      const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+      const setMod = (r, c, val, func = true) => {
+        if (r < 0 || r >= size || c < 0 || c >= size) return;
+        mat[r][c] = val ? 1 : 0;
+        if (func) isFunc[r][c] = 1;
+      };
+
+      const drawFinder = (r0, c0) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const onBorder = (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) || (dc >= 0 && dc <= 6 && (dr === 0 || dr === 6));
+            const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            setMod(r0 + dr, c0 + dc, onBorder || inCore, true);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      for (let i = 8; i < size - 8; i++) {
+        setMod(6, i, i % 2 === 0, true);
+        setMod(i, 6, i % 2 === 0, true);
+      }
+
+      if (cfg.align.length > 1) {
+        const c = cfg.align[1];
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+            setMod(c + dr, c + dc, dark, true);
+          }
+        }
+      }
+
+      // Reserve format info & dark module
+      for (let i = 0; i < 9; i++) {
+        if (!isFunc[8][i]) setMod(8, i, 0, true);
+        if (!isFunc[i][8]) setMod(i, 8, 0, true);
+      }
+      for (let i = 0; i < 8; i++) {
+        if (!isFunc[8][size - 1 - i]) setMod(8, size - 1 - i, 0, true);
+        if (!isFunc[size - 1 - i][8]) setMod(size - 1 - i, 8, 0, true);
+      }
+      setMod(size - 8, 8, 1, true);
+
+      // Place data bits with Mask 0: (r + c) % 2 === 0
+      let bitIdx = 0;
+      const totalBits = allCodewords.length * 8;
+      let upward = true;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < size; vert++) {
+          const r = upward ? (size - 1 - vert) : vert;
+          for (let j = 0; j < 2; j++) {
+            const c = right - j;
+            if (!isFunc[r][c]) {
+              let bit = 0;
+              if (bitIdx < totalBits) {
+                bit = (allCodewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+              if ((r + c) % 2 === 0) bit ^= 1;
+              mat[r][c] = bit;
+            }
+          }
+        }
+        upward = !upward;
+      }
+
+      // Format info for Level L (01) + Mask 0 (000) -> 0x77c4
+      const fmt = 0x77c4;
+      const fmtCoords1 = [
+        [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+        [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]
+      ];
+      for (let i = 0; i < 15; i++) {
+        const b = (fmt >> i) & 1;
+        const [r1, c1] = fmtCoords1[i];
+        mat[r1][c1] = b;
+        if (i < 8) mat[8][size - 1 - i] = b;
+        else mat[size - 15 + i][8] = b;
+      }
+
+      const quiet = 2;
+      const full = size + quiet * 2;
+      let paths = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (mat[r][c] === 1) {
+            paths += `M${c + quiet},${r + quiet}h1v1h-1z`;
+          }
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full} ${full}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges" class="rounded-xl bg-white p-1 border border-slate-200 shadow-xs"><rect width="100%" height="100%" fill="#ffffff"/><path d="${paths}" fill="#0f172a"/></svg>`;
+    } catch (e) {
+      return `<div class="p-4 text-xs text-rose-700 font-bold">QR Error</div>`;
+    }
+  }
+  window.generateOfflineQrSvg = generateOfflineQrSvg;
 
   function loadLocalMcqData() {
     try {
@@ -127,50 +338,139 @@
     });
   }
 
-  async function cloudFetchCollection(type) {
-    const endpoints = type === 'exams'
-      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
-      : type === 'exam_submissions'
-        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
-        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+  function getLocalGatewayCandidates(apiPath) {
+    const list = [];
+    const locHost = window.location.hostname || '';
+    const isLocalOrigin = locHost === 'localhost' || locHost === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(locHost);
+    if (isLocalOrigin) {
+      list.push(apiPath);
+    }
+    list.push('http://localhost:3000' + apiPath);
+    return list;
+  }
 
-    for (const ep of endpoints) {
+  async function fetchLanGatewayInfo() {
+    const candidates = getLocalGatewayCandidates('/api/lan/info');
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && data.mode === 'LOCAL_LAN_GATEWAY') {
+            mcqState.lanGateway.online = true;
+            mcqState.lanGateway.port = data.port || 3000;
+            mcqState.lanGateway.interfaces = Array.isArray(data.interfaces) ? data.interfaces : [];
+            if (!mcqState.lanGateway.customIp && data.primaryIp) {
+              mcqState.lanGateway.primaryIp = data.primaryIp;
+            }
+            mcqState.lanGateway.liveStudents = Array.isArray(data.liveStudents) ? data.liveStudents : [];
+            mcqState.lanGateway.pendingSyncCount = data.pendingSyncCount || 0;
+            mcqState.lanGateway.cloudOnline = Boolean(data.cloudOnline);
+            mcqState.lanGateway.lastCloudSyncAt = data.lastCloudSyncAt || null;
+            return true;
+          }
+        }
+      } catch (e) {}
+    }
+    mcqState.lanGateway.online = false;
+    return false;
+  }
+
+  async function cloudFetchCollection(type) {
+    const relPath = type === 'exams' ? '/api/exams' : (type === 'exam_submissions' ? '/api/exam-submissions' : '/api/exam-alerts');
+    const netlifyFuncPath = type === 'exams'
+      ? '/.netlify/functions/applications?type=exams'
+      : type === 'exam_submissions'
+        ? '/.netlify/functions/applications?type=exam_submissions'
+        : '/.netlify/functions/applications?type=exam_alerts';
+
+    const localUrls = getLocalGatewayCandidates(relPath);
+    const cloudUrls = [relPath, netlifyFuncPath, 'https://dental-casesheet-erp.netlify.app' + relPath];
+
+    let mergedItems = null;
+
+    // 1. Poll Local Laptop LAN Router Gateway first (instant on offline Wi-Fi router!)
+    for (const ep of localUrls) {
       try {
         const res = await fetch(ep, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (data && data.success && Array.isArray(data.items)) {
-            return data.items;
+            mergedItems = mergeById(mergedItems || [], data.items);
+            break;
           }
         }
       } catch (e) {}
     }
-    return null;
+
+    // 2. Also poll Cloud Database (when internet/hotspot is connected) and merge
+    for (const ep of cloudUrls) {
+      if (localUrls.includes(ep) && mergedItems !== null) continue;
+      try {
+        const res = await fetch(ep, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.items)) {
+            mergedItems = mergeById(mergedItems || [], data.items);
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
+    return mergedItems;
   }
 
   async function cloudPushItem(type, item) {
-    const endpoints = type === 'exams'
-      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
-      : type === 'exam_submissions'
-        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
-        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
-
+    const cleanItem = { ...item };
+    delete cleanItem._pendingSync;
+    const relPath = type === 'exams' ? '/api/exams' : (type === 'exam_submissions' ? '/api/exam-submissions' : '/api/exam-alerts');
     const bodyKey = type === 'exams' ? 'exam' : type === 'exam_submissions' ? 'submission' : 'alert';
+    const payloadStr = JSON.stringify({ type, action: 'upsert', [bodyKey]: cleanItem, item: cleanItem });
 
-    for (const ep of endpoints) {
+    let anySuccess = null;
+
+    // 1. Always push to Local Laptop LAN Server so students on the offline Wi-Fi router receive it immediately
+    for (const localEp of getLocalGatewayCandidates(relPath)) {
+      try {
+        const res = await fetch(localEp, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadStr
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success) {
+            anySuccess = data;
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 2. Push to Cloud Database (via Hotspot / Internet)
+    const cloudEndpoints = [
+      relPath,
+      `/.netlify/functions/applications?type=${type}`,
+      `https://dental-casesheet-erp.netlify.app${relPath}`
+    ];
+    for (const ep of cloudEndpoints) {
       try {
         const res = await fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type, action: 'upsert', [bodyKey]: item, item })
+          body: payloadStr
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && data.success) return data;
+          if (data && data.success) {
+            anySuccess = data;
+            break;
+          }
         }
       } catch (e) {}
     }
-    return null;
+    return anySuccess;
   }
 
   function broadcastRealtimeEvent(eventType, payload) {
@@ -223,17 +523,22 @@
 
   async function syncMcqFromCloud(silent = true) {
     try {
+      const prevLanJson = JSON.stringify(mcqState.lanGateway.liveStudents.map(s => s.key + ':' + s.status + ':' + s.answeredCount + ':' + s.warningsCount));
+      const prevLanOnline = mcqState.lanGateway.online;
+      await fetchLanGatewayInfo();
+      const nextLanJson = JSON.stringify(mcqState.lanGateway.liveStudents.map(s => s.key + ':' + s.status + ':' + s.answeredCount + ':' + s.warningsCount));
+
       const [remoteExams, remoteSubs, remoteAlerts] = await Promise.all([
         cloudFetchCollection('exams'),
         cloudFetchCollection('exam_submissions'),
         cloudFetchCollection('exam_alerts')
       ]);
 
-      let changed = false;
+      let changed = (prevLanJson !== nextLanJson) || (prevLanOnline !== mcqState.lanGateway.online);
       if (Array.isArray(remoteExams)) {
-        const prevJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.updatedAt || '')));
+        const prevJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.lanCode || '') + ':' + (e.updatedAt || '')));
         mcqState.exams = mergeById(remoteExams, mcqState.exams.filter(e => e._pendingSync));
-        const nextJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.updatedAt || '')));
+        const nextJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.lanCode || '') + ':' + (e.updatedAt || '')));
         if (prevJson !== nextJson) changed = true;
       }
       if (Array.isArray(remoteSubs)) {
@@ -254,7 +559,7 @@
           changed = true;
           const sess = getSession();
           if (sess && sess.role === 'INSTRUCTOR') {
-            const relevant = newAlerts.some(a => a.collegeId === sess.collegeId);
+            const relevant = newAlerts.some(a => !a.collegeId || a.collegeId === sess.collegeId);
             if (relevant) playAlertTone(true);
           }
         }
@@ -314,6 +619,7 @@
     const sess = getSession();
     if (!sess) return;
     if (sess.role === 'INSTRUCTOR') {
+      renderInstructorLanRouterHub();
       renderInstructorLiveMonitor();
       renderInstructorExamHistory();
     } else if (sess.role === 'STUDENT') {
@@ -932,8 +1238,10 @@ Answer: D`;
     }
 
     const nowIso = new Date().toISOString();
+    const lanShortCode = 'Q' + Math.floor(100 + Math.random() * 900);
     const newExam = {
       id: 'exam_' + Date.now(),
+      lanCode: lanShortCode,
       collegeId: sess.collegeId,
       collegeName: sess.collegeName || 'كلية طب الأسنان',
       instructorId: sess.id,
@@ -959,7 +1267,7 @@ Answer: D`;
     const btn = document.getElementById('btn-activate-mcq-exam');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span>⏳ جاري البث للطلبة سحابياً...</span>';
+      btn.innerHTML = '<span>⏳ جاري البث وتوليد رابط اللوكل...</span>';
     }
 
     await cloudPushItem('exams', newExam);
@@ -970,11 +1278,256 @@ Answer: D`;
       if (window.lucide) window.lucide.createIcons();
     }
 
+    renderInstructorLanRouterHub();
     renderInstructorLiveMonitor();
     renderInstructorExamHistory();
-    alert(`📡 تم تفعيل الامتحان وبثه لحظياً بنجاح!\n\nالمادة: ${newExam.subject}\nالفئة المستهدفة: المرحلة ${newExam.stage === 'ALL' ? 'الرابعة والخامسة' : newExam.stage} • جروب (${newExam.group})\n\nأصبح زر "إجراء الامتحان" مفعّلاً الآن على شاشات الطلبة المستهدفين.`);
+    const lanLinks = getExamLocalRouterLinks(newExam);
+    alert(`📡 تم تفعيل الامتحان وتوليد رابط اللوكل (LAN) بنجاح!\n\nالمادة: ${newExam.subject}\nرابط اللوكل المختصر للطلاب على شبكة الواي فاي:\n${lanLinks.shortUrl}\n\nيمكن للطلاب الآن مسح كود QR أو فتح رابط اللوكل من الهواتف والآيباد للإجابة والرفع عبر الراوتر إلى لابتوبك مباشرة.`);
   }
   window.activateAndBroadcastExam = activateAndBroadcastExam;
+
+  function getActiveLanHostAndPort() {
+    const gw = mcqState.lanGateway;
+    const ip = (gw.customIp && gw.customIp.trim()) || gw.primaryIp || '192.168.1.37';
+    const port = gw.port || 3000;
+    return { ip, port, host: `${ip}:${port}` };
+  }
+
+  function getExamLocalRouterLinks(exam) {
+    const { host } = getActiveLanHostAndPort();
+    const code = exam?.lanCode || ('E' + String(exam?.id || '100').slice(-3));
+    const shortUrl = `http://${host}/exam/${code}`;
+    const fullUrl = `http://${host}/e-dental-casesheet/lan-exam.html?examId=${encodeURIComponent(exam?.id || '')}&code=${encodeURIComponent(code)}`;
+    return { code, shortUrl, fullUrl, host };
+  }
+
+  window.setCustomLanRouterIp = function (ipValue) {
+    const cleaned = String(ipValue || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '');
+    mcqState.lanGateway.customIp = cleaned;
+    if (cleaned) {
+      mcqState.lanGateway.primaryIp = cleaned;
+      safeStore.setItem('edental_lan_custom_ip', cleaned);
+    } else {
+      safeStore.setItem('edental_lan_custom_ip', '');
+      fetchLanGatewayInfo();
+    }
+    renderInstructorLanRouterHub();
+    renderInstructorLiveMonitor();
+  };
+
+  window.regenerateExamLanLink = async function (examId) {
+    const exam = mcqState.exams.find(e => e.id === examId);
+    if (!exam) return;
+    exam.lanCode = 'Q' + Math.floor(100 + Math.random() * 900);
+    exam.updatedAt = new Date().toISOString();
+    saveLocalMcqData();
+    await cloudPushItem('exams', exam);
+    renderInstructorLanRouterHub();
+    renderInstructorLiveMonitor();
+    const links = getExamLocalRouterLinks(exam);
+    alert(`🔄 تم توليد رابط لوكل جديد للامتحان بنجاح!\n\nالرابط المختصر الجديد:\n${links.shortUrl}\n\nالرابط الكامل:\n${links.fullUrl}`);
+  };
+
+  window.copyExamLanLink = async function (urlText, label = 'رابط اللوكل') {
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(urlText);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      const ta = document.createElement('textarea');
+      ta.value = urlText;
+      document.body.appendChild(ta);
+      ta.select();
+      try { copied = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    alert(copied ? `✅ تم نسخ ${label} بنجاح:\n${urlText}\n\nجاهز للإرسال عبر التليجرام أو كتابته في بطاقة NFC!` : `انسخ الرابط يدوياً:\n${urlText}`);
+  };
+
+  window.openLanQrProjectorModal = function (examId) {
+    const exam = mcqState.exams.find(e => e.id === examId);
+    if (!exam) return;
+    const links = getExamLocalRouterLinks(exam);
+    const qrSvg = generateOfflineQrSvg(links.shortUrl, 310);
+
+    let modal = document.getElementById('modal-lan-qr-projector');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-lan-qr-projector';
+      modal.className = 'fixed inset-0 z-[99999] bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-4';
+      document.body.appendChild(modal);
+    }
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl p-6 max-w-lg w-full text-center space-y-4 shadow-2xl border-2 border-teal-500">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-xs font-black">📡 باركود ورابط شبكة الواي فاي المحلية (LAN)</span>
+          <button type="button" onclick="document.getElementById('modal-lan-qr-projector').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-2xl font-bold cursor-pointer">&times;</button>
+        </div>
+        <div>
+          <h3 class="text-lg font-black text-slate-900">${escapeHtml(exam.subject)} (${escapeHtml(exam.examType)})</h3>
+          <p class="text-xs font-bold text-slate-500 mt-1">المرحلة ${escapeHtml(exam.stage)} • الكروب ${escapeHtml(exam.group)} • امسح الباركود بكاميرا الهاتف أو الآيباد بعد الاتصال براوتر القاعة</p>
+        </div>
+        <div class="flex justify-center py-2">${qrSvg}</div>
+        <div class="p-3 rounded-2xl bg-slate-900 text-emerald-300 font-latin font-black text-sm sm:text-base select-all break-all" dir="ltr">
+          ${escapeHtml(links.shortUrl)}
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button type="button" onclick="copyExamLanLink('${escapeHtml(links.shortUrl)}', 'رابط اللوكل المختصر')" class="px-4 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-black text-xs cursor-pointer">
+            📋 نسخ الرابط المختصر
+          </button>
+          <button type="button" onclick="document.getElementById('modal-lan-qr-projector').classList.add('hidden')" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs cursor-pointer">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+  };
+
+  window.instructorForcePullStudentExam = async function (examId, studentId, studentName) {
+    if (!confirm(`⚠️ هل تريد سحب ورقة الطالب (${studentName}) قسرياً الآن وتصحيح إجاباته الحالية فوراً؟`)) return;
+    const candidates = getLocalGatewayCandidates('/api/lan/force-pull');
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ examId, studentId })
+        });
+        if (res.ok) break;
+      } catch (e) {}
+    }
+    await syncMcqFromCloud(false);
+    alert(`🛑 تم إرسال أمر السحب القسري وتصحيح ورقة الطالب (${studentName}) بنجاح.`);
+  };
+
+  window.manualSyncLanToCloud = async function () {
+    const btn = document.getElementById('btn-lan-manual-cloud-sync');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري رفع الدرجات للسحابة عبر الهوت سبوت...';
+    }
+    try {
+      for (const url of getLocalGatewayCandidates('/api/lan/sync-cloud')) {
+        try {
+          await fetch(url, { method: 'POST' });
+          break;
+        } catch (e) {}
+      }
+      // Also push all local exams, submissions & alerts from browser memory directly to Cloud Database
+      for (const ex of mcqState.exams) {
+        await cloudPushItem('exams', ex);
+      }
+      for (const sub of mcqState.submissions) {
+        await cloudPushItem('exam_submissions', sub);
+      }
+      for (const al of mcqState.alerts) {
+        await cloudPushItem('exam_alerts', al);
+      }
+      await syncMcqFromCloud(false);
+      alert('☁️✅ تمت معالجة ورفع جميع الأسئلة ودرجات الطلاب وإشعارات المراقبة من اللابتوب إلى قاعدة البيانات السحابية بنجاح!');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '☁️ معالجة ورفع درجات اللوكل إلى السحابة الآن';
+      }
+    }
+  };
+
+  function renderInstructorLanRouterHub() {
+    const sess = getSession();
+    const hubEl = document.getElementById('mcq-lan-router-hub-container');
+    if (!hubEl || !sess || sess.role !== 'INSTRUCTOR') return;
+
+    const gw = mcqState.lanGateway;
+    const { ip, port, host } = getActiveLanHostAndPort();
+    const defaultShortUrl = `http://${host}/exam`;
+
+    // Prevent wiping input while typing custom IP
+    const activeInput = document.activeElement;
+    if (activeInput && activeInput.id === 'lan-custom-ip-input') return;
+
+    const ifaceButtons = (gw.interfaces || []).map(net => {
+      const isSelected = net.ip === ip;
+      return `
+        <button type="button" onclick="setCustomLanRouterIp('${escapeHtml(net.ip)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-black font-latin cursor-pointer transition-all ${isSelected ? 'bg-teal-700 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'}">
+          ${escapeHtml(net.interface)}: ${escapeHtml(net.ip)}
+        </button>
+      `;
+    }).join('');
+
+    hubEl.innerHTML = `
+      <div class="rounded-2xl sm:rounded-3xl border-2 border-teal-600/80 bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white p-4 sm:p-5 space-y-3.5 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-white/10 pb-3">
+          <div class="flex items-start sm:items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-xl shrink-0">
+              📡
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-black text-white">بوابة شبكة الواي فاي المحلية للامتحانات (Local Wi-Fi Router / LAN Hub)</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${gw.online ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-200 border border-amber-400/40'}">
+                  ${gw.online ? '🟢 سيرفر اللابتوب المحلي متصل وشغال' : '🟡 وضع رابط اللوكل المباشر'}
+                </span>
+              </div>
+              <p class="text-[11px] sm:text-xs text-slate-300 font-semibold mt-0.5">
+                يتصل الطلاب براوتر القاعة (بدون إنترنت) ويدخلون عبر رابط اللوكل أو QR من الهاتف/الآيباد، وتُرفع إجاباتهم عبر الراوتر إلى لابتوبك ثم تُعالج وتُرفع للسحابة عبر الهوت سبوت.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="btn-lan-manual-cloud-sync"
+            onclick="manualSyncLanToCloud()"
+            class="px-3.5 py-2 bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600 text-white rounded-xl font-black text-xs shadow-md cursor-pointer shrink-0"
+          >
+            ☁️ معالجة ورفع درجات اللوكل إلى السحابة الآن
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center bg-white/5 p-3 rounded-2xl border border-white/10">
+          <div class="lg:col-span-5 space-y-1.5">
+            <label class="block text-[11px] font-bold text-teal-200">عنوان IP اللابتوب على راوتر الواي فاي (اختر الشبكة أو عدّله):</label>
+            <div class="flex items-center gap-1.5">
+              <input
+                type="text"
+                id="lan-custom-ip-input"
+                value="${escapeHtml(ip)}"
+                onchange="setCustomLanRouterIp(this.value)"
+                placeholder="مثال: 192.168.1.37"
+                dir="ltr"
+                class="w-40 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-teal-400/40 text-emerald-300 font-latin font-black text-xs focus:outline-none"
+              >
+              <span class="text-xs font-latin font-bold text-slate-400">:${port}</span>
+              <button type="button" onclick="setCustomLanRouterIp(document.getElementById('lan-custom-ip-input').value)" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-black cursor-pointer">
+                تحديث الرابط
+              </button>
+            </div>
+            ${ifaceButtons ? `<div class="flex flex-wrap gap-1.5 pt-1">${ifaceButtons}</div>` : ''}
+          </div>
+
+          <div class="lg:col-span-7 space-y-1.5">
+            <span class="block text-[11px] font-bold text-teal-200">رابط اللوكل العام لبوابة امتحان الطلاب (داخل شبكة الواي فاي بدون نت):</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <code class="flex-1 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-emerald-300 font-latin font-black text-xs sm:text-sm select-all" dir="ltr">
+                ${escapeHtml(defaultShortUrl)}
+              </code>
+              <button type="button" onclick="copyExamLanLink('${escapeHtml(defaultShortUrl)}', 'رابط اللوكل العام')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs cursor-pointer">
+                📋 نسخ رابط اللوكل
+              </button>
+              <a href="https://t.me/share/url?url=${encodeURIComponent(defaultShortUrl)}&text=${encodeURIComponent('رابط دخول الامتحان المحلي عبر شبكة الواي فاي (افتح الرابط بعد الاتصال براوتر القاعة):')}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl font-black text-xs inline-flex items-center gap-1">
+                <span>✈️</span><span>تليجرام</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  window.renderInstructorLanRouterHub = renderInstructorLanRouterHub;
 
   async function closeActiveExam(examId) {
     const exam = mcqState.exams.find(e => e.id === examId);
@@ -1017,6 +1570,9 @@ Answer: D`;
     container.innerHTML = activeExams.map(exam => {
       const examSubs = mcqState.submissions.filter(s => s.examId === exam.id);
       const examAlerts = mcqState.alerts.filter(a => a.examId === exam.id);
+      const liveExamStudents = (mcqState.lanGateway.liveStudents || []).filter(s => s.examId === exam.id);
+      const lanLinks = getExamLocalRouterLinks(exam);
+      const qrSvgHtml = generateOfflineQrSvg(lanLinks.shortUrl, 136);
       const avg = examSubs.length
         ? (examSubs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / examSubs.length).toFixed(2)
         : '0.00';
@@ -1031,12 +1587,58 @@ Answer: D`;
                 <p class="text-xs font-bold text-teal-800">المستهدفون: المرحلة ${escapeHtml(exam.stage)} • جروب ${escapeHtml(exam.group)} • الدرجة الكلية: ${exam.totalScore}</p>
               </div>
             </div>
-            <button type="button" onclick="closeActiveExam('${exam.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer shrink-0">
-              ⏹️ إنهاء وإغلاق الامتحان
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="regenerateExamLanLink('${exam.id}')" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer">
+                🔄 توليد رابط لوكل جديد
+              </button>
+              <button type="button" onclick="closeActiveExam('${exam.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer shrink-0">
+                ⏹️ إنهاء وإغلاق الامتحان
+              </button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2.5 text-center">
+          <!-- Local Wi-Fi Router Link & Offline QR Box for this Active Exam -->
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-900 text-white border border-teal-500/40 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex-1 space-y-2 w-full">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-black">
+                  📡 رابط اللوكل المخصص للطلاب (بدون إنترنت على الراوتر)
+                </span>
+                <span class="px-2 py-0.5 rounded bg-white/10 text-teal-200 font-latin text-[11px] font-black">
+                  Code: ${escapeHtml(lanLinks.code)}
+                </span>
+              </div>
+              <div class="space-y-1">
+                <span class="text-[11px] text-slate-300 font-bold block">1. الرابط المختصر السريع (تليجرام / QR / NFC):</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <code class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-teal-400/40 text-emerald-300 font-latin font-black text-xs sm:text-sm select-all break-all" dir="ltr">${escapeHtml(lanLinks.shortUrl)}</code>
+                  <button type="button" onclick="copyExamLanLink('${escapeHtml(lanLinks.shortUrl)}', 'رابط اللوكل المختصر')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs cursor-pointer">
+                    📋 نسخ الرابط
+                  </button>
+                  <button type="button" onclick="openLanQrProjectorModal('${exam.id}')" class="px-3 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-black text-xs cursor-pointer">
+                    🔍 تكبير QR للقاعة
+                  </button>
+                  <a href="https://t.me/share/url?url=${encodeURIComponent(lanLinks.shortUrl)}&text=${encodeURIComponent(`امتحان: ${exam.subject} (${exam.examType}) — افتح رابط اللوكل بعد الاتصال بشبكة الواي فاي:`)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl font-black text-xs inline-flex items-center gap-1">
+                    <span>✈️</span><span>تليجرام</span>
+                  </a>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-400 font-semibold flex flex-wrap items-center gap-2">
+                <span>الرابط المباشر الكامل:</span>
+                <code class="text-sky-300 font-latin select-all break-all" dir="ltr">${escapeHtml(lanLinks.fullUrl)}</code>
+              </div>
+            </div>
+            <div class="shrink-0 flex flex-col items-center gap-1.5 cursor-pointer" onclick="openLanQrProjectorModal('${exam.id}')" title="اضغط لتكبير الباركود">
+              ${qrSvgHtml}
+              <span class="text-[10px] font-black text-teal-200">📱 امسح من الهاتف / الآيباد</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="bg-white p-3 rounded-xl border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">متصلون الآن (هاتف/آيباد)</span>
+              <span class="text-lg font-black text-sky-700 font-latin">${liveExamStudents.length}</span>
+            </div>
             <div class="bg-white p-3 rounded-xl border border-slate-200">
               <span class="text-[11px] font-bold text-slate-500 block">الطلبة المسلّمون</span>
               <span class="text-lg font-black text-teal-800 font-latin">${examSubs.length}</span>
@@ -1046,18 +1648,85 @@ Answer: D`;
               <span class="text-lg font-black text-emerald-700 font-latin">${avg} / ${exam.totalScore}</span>
             </div>
             <div class="bg-white p-3 rounded-xl border ${examAlerts.length > 0 ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}">
-              <span class="text-[11px] font-bold ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-500'} block">مخالفات الـ 3 ثوانٍ</span>
+              <span class="text-[11px] font-bold ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-500'} block">تنبيهات الخروج (الهاتف/الآيباد)</span>
               <span class="text-lg font-black ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-700'} font-latin">${examAlerts.length}</span>
             </div>
           </div>
 
+          <!-- Live Mobile/iPad Students Connected over Local Wi-Fi Router Radar -->
+          <div class="space-y-2">
+            <h5 class="text-xs font-black text-teal-900 flex items-center justify-between">
+              <span>📱 رادار الطلاب المتصلين حالياً عبر الراوتر (الهواتف والآيباد لحظياً)</span>
+              <span class="text-[11px] font-bold text-slate-500">تحديث تلقائي كل ثانيتين</span>
+            </h5>
+            ${liveExamStudents.length === 0 ? `
+              <div class="p-3 rounded-xl bg-white/80 border border-slate-200 text-xs text-slate-500 font-semibold">
+                ⏳ بانتظار دخول الطلاب عبر رابط اللوكل (${escapeHtml(lanLinks.shortUrl)}) من هواتفهم أو الآيباد...
+              </div>
+            ` : `
+              <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table class="w-full text-right text-xs">
+                  <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5">اسم الطالب</th>
+                      <th class="p-2.5 text-center">الجهاز</th>
+                      <th class="p-2.5 text-center">التقدم بالأسئلة</th>
+                      <th class="p-2.5 text-center">الحالة الأمنية على الهاتف/الآيباد</th>
+                      <th class="p-2.5 text-center">تحكم التدريسي</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${liveExamStudents.map(stu => {
+                      const isWarn = stu.status === 'WARNING_ATTEMPT_EXIT' || (stu.warningsCount > 0 && stu.status !== 'SUBMITTED');
+                      const isTerm = stu.status === 'CHEATING_TERMINATED' || stu.status === 'FORCE_PULL_PENDING';
+                      const isSub = stu.status === 'SUBMITTED';
+                      return `
+                        <tr class="${isWarn ? 'bg-rose-50/70' : ''}">
+                          <td class="p-2.5 font-bold text-slate-900">
+                            ${escapeHtml(stu.studentName)}
+                            <span class="text-[10px] text-slate-500 font-latin">(${escapeHtml(stu.stage || '')} • ${escapeHtml(stu.group || '')})</span>
+                          </td>
+                          <td class="p-2.5 text-center font-bold text-slate-700">${escapeHtml(stu.deviceType || '📱 هاتف')}</td>
+                          <td class="p-2.5 text-center font-black text-teal-800"><span class="font-latin" dir="ltr">${stu.answeredCount || 0} / ${stu.totalQuestions || exam.totalQuestions}</span></td>
+                          <td class="p-2.5 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${
+                              isTerm ? 'bg-rose-600 text-white' :
+                              isWarn ? 'bg-amber-100 text-rose-900 border border-rose-400' :
+                              isSub ? 'bg-emerald-100 text-emerald-800' :
+                              'bg-sky-100 text-sky-900'
+                            }">
+                              ${
+                                isTerm ? '🚨 سُحبت الورقة قسرياً' :
+                                isWarn ? `⚠️ حاول الخروج من الامتحان! (تحذيرات: ${stu.warningsCount || 1})` :
+                                isSub ? '✅ أتم الرفع والتسليم' :
+                                '🟢 داخل شاشة الامتحان الآن'
+                              }
+                            </span>
+                            ${stu.lastEvent ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(stu.lastEvent)}</div>` : ''}
+                          </td>
+                          <td class="p-2.5 text-center">
+                            ${(!isSub && !isTerm) ? `
+                              <button type="button" onclick="instructorForcePullStudentExam('${exam.id}', '${escapeHtml(stu.studentId)}', '${escapeHtml(stu.studentName)}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[10px] font-black cursor-pointer">
+                                🛑 سحب الورقة قسرياً
+                              </button>
+                            ` : `<span class="text-[10px] text-slate-400 font-bold">مكتمل</span>`}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+
           <div class="space-y-2">
             <h5 class="text-xs font-black text-rose-800 flex items-center gap-1.5">
-              <span>🛡️ إشعارات المراقبة اللحظية (Visibility API - 3s Rule)</span>
+              <span>🛡️ إشعارات المراقبة اللحظية المزدوجة (تنبيهات الخروج من الهاتف/الآيباد والـ Visibility API)</span>
             </h5>
             ${examAlerts.length === 0 ? `
               <div class="p-3 rounded-xl bg-white/80 border border-slate-200 text-xs text-slate-500 font-semibold">
-                ✅ لم يتم رصد أي محاولة مغادرة تتجاوز 3 ثوانٍ حتى الآن.
+                ✅ لم يتم رصد أي محاولة خروج من شاشة الامتحان حتى الآن.
               </div>
             ` : `
               <div class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
@@ -1086,12 +1755,16 @@ Answer: D`;
                 <tbody class="divide-y divide-slate-100">
                   ${examSubs.map(s => `
                     <tr>
-                      <td class="p-2.5 font-bold text-slate-900">${escapeHtml(s.studentName)} <span class="text-[10px] text-slate-400">(${escapeHtml(s.group || '')})</span></td>
+                      <td class="p-2.5 font-bold text-slate-900">
+                        ${escapeHtml(s.studentName)}
+                        <span class="text-[10px] text-slate-400">(${escapeHtml(s.group || '')})</span>
+                        ${s.deviceType ? `<span class="text-[10px] text-teal-700 block">${escapeHtml(s.deviceType)}</span>` : ''}
+                      </td>
                       <td class="p-2.5 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore}</span></td>
                       <td class="p-2.5 text-center"><span class="font-latin" dir="ltr">${s.correctCount} / ${s.totalQuestions}</span></td>
                       <td class="p-2.5 text-center">
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
-                          ${s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (مغادرة 3ث) 🚨' : 'تسليم نظامي ✅'}
+                          ${s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق/سحب قسري 🚨' : 'تسليم نظامي عبر الراوتر ✅'}
                         </span>
                       </td>
                       <td class="p-2.5 text-center">
@@ -1290,6 +1963,38 @@ Answer: D`;
     el.textContent = `تمت الإجابة على ${answeredCount} من أصل ${sExam.exam.totalQuestions} سؤال`;
   }
 
+  function sendImmediateAttemptAlert(reasonText) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted) return;
+    const sess = getSession();
+    const exam = sExam.exam;
+    const ua = navigator.userAgent || '';
+    const isMobileOrTablet = /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const devLabel = isMobileOrTablet ? '📱 هاتف/آيباد' : '💻 متصفح';
+
+    const alertObj = {
+      id: 'alert_attempt_' + Date.now(),
+      examId: exam.id,
+      collegeId: exam.collegeId,
+      instructorId: exam.instructorId,
+      studentId: sess?.id || '',
+      studentName: sess?.name || 'طالب',
+      stage: sess?.stage || '',
+      group: sess?.group || '',
+      alertType: 'ATTEMPT_EXIT',
+      message: `${devLabel} • الطالب (${sess?.name || 'طالب'}): ${reasonText}`,
+      createdAt: new Date().toISOString(),
+      _pendingSync: true
+    };
+    mcqState.alerts.unshift(alertObj);
+    saveLocalMcqData();
+    broadcastRealtimeEvent('CHEAT_ALERT', alertObj);
+    cloudPushItem('exam_alerts', alertObj).then(() => {
+      alertObj._pendingSync = false;
+      saveLocalMcqData();
+    });
+  }
+
   function handleVisibilityOrBlurLeave() {
     const sExam = mcqState.studentExamSession;
     if (!sExam.exam || sExam.isSubmitted || sExam.isOutsideTab) return;
@@ -1302,13 +2007,17 @@ Answer: D`;
     sExam.warningCount += 1;
 
     playAlertTone(true);
+    try { if (navigator.vibrate) navigator.vibrate([300, 100, 300]); } catch (e) {}
+
+    // Immediately notify Instructor on exit attempt (Dual-device alert)
+    sendImmediateAttemptAlert(`حاول الخروج من شاشة الامتحان الآن (تحذير #${sExam.warningCount}) — بدأ عداد المهلة 3 ثوانٍ`);
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
     const warnText = document.getElementById('stu-exam-cheat-warning-text');
     if (warnBanner && warnText) {
       warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
       warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
-      warnText.textContent = '🚨 تحذير أمني: غادرت تبويب الامتحان! عد فوراً خلال 3 ثوانٍ وإلا سيُغلق الامتحان قسرياً وتُسحب إجاباتك!';
+      warnText.textContent = '🚨 تحذير أمني: غادرت شاشة الامتحان وتم إرسال تنبيه فوري إلى التدريسي! عد خلال 3 ثوانٍ وإلا سيُغلق الامتحان قسرياً!';
     }
 
     if (sExam.visibilityTimerId) clearTimeout(sExam.visibilityTimerId);
@@ -1320,6 +2029,26 @@ Answer: D`;
         sExam.isOutsideTab = false;
       }
     }, 3000);
+  }
+
+  function onExamPopStateBlock() {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted) return;
+    try {
+      window.history.pushState({ examLocked: true }, document.title, window.location.href);
+    } catch (e) {}
+    sExam.warningCount += 1;
+    playAlertTone(true);
+    try { if (navigator.vibrate) navigator.vibrate([300, 100, 300]); } catch (e) {}
+    sendImmediateAttemptAlert(`حاول الضغط على زر الرجوع للخروج من الامتحان وتم منعه (تحذير #${sExam.warningCount})`);
+
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const warnText = document.getElementById('stu-exam-cheat-warning-text');
+    if (warnBanner && warnText) {
+      warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+      warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+      warnText.textContent = `⛔ يمنع الخروج من شاشة الامتحان! تم منع زر الرجوع وإبلاغ أستاذ المادة فوراً (تحذير #${sExam.warningCount}).`;
+    }
   }
 
   function handleVisibilityOrFocusReturn() {
@@ -1352,11 +2081,18 @@ Answer: D`;
 
   function attachVisibilityAntiCheatListeners() {
     detachVisibilityAntiCheatListeners();
+    try {
+      for (let i = 0; i < 4; i++) {
+        window.history.pushState({ examLocked: true }, document.title, window.location.href);
+      }
+    } catch (e) {}
     document.addEventListener('visibilitychange', onDocumentVisibilityChange);
+    window.addEventListener('popstate', onExamPopStateBlock);
   }
 
   function detachVisibilityAntiCheatListeners() {
     document.removeEventListener('visibilitychange', onDocumentVisibilityChange);
+    window.removeEventListener('popstate', onExamPopStateBlock);
     const sExam = mcqState.studentExamSession;
     if (sExam.visibilityTimerId) {
       clearTimeout(sExam.visibilityTimerId);
@@ -1369,15 +2105,19 @@ Answer: D`;
     if (!confirm('هل تريد حذف هذه المحاولة والسماح للطالب بالدخول للامتحان مجدداً؟')) return;
     mcqState.submissions = mcqState.submissions.filter(s => s.id !== submissionId);
     saveLocalMcqData();
-    const endpoints = ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions'];
+    const endpoints = [
+      ...getLocalGatewayCandidates('/api/exam-submissions'),
+      '/api/exam-submissions',
+      '/.netlify/functions/applications?type=exam_submissions',
+      'https://dental-casesheet-erp.netlify.app/api/exam-submissions'
+    ];
     for (const ep of endpoints) {
       try {
-        const res = await fetch(ep, {
+        await fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ type: 'exam_submissions', action: 'delete', id: submissionId })
         });
-        if (res.ok) break;
       } catch (e) {}
     }
     renderInstructorLiveMonitor();
