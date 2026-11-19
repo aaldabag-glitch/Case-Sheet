@@ -631,6 +631,8 @@
   // 2. INSTRUCTOR DASHBOARD: TABS, METADATA FORM & DYNAMIC SCORING
   // ============================================================================
   function switchInstructorTab(tabName) {
+    if (tabName === 'mcq') tabName = 'mcq_builder';
+    if (tabName === 'history') tabName = 'exam_history';
     mcqState.activeInstructorTab = tabName;
 
     const tabs = [
@@ -656,6 +658,7 @@
     if (tabName === 'mcq_builder') {
       populateInstructorGroupOptions();
       recalculateMcqScores();
+      renderInstructorLanRouterHub();
       renderInstructorLiveMonitor();
     } else if (tabName === 'exam_history') {
       renderInstructorExamHistory();
