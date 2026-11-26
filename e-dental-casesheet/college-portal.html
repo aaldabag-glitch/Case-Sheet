@@ -60,7 +60,7 @@
   <script src="js/supabase.js"></script>
   <!-- PDF.js (Self-Hosted First-Party) for Instructor PDF Exam Parsing -->
   <script src="js/pdf.min.js"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261112_v5">
+  <link rel="stylesheet" href="css/styles.css?v=20261126_mobile1">
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -107,6 +107,148 @@
       textarea {
         font-size: 16px !important; /* Prevents auto zoom-in on iPhone and iPad browsers */
         min-height: 44px; /* Touch target accessibility standard */
+      }
+
+      button, a {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Universal Mobile Card Table Transformation (تحويل الجداول إلى كروت عيادية ذكية في الهواتف) */
+      html, body {
+        overflow-x: hidden !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        position: relative !important;
+        contain: paint !important;
+      }
+
+      .table-scroll-container {
+        border: none !important;
+        background: transparent !important;
+        overflow-x: visible !important;
+        padding: 0 !important;
+      }
+
+      table.mobile-card-table {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border: none !important;
+        background: transparent !important;
+      }
+
+      table.mobile-card-table thead {
+        display: none !important;
+      }
+
+      table.mobile-card-table tbody {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+
+      table.mobile-card-table tr {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 1.25rem !important;
+        padding: 1rem !important;
+        margin-bottom: 0.85rem !important;
+        box-shadow: 0 4px 14px -3px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.02) !important;
+        box-sizing: border-box !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+        overflow: hidden !important;
+      }
+
+      table.mobile-card-table tr:hover {
+        border-color: #0d9488 !important;
+        box-shadow: 0 6px 18px -4px rgba(13, 148, 136, 0.15) !important;
+      }
+
+      table.mobile-card-table td {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 0.5rem 0 !important;
+        border-bottom: 1px dashed #f1f5f9 !important;
+        font-size: 0.8rem !important;
+        color: #1e293b !important;
+        white-space: normal !important;
+        box-sizing: border-box !important;
+        text-align: left !important;
+      }
+
+      /* Right-hand title label inside mobile card */
+      table.mobile-card-table td[data-label]::before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: #64748b;
+        font-size: 0.725rem;
+        margin-left: 0.5rem;
+        flex-shrink: 0;
+        max-width: 42%;
+        text-align: right;
+      }
+
+      /* Values inside cell: word wrap and clean alignment */
+      table.mobile-card-table td > strong,
+      table.mobile-card-table td > span,
+      table.mobile-card-table td > div,
+      table.mobile-card-table td > a {
+        max-width: 58% !important;
+        word-break: break-word;
+        text-align: left;
+      }
+
+      /* Action Buttons / Card Footer */
+      table.mobile-card-table td:last-child {
+        border-bottom: none !important;
+        padding-top: 0.75rem !important;
+        margin-top: 0.25rem !important;
+        display: flex !important;
+        width: 100% !important;
+        justify-content: stretch !important;
+      }
+
+      table.mobile-card-table td:last-child > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0.5rem !important;
+      }
+
+      table.mobile-card-table td:last-child button,
+      table.mobile-card-table td:last-child a {
+        width: 100% !important;
+        max-width: 100% !important;
+        justify-content: center !important;
+        min-height: 44px !important;
+        font-size: 0.825rem !important;
+        font-weight: 800 !important;
+        border-radius: 0.85rem !important;
+        padding: 0.65rem 1rem !important;
+      }
+
+      /* Hide horizontal scroll helper banners on mobile since cards fit natively */
+      .mobile-scroll-hint {
+        display: none !important;
+      }
+        font-size: 0.825rem !important;
+        font-weight: 800 !important;
+        border-radius: 0.85rem !important;
+        padding: 0.65rem 1rem !important;
+      }
+
+      /* Hide horizontal scroll helper banners on mobile since cards fit natively */
+      .mobile-scroll-hint {
+        display: none !important;
       }
     }
     @media print {
@@ -247,7 +389,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-100/80 text-slate-900 min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900 custom-scrollbar">
+<body class="bg-slate-100/80 text-slate-900 min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900 custom-scrollbar overflow-x-hidden w-full">
 
   <!-- ========================================================================
        TOP ACADEMIC GLOBAL NAVBAR (RESPONSIVE FOR PHONE, IPAD, LAPTOP)
@@ -261,14 +403,14 @@
           <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-teal-700 via-teal-600 to-emerald-500 p-0.5 shadow-md shadow-teal-700/20 flex items-center justify-center text-white shrink-0">
             <i data-lucide="graduation-cap" class="w-5 h-5 sm:w-7 sm:h-7"></i>
           </div>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <h1 id="navbar-brand-title" class="text-xs sm:text-base lg:text-lg font-black text-slate-900 tracking-tight leading-snug line-clamp-1 sm:line-clamp-none">منظومة كلية طب الأسنان لإدارة العيادات التعليمية للطلاب</h1>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap">
+              <h1 id="navbar-brand-title" class="text-xs sm:text-base lg:text-lg font-black text-slate-900 tracking-tight leading-tight truncate">منظومة كليات طب الأسنان</h1>
               <span id="role-badge" class="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-200 shrink-0">
                 بوابة الدخول
               </span>
             </div>
-            <p id="top-college-name" class="text-[11px] sm:text-xs text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5 truncate">
+            <p id="top-college-name" class="text-[10px] sm:text-xs text-slate-500 font-semibold flex items-center gap-1 mt-0.5 truncate">
               <span class="hidden sm:inline">النظام الأكاديمي الموحد للتدريب السريري والتقييم العملي</span>
               <span class="text-slate-300 hidden sm:inline">•</span>
               <span class="text-teal-700 font-bold">المرحلة الرابعة والخامسة BDS</span>
@@ -291,7 +433,7 @@
   <!-- ========================================================================
        MAIN APP CONTAINER (DYNAMIC VIEWS)
        ======================================================================== -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-6 lg:p-8">
 
     <!-- ====================================================================
          VIEW 1: UNIFIED LOGIN PORTAL
@@ -569,7 +711,7 @@
 
         <!-- Table Container -->
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100/80 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3.5 whitespace-nowrap">الكلية / الجامعة</th>
@@ -623,7 +765,7 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-amber-50/80 text-amber-950 font-bold border-b border-amber-200">
               <tr>
                 <th class="p-3.5 whitespace-nowrap">رقم الطلب</th>
@@ -647,7 +789,7 @@
     <!-- ====================================================================
          VIEW 3: COLLEGE ADMIN / DEAN DASHBOARD (لوحة عمادة الكلية)
          ==================================================================== -->
-    <section id="view-college-admin" class="hidden space-y-4 sm:space-y-6">
+    <section id="view-college-admin" class="hidden space-y-4 sm:space-y-6 w-full max-w-full overflow-x-hidden">
 
       <!-- Dean Header Banner -->
       <div class="bg-gradient-to-r from-teal-800 via-teal-700 to-slate-900 rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-xl">
@@ -706,7 +848,7 @@
       </div>
 
       <!-- College Admin Tabs (Horizontally scrollable with smooth touch on mobile & iPad) -->
-      <div class="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto no-scrollbar scroll-smooth py-1 -mx-2 px-2 sm:mx-0 sm:px-0">
+      <div class="w-full min-w-0 max-w-full flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto no-scrollbar scroll-smooth py-1 -mx-2 px-2 sm:mx-0 sm:px-0">
         <button 
           id="tab-btn-students" 
           onclick="switchCollegeTab('students')" 
@@ -769,13 +911,13 @@
         </div>
 
         <!-- Mobile Scroll Indicator Hint -->
-        <div class="sm:hidden p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
+        <div class="sm:hidden mobile-scroll-hint p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
           <span>👉 اسحب الجدول أفقياً للاطلاع على سجل الطلبة وحساباتهم</span>
           <span>↔️</span>
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">اسم الطالب الكامل</th>
@@ -807,13 +949,13 @@
         </div>
 
         <!-- Mobile Scroll Indicator Hint -->
-        <div class="sm:hidden p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
+        <div class="sm:hidden mobile-scroll-hint p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
           <span>👉 اسحب الجدول أفقياً لتصفح بيانات التدريسيين</span>
           <span>↔️</span>
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">اسم التدريسي / المشرف</th>
@@ -849,13 +991,13 @@
         </div>
 
         <!-- Mobile Scroll Indicator Hint -->
-        <div class="sm:hidden p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
+        <div class="sm:hidden mobile-scroll-hint p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
           <span>👉 اسحب الجدول أفقياً للاطلاع على كافة التقييمات والدرجات</span>
           <span>↔️</span>
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">رقم الاستمارة</th>
@@ -908,7 +1050,7 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-teal-50/80 text-teal-950 font-bold border-b border-teal-200">
               <tr>
                 <th class="p-3.5 whitespace-nowrap">رقم الطلب</th>
@@ -933,7 +1075,7 @@
     <!-- ====================================================================
          VIEW 4: INSTRUCTOR / SUPERVISOR DASHBOARD (لوحة التدريسي والمشرف)
          ==================================================================== -->
-    <section id="view-instructor" class="hidden space-y-4 sm:space-y-6">
+    <section id="view-instructor" class="hidden space-y-4 sm:space-y-6 w-full max-w-full overflow-x-hidden">
       
       <!-- Instructor Banner -->
       <div class="bg-gradient-to-r from-teal-900 via-sky-950 to-slate-900 rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-xl">
@@ -965,7 +1107,7 @@
       </div>
 
       <!-- Instructor Section Switcher Tabs -->
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar no-print">
+      <div class="w-full min-w-0 max-w-full flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar no-print scroll-smooth">
         <button
           type="button"
           id="inst-tab-btn-clinical"
@@ -1018,13 +1160,13 @@
         </div>
 
         <!-- Mobile Scroll Indicator Hint -->
-        <div class="sm:hidden p-2 bg-amber-50 border border-amber-200/70 rounded-xl text-[11px] text-amber-950 font-bold flex items-center justify-between">
+        <div class="sm:hidden mobile-scroll-hint p-2 bg-amber-50 border border-amber-200/70 rounded-xl text-[11px] text-amber-950 font-bold flex items-center justify-between">
           <span>👉 اسحب الجدول أفقياً لرصد الدرجات وفتح الاستمارات</span>
           <span>↔️</span>
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">رقم الكيس شيت</th>
@@ -1055,13 +1197,13 @@
         </div>
 
         <!-- Mobile Scroll Indicator Hint -->
-        <div class="sm:hidden p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
+        <div class="sm:hidden mobile-scroll-hint p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
           <span>👉 اسحب الجدول أفقياً للاطلاع على كافة الطلبة ومجموعاتهم</span>
           <span>↔️</span>
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">اسم الطالب</th>
@@ -1335,7 +1477,7 @@
 
         <!-- Exams History Table -->
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">المادة ونوع الامتحان</th>
@@ -1437,7 +1579,7 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs">
+          <table class="w-full text-right text-xs mobile-card-table">
             <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
                 <th class="p-3 whitespace-nowrap">رقم الحالة</th>
@@ -2843,9 +2985,9 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261126_nfc2"></script>
+  <script src="js/college-erp.js?v=20261126_mobile1"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261126_nfc2"></script>
+  <script src="js/mcq-exam-system.js?v=20261126_mobile1"></script>
 
   <!-- Redundant Direct Event Listener Fallback -->
   <script>

@@ -2011,21 +2011,21 @@ Answer: D`;
 
     tbody.innerHTML = enriched.map(({ exam, count, avgScore, avgPct }) => `
       <tr class="hover:bg-slate-50/80 transition-colors">
-        <td class="p-3">
+        <td data-label="المادة ونوع الامتحان" class="p-3">
           <strong class="font-bold text-slate-900 block">${escapeHtml(exam.subject)}</strong>
           <span class="text-[11px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
         </td>
-        <td class="p-3 text-xs text-slate-600 whitespace-nowrap"><span class="font-latin" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</span></td>
-        <td class="p-3 whitespace-nowrap">
+        <td data-label="تاريخ الإجراء" class="p-3 text-xs text-slate-600 whitespace-nowrap"><span class="font-latin" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</span></td>
+        <td data-label="الفئة المستهدفة" class="p-3 whitespace-nowrap">
           <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-bold">
             مرحلة ${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}
           </span>
         </td>
-        <td class="p-3 text-center font-bold text-slate-800"><span class="font-latin" dir="ltr">${exam.totalScore}</span> <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} أسئلة)</span></td>
-        <td class="p-3 text-center font-black text-teal-800"><span class="font-latin" dir="ltr">${count}</span></td>
-        <td class="p-3 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${avgScore}</span> <span class="text-[10px] text-slate-500 font-latin" dir="ltr">(${avgPct}%)</span></td>
-        <td class="p-3 text-center no-print whitespace-nowrap">
-          <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-lg font-bold text-xs transition-all cursor-pointer">
+        <td data-label="الدرجة الكلية" class="p-3 text-center font-bold text-slate-800"><span class="font-latin" dir="ltr">${exam.totalScore}</span> <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} أسئلة)</span></td>
+        <td data-label="الطلبة المشاركون" class="p-3 text-center font-black text-teal-800"><span class="font-latin" dir="ltr">${count}</span></td>
+        <td data-label="معدل درجات الطلبة" class="p-3 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${avgScore}</span> <span class="text-[10px] text-slate-500 font-latin" dir="ltr">(${avgPct}%)</span></td>
+        <td data-label="التفاصيل وكشف الدرجات" class="p-3 text-center no-print whitespace-nowrap">
+          <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-2 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-xl font-bold text-xs transition-all cursor-pointer w-full sm:w-auto">
             الدرجات والتفاصيل 📄
           </button>
         </td>

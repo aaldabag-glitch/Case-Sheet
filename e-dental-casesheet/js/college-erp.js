@@ -1675,9 +1675,9 @@ function renderApp() {
   // Populate Header Profile & Logout
   if (authBox) {
     authBox.innerHTML = `
-      <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 hover:bg-slate-200 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-slate-300">
-        <span class="text-[11px] sm:text-xs font-bold text-slate-800 max-w-[90px] sm:max-w-xs truncate">${user.name}</span>
-        <button onclick="handleLogout()" class="text-rose-600 hover:text-rose-800 text-[11px] sm:text-xs font-bold border-r border-slate-300 pr-1.5 sm:pr-2 mr-0.5 sm:mr-1 cursor-pointer py-0.5" title="تسجيل الخروج">
+      <div class="flex items-center gap-1 sm:gap-2 bg-slate-100 hover:bg-slate-200 px-2 sm:px-3 py-1 rounded-xl border border-slate-300 shrink-0">
+        <span class="text-[11px] sm:text-xs font-bold text-slate-800 max-w-[75px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
+        <button onclick="handleLogout()" class="text-rose-600 hover:text-rose-800 text-[10px] sm:text-xs font-black border-r border-slate-300 pr-1 sm:pr-2 mr-0.5 sm:mr-1 cursor-pointer py-0.5" title="تسجيل الخروج">
           خروج 🚪
         </button>
       </div>
@@ -1686,12 +1686,13 @@ function renderApp() {
 
   // Update navbar title dynamically with the specific university/college
   if (navbarBrandTitle) {
+    const isMobile = window.innerWidth <= 640;
     if (user.role === 'SUPER_ADMIN') {
-      navbarBrandTitle.textContent = 'منظومة كليات طب الأسنان لإدارة العيادات التعليمية للطلاب';
+      navbarBrandTitle.textContent = isMobile ? 'منظومة كليات طب الأسنان' : 'منظومة كليات طب الأسنان لإدارة العيادات التعليمية للطلاب';
     } else if (user.collegeName) {
-      navbarBrandTitle.textContent = `منظومة ${user.collegeName} لإدارة العيادات التعليمية للطلاب`;
+      navbarBrandTitle.textContent = isMobile ? `منظومة ${user.collegeName}` : `منظومة ${user.collegeName} لإدارة العيادات التعليمية للطلاب`;
     } else {
-      navbarBrandTitle.textContent = 'منظومة كلية طب الأسنان لإدارة العيادات التعليمية للطلاب';
+      navbarBrandTitle.textContent = isMobile ? 'منظومة طب الأسنان' : 'منظومة كلية طب الأسنان لإدارة العيادات التعليمية للطلاب';
     }
   }
 
@@ -2213,22 +2214,22 @@ function renderCollegeStudents() {
 
     return `
       <tr class="hover:bg-slate-50/80 transition-colors">
-        <td class="p-3 whitespace-nowrap min-w-[150px]">
+        <td data-label="اسم الطالب الكامل" class="p-3 whitespace-nowrap min-w-[150px]">
           <strong class="font-bold text-slate-900 block">${s.name}</strong>
           <span class="text-[10px] text-slate-400 font-latin">#ID-${s.id}</span>
         </td>
-        <td class="p-3 whitespace-nowrap min-w-[130px]">
+        <td data-label="المرحلة الدراسية" class="p-3 whitespace-nowrap min-w-[130px]">
           <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.stage === '5th' ? 'bg-sky-100 text-sky-800' : 'bg-teal-100 text-teal-800'}">
             ${s.stage === '5th' ? 'المرحلة الخامسة (5th Year)' : 'المرحلة الرابعة (4th Year)'}
           </span>
         </td>
-        <td class="p-3 font-latin font-semibold text-slate-600 whitespace-nowrap min-w-[100px]">${s.group || 'Group A'}</td>
-        <td class="p-3 font-latin font-bold text-teal-800 whitespace-nowrap min-w-[120px]">${s.username}</td>
-        <td class="p-3 font-latin font-bold text-slate-600 whitespace-nowrap min-w-[100px]">${s.password}</td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[140px]">${nfcCellHtml}</td>
-        <td class="p-3 text-center font-black font-latin text-slate-800 whitespace-nowrap min-w-[90px]">${studentCases.length}</td>
-        <td class="p-3 text-center font-bold text-emerald-700 font-latin whitespace-nowrap min-w-[110px]">${avgScore}</td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[80px]">
+        <td data-label="الكروپ / المجموعة" class="p-3 font-latin font-semibold text-slate-600 whitespace-nowrap min-w-[100px]">${s.group || 'Group A'}</td>
+        <td data-label="اسم المستخدم" class="p-3 font-latin font-bold text-teal-800 whitespace-nowrap min-w-[120px]">${s.username}</td>
+        <td data-label="كلمة المرور" class="p-3 font-latin font-bold text-slate-600 whitespace-nowrap min-w-[100px]">${s.password}</td>
+        <td data-label="كارت الهوية (NFC)" class="p-3 text-center whitespace-nowrap min-w-[140px]">${nfcCellHtml}</td>
+        <td data-label="الحالات المنجزة" class="p-3 text-center font-black font-latin text-slate-800 whitespace-nowrap min-w-[90px]">${studentCases.length}</td>
+        <td data-label="معدل الدرجات السريرية" class="p-3 text-center font-bold text-emerald-700 font-latin whitespace-nowrap min-w-[110px]">${avgScore}</td>
+        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[80px]">
           <button onclick="deleteStudent('${s.id}')" class="px-2.5 py-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg font-bold text-[11px] transition-all cursor-pointer">حذف 🗑️</button>
         </td>
       </tr>
@@ -2269,21 +2270,21 @@ function renderCollegeInstructors() {
 
     return `
       <tr class="hover:bg-slate-50/80 transition-colors">
-        <td class="p-3 whitespace-nowrap min-w-[150px]">
+        <td data-label="اسم التدريسي / المشرف" class="p-3 whitespace-nowrap min-w-[150px]">
           <strong class="font-bold text-slate-900 block">${inst.name}</strong>
           <span class="text-[11px] text-slate-500 font-latin">${inst.email || ''}</span>
         </td>
-        <td class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${inst.title}</td>
-        <td class="p-3 font-bold text-teal-800 whitespace-nowrap min-w-[150px]">${inst.department}</td>
-        <td class="p-3 whitespace-nowrap min-w-[120px]">${stageBadge}</td>
-        <td class="p-3 font-latin font-bold text-slate-800 whitespace-nowrap min-w-[120px]">${inst.username}</td>
-        <td class="p-3 font-latin font-bold text-slate-600 whitespace-nowrap min-w-[100px]">${inst.password}</td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[135px]">${instNfcCell}</td>
-        <td class="p-3 text-center font-black font-latin text-teal-700 whitespace-nowrap min-w-[90px]">${evalCount}</td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[80px]">
+        <td data-label="اللقب العلمي" class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${inst.title}</td>
+        <td data-label="القسم التخصصي" class="p-3 font-bold text-teal-800 whitespace-nowrap min-w-[150px]">${inst.department}</td>
+        <td data-label="المرحلة المشرف عليها" class="p-3 whitespace-nowrap min-w-[120px]">${stageBadge}</td>
+        <td data-label="اسم المستخدم" class="p-3 font-latin font-bold text-slate-800 whitespace-nowrap min-w-[120px]">${inst.username}</td>
+        <td data-label="كلمة المرور" class="p-3 font-latin font-bold text-slate-600 whitespace-nowrap min-w-[100px]">${inst.password}</td>
+        <td data-label="كارت الهوية (NFC)" class="p-3 text-center whitespace-nowrap min-w-[135px]">${instNfcCell}</td>
+        <td data-label="الحالات المقيمة" class="p-3 text-center font-black font-latin text-teal-700 whitespace-nowrap min-w-[90px]">${evalCount}</td>
+        <td data-label="الحالة" class="p-3 text-center whitespace-nowrap min-w-[80px]">
           <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">نشط</span>
         </td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[180px]">
+        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[180px]">
           <div class="flex items-center justify-center gap-1.5 flex-wrap">
             <button 
               type="button"
@@ -2327,22 +2328,22 @@ function renderCollegeEvaluations() {
     const isPending = item.status === 'Pending';
     return `
       <tr class="hover:bg-slate-50/80 transition-colors">
-        <td class="p-3 font-latin font-bold text-slate-700 whitespace-nowrap min-w-[80px]">${item.id}</td>
-        <td class="p-3 font-bold text-slate-900 whitespace-nowrap min-w-[140px]">${item.studentName}</td>
-        <td class="p-3 whitespace-nowrap min-w-[80px]">
+        <td data-label="رقم الاستمارة" class="p-3 font-latin font-bold text-slate-700 whitespace-nowrap min-w-[80px]">${item.id}</td>
+        <td data-label="اسم الطالب" class="p-3 font-bold text-slate-900 whitespace-nowrap min-w-[140px]">${item.studentName}</td>
+        <td data-label="المرحلة" class="p-3 whitespace-nowrap min-w-[80px]">
           <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.stage === '5th' ? 'bg-sky-100 text-sky-800' : 'bg-teal-100 text-teal-800'}">
             مرحلة ${item.stage === '5th' ? '5' : '4'}
           </span>
         </td>
-        <td class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${item.type}</td>
-        <td class="p-3 font-bold text-teal-800 whitespace-nowrap min-w-[140px]">${item.instructorName || 'بانتظار التوزيع'}</td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[100px]">
+        <td data-label="نوع الكيس شيت" class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${item.type}</td>
+        <td data-label="التدريسي المشرف" class="p-3 font-bold text-teal-800 whitespace-nowrap min-w-[140px]">${item.instructorName || 'بانتظار التوزيع'}</td>
+        <td data-label="الدرجة الممنوحة" class="p-3 text-center whitespace-nowrap min-w-[100px]">
           <span class="px-2 py-0.5 rounded text-xs font-black font-latin ${isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
             ${isPending ? 'قيد التقييم' : item.assignedMark + ' / 10'}
           </span>
         </td>
-        <td class="p-3 text-slate-500 font-latin text-[11px] whitespace-nowrap min-w-[90px]">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
-        <td class="p-3 text-center whitespace-nowrap min-w-[120px]">
+        <td data-label="التاريخ" class="p-3 text-slate-500 font-latin text-[11px] whitespace-nowrap min-w-[90px]">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
+        <td data-label="حالة الاعتماد" class="p-3 text-center whitespace-nowrap min-w-[120px]">
           ${isPending 
             ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">بانتظار تقييم التدريسي</span>' 
             : (item.forwardedToDean 
@@ -2736,33 +2737,33 @@ function renderInstructorDashboard() {
         const isPending = item.status === 'Pending';
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
-            <td class="p-3 font-latin font-bold text-slate-800 whitespace-nowrap min-w-[80px]">${item.id}</td>
-            <td class="p-3 whitespace-nowrap min-w-[150px]">
+            <td data-label="رقم الكيس شيت" class="p-3 font-latin font-bold text-slate-800 whitespace-nowrap min-w-[80px]">${item.id}</td>
+            <td data-label="الطالب والمرحلة" class="p-3 whitespace-nowrap min-w-[150px]">
               <strong class="font-bold text-slate-900 block">${item.studentName}</strong>
               <span class="text-[11px] text-teal-700 font-semibold">مرحلة ${item.stage === '5th' ? 'خامسة' : 'رابعة'} BDS</span>
             </td>
-            <td class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${item.type}</td>
-            <td class="p-3 whitespace-nowrap min-w-[150px]">
+            <td data-label="العيادة / النوع" class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${item.type}</td>
+            <td data-label="المريض والشكوى" class="p-3 whitespace-nowrap min-w-[150px]">
               <span class="block font-bold text-slate-800">${item.patientName}</span>
               <span class="text-[11px] text-slate-500">${item.chiefComplaint || ''}</span>
             </td>
-            <td class="p-3 text-slate-500 font-latin text-[11px] whitespace-nowrap min-w-[90px]">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
-            <td class="p-3 text-center whitespace-nowrap min-w-[100px]">
+            <td data-label="تاريخ الإرسال" class="p-3 text-slate-500 font-latin text-[11px] whitespace-nowrap min-w-[90px]">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td data-label="الدرجة المقيدة" class="p-3 text-center whitespace-nowrap min-w-[100px]">
               <span class="px-2 py-0.5 rounded text-xs font-black font-latin ${isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
                 ${isPending ? 'قيد التقييم' : item.assignedMark + ' / 10'}
               </span>
             </td>
-            <td class="p-3 text-center whitespace-nowrap min-w-[110px]">
+            <td data-label="حالة التقييم" class="p-3 text-center whitespace-nowrap min-w-[110px]">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold ${isPending ? 'bg-amber-100 text-amber-800' : (item.forwardedToDean ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-teal-100 text-teal-800')}">
                 ${isPending ? 'بانتظار التقييم' : (item.forwardedToDean ? 'مرفوعة للعمادة ✅' : 'معتمدة محلياً ✍️')}
               </span>
             </td>
-            <td class="p-3 text-center whitespace-nowrap min-w-[200px]">
+            <td data-label="الإجراء والتقييم" class="p-3 text-center whitespace-nowrap min-w-[200px]">
               <div class="flex items-center justify-center gap-1.5 flex-wrap">
                 <button 
                   type="button"
                   onclick="openCaseEvaluationSheetModal('${item.id}')"
-                  class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg font-bold text-xs shadow-sm flex items-center gap-1 cursor-pointer"
+                  class="px-3 py-2 bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900 text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer w-full sm:w-auto"
                 >
                   <span>فتح طبلة التقييم ورصد الدرجة</span>
                   <span>📋</span>
@@ -2770,7 +2771,7 @@ function renderInstructorDashboard() {
                 <button 
                   type="button"
                   onclick="openEvalCaseModal('${item.id}')"
-                  class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                  class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer w-full sm:w-auto"
                 >
                   <span>رصد سريع</span>
                   <span>✍️</span>
@@ -2792,18 +2793,18 @@ function renderInstructorDashboard() {
       studentsTbody.innerHTML = collegeStudents.map(s => {
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
-            <td class="p-3 whitespace-nowrap min-w-[150px]">
+            <td data-label="اسم الطالب" class="p-3 whitespace-nowrap min-w-[150px]">
               <strong class="font-bold text-slate-900 block">${s.name}</strong>
               <span class="text-[10px] text-slate-400 font-latin">#ID-${s.id}</span>
             </td>
-            <td class="p-3 whitespace-nowrap min-w-[130px]">
+            <td data-label="المرحلة الأكاديمية" class="p-3 whitespace-nowrap min-w-[130px]">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.stage === '5th' ? 'bg-sky-100 text-sky-800' : 'bg-teal-100 text-teal-800'}">
                 ${s.stage === '5th' ? 'المرحلة الخامسة (5th Year)' : 'المرحلة الرابعة (4th Year)'}
               </span>
             </td>
-            <td class="p-3 font-latin font-semibold text-slate-700 whitespace-nowrap min-w-[100px]">${s.group || 'Group A'}</td>
-            <td class="p-3 font-latin font-bold text-teal-800 whitespace-nowrap min-w-[120px]">${s.username}</td>
-            <td class="p-3 text-center whitespace-nowrap min-w-[90px]">
+            <td data-label="المجموعة / الكرسي" class="p-3 font-latin font-semibold text-slate-700 whitespace-nowrap min-w-[100px]">${s.group || 'Group A'}</td>
+            <td data-label="اسم المستخدم" class="p-3 font-latin font-bold text-teal-800 whitespace-nowrap min-w-[120px]">${s.username}</td>
+            <td data-label="حالة القيد" class="p-3 text-center whitespace-nowrap min-w-[90px]">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">طالب مسجل</span>
             </td>
           </tr>
@@ -5517,37 +5518,37 @@ function renderCollegeStudentApplications() {
 
     return `
       <tr class="hover:bg-teal-50/40 transition-colors">
-        <td class="p-3.5 whitespace-nowrap min-w-[100px]">
+        <td data-label="رقم الطلب" class="p-3.5 whitespace-nowrap min-w-[100px]">
           <span class="font-latin font-bold text-slate-900 block">${app.requestId || app.id}</span>
           <span class="text-[10px] text-slate-400 font-latin">${new Date(app.createdAt).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}</span>
         </td>
-        <td class="p-3.5 whitespace-nowrap min-w-[150px]">
+        <td data-label="اسم الطالب الكامل" class="p-3.5 whitespace-nowrap min-w-[150px]">
           <strong class="text-slate-900 block text-sm font-black">${app.studentName}</strong>
           ${app.notes ? `<span class="block text-[10px] text-slate-500 mt-0.5">${app.notes}</span>` : ''}
         </td>
-        <td class="p-3.5 whitespace-nowrap min-w-[130px]">
+        <td data-label="الهوية الجامعية 🆔" class="p-3.5 whitespace-nowrap min-w-[130px]">
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-teal-50 border border-teal-300 text-teal-950">
             <span class="text-xs">🆔</span>
             <span class="font-latin font-black text-sm tracking-wide" dir="ltr">${app.universityId}</span>
           </div>
         </td>
-        <td class="p-3.5 text-center whitespace-nowrap min-w-[100px]">
+        <td data-label="المرحلة والكروب" class="p-3.5 text-center whitespace-nowrap min-w-[100px]">
           <span class="font-bold text-slate-800 block">${app.stage === '5th' ? 'المرحلة الخامسة' : 'المرحلة الرابعة'}</span>
           <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-latin font-semibold text-[11px]">${app.group || 'Group A'}</span>
         </td>
-        <td class="p-3.5 whitespace-nowrap min-w-[130px]">
+        <td data-label="الهاتف والواتساب" class="p-3.5 whitespace-nowrap min-w-[130px]">
           <a href="${waLink}" target="_blank" class="font-latin font-bold text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 hover:underline" title="مراسلة الطالب عبر واتساب" dir="ltr">
             <span>${app.phone}</span>
             <span class="text-xs">💬</span>
           </a>
         </td>
-        <td class="p-3.5 whitespace-nowrap min-w-[120px]">
+        <td data-label="البريد الإلكتروني" class="p-3.5 whitespace-nowrap min-w-[120px]">
           <span class="font-latin text-slate-600 text-xs" dir="ltr">${app.email}</span>
         </td>
-        <td class="p-3.5 text-center whitespace-nowrap min-w-[100px]">
+        <td data-label="حالة الطلب" class="p-3.5 text-center whitespace-nowrap min-w-[100px]">
           ${statusHtml}
         </td>
-        <td class="p-3.5 text-center whitespace-nowrap min-w-[200px]">
+        <td data-label="الإجراءات والاعتماد" class="p-3.5 text-center whitespace-nowrap min-w-[200px]">
           <div class="flex items-center justify-center gap-1.5 flex-wrap">
             ${isPending ? `
               <button 
