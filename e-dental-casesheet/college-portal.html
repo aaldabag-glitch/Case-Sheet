@@ -1662,14 +1662,14 @@
         </div>
 
         <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5">
-          <label class="block font-bold text-teal-950">💳 كارت هوية التدريسي الذكي (NFC Card UID - اختياري)</label>
-          <div class="flex gap-2">
-            <input type="text" id="new-inst-nfc-uid" placeholder="اضغط سحب إشارة الكارت أو قرّب الكارت..." class="flex-1 p-2.5 bg-white border border-teal-300 rounded-xl font-bold font-latin text-teal-900" dir="ltr">
-            <button type="button" onclick="scanNfcForInputField('new-inst-nfc-uid', 'سحب إشارة كارت NFC للتدريسي')" class="px-3.5 py-2 bg-slate-900 hover:bg-teal-800 text-white text-xs font-black rounded-xl transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-              <span>📲</span>
-              <span>سحب إشارة NFC</span>
-            </button>
+          <div class="flex items-center justify-between">
+            <label class="block font-bold text-teal-950">💳 كارت هوية التدريسي (NFC - يعمل في الهاتف فقط)</label>
+            <input type="text" id="new-inst-nfc-uid" readonly placeholder="لم يتم تقريب الكارت بعد" class="w-36 px-2 py-1 bg-white border border-teal-200 rounded-lg font-bold font-latin text-[11px] text-teal-900 text-center" dir="ltr">
           </div>
+          <button type="button" onclick="scanNfcForInputField('new-inst-nfc-uid', 'ضع الكارت في ظهر الهاتف')" class="w-full py-2.5 bg-slate-900 hover:bg-teal-800 text-white text-xs font-black rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2">
+            <span>📲</span>
+            <span>ضع الكارت في ظهر الهاتف لسحب إشارة الـ NFC</span>
+          </button>
         </div>
 
         <div class="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
@@ -1729,15 +1729,14 @@
         </div>
 
         <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-300 space-y-1.5">
-          <label class="block font-black text-emerald-950">💳 كود هوية الطالب / إشارة كارت الـ NFC (Student ID NFC Card)</label>
-          <div class="flex gap-2">
-            <input type="text" id="new-std-nfc-uid" placeholder="قرّب الكارت واضغط سحب إشارة الـ NFC..." class="flex-1 p-2.5 bg-white border border-emerald-400 rounded-xl font-black font-latin text-emerald-950" dir="ltr">
-            <button type="button" onclick="scanNfcForInputField('new-std-nfc-uid', 'سحب إشارة كارت هوية الطالب (NFC)')" class="px-3.5 py-2 bg-slate-900 hover:bg-emerald-700 text-white text-xs font-black rounded-xl transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5 shadow-sm">
-              <span>📲</span>
-              <span>سحب إشارة NFC</span>
-            </button>
+          <div class="flex items-center justify-between">
+            <label class="block font-black text-emerald-950">💳 كارت هوية الطالب (NFC - يعمل في الهاتف فقط)</label>
+            <input type="text" id="new-std-nfc-uid" readonly placeholder="لم يتم تقريب الكارت بعد" class="w-36 px-2 py-1 bg-white border border-emerald-300 rounded-lg font-black font-latin text-[11px] text-emerald-950 text-center" dir="ltr">
           </div>
-          <p class="text-[10px] text-emerald-800 font-semibold">يُستخدم هذا الكارت لتسجيل دخول الطالب المباشر وللتحقق الإلزامي عند دخول الامتحان.</p>
+          <button type="button" onclick="scanNfcForInputField('new-std-nfc-uid', 'ضع الكارت في ظهر الهاتف')" class="w-full py-2.5 bg-slate-900 hover:bg-emerald-700 text-white text-xs font-black rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-sm">
+            <span>📲</span>
+            <span>ضع الكارت في ظهر الهاتف لسحب إشارة الـ NFC</span>
+          </button>
         </div>
 
         <div class="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t border-slate-100">
@@ -2844,9 +2843,9 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261126_nfc1"></script>
+  <script src="js/college-erp.js?v=20261126_nfc2"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261126_nfc1"></script>
+  <script src="js/mcq-exam-system.js?v=20261126_nfc2"></script>
 
   <!-- Redundant Direct Event Listener Fallback -->
   <script>

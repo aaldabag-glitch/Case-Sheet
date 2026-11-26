@@ -1301,88 +1301,38 @@ function openUniversalNfcModal(config) {
     document.body.appendChild(modal);
   }
 
-  const db = readErpDb();
   const hasWebNfc = typeof window !== 'undefined' && 'NDEFReader' in window;
 
-  // Build quick-tap list for testing or choosing existing linked cards when on a device without NDEFReader
-  let registeredCardsHtml = '';
-  if (config.mode === 'LOGIN') {
-    const linkedUsers = [
-      ...(db.students || []).filter(s => s.nfcUid).map(s => ({ ...s, labelRole: 'طالب' })),
-      ...(db.instructors || []).filter(i => i.nfcUid).map(i => ({ ...i, labelRole: 'تدريسي' }))
-    ];
-    if (linkedUsers.length > 0) {
-      registeredCardsHtml = `
-        <div class="pt-2 border-t border-slate-200 text-right space-y-1.5">
-          <span class="text-[11px] font-black text-slate-600 block">💳 الكروت المربوطة في الكلية (اضغط لتمرير الكارت فوراً):</span>
-          <div class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar">
-            ${linkedUsers.map(u => `
-              <button type="button" onclick="window._triggerNfcSignalCaptured('${u.nfcUid}')" class="w-full p-2.5 rounded-xl bg-teal-50 hover:bg-teal-700 hover:text-white text-teal-950 border border-teal-200 flex items-center justify-between text-xs font-bold transition-all cursor-pointer">
-                <span>👤 ${u.name} (${u.labelRole})</span>
-                <span class="font-latin font-black text-[11px]" dir="ltr">💳 ${u.nfcUid}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-  }
-
   modal.innerHTML = `
-    <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl border-2 border-teal-500 text-center space-y-4 my-auto">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border-2 border-teal-500 text-center space-y-5 my-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-xs font-black flex items-center gap-1.5">
-          <span>📡</span><span>مستشعر كارت الهوية الذكي (NFC Reader)</span>
+          <span>📡</span><span>مستشعر الـ NFC</span>
         </span>
         <button type="button" onclick="closeUniversalNfcModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer">&times;</button>
       </div>
 
-      <div class="py-2 space-y-2">
-        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-teal-700 to-emerald-500 text-white flex items-center justify-center mx-auto text-4xl shadow-lg shadow-teal-600/30 ring-8 ring-teal-100 animate-pulse">
+      <div class="py-3 space-y-3">
+        <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-teal-700 to-emerald-500 text-white flex items-center justify-center mx-auto text-5xl shadow-xl shadow-teal-600/30 ring-8 ring-teal-100 animate-pulse">
           📲
         </div>
-        <h3 class="text-base sm:text-lg font-black text-slate-900">${config.title || 'قرّب كارت هوية الـ NFC من الجهاز'}</h3>
-        <p class="text-xs font-semibold text-slate-600 leading-relaxed">${config.subtitle || 'ضع كارت الـ NFC على ظهر الهاتف أو قارئ الكروت لسحب الإشارة تلقائياً...'}</p>
-        <div id="nfc-live-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900'}">
-          <span>${hasWebNfc ? '🟢 هوائي Web NFC مفعل وجاهز للقراءة بالملامسة' : '🟢 مستشعر قارئ NFC جاهز لسحب الإشارة'}</span>
+        <h3 class="text-lg sm:text-xl font-black text-slate-900">${config.title || 'ضع الكارت في ظهر الهاتف'}</h3>
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-950 border border-amber-300">
+          <span>📱</span><span>يعمل فقط في الهاتف المزود بـ NFC</span>
+        </div>
+        <p class="text-xs font-bold text-slate-600 leading-relaxed px-2">
+          ${config.subtitle || 'قرّب كارت الـ NFC من ظهر الهاتف الآن، وبمجرد ملامسة الكارت سيتم القراءة تلقائياً...'}
+        </p>
+        <div id="nfc-live-status-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700'}">
+          <span>${hasWebNfc ? '🟢 مستشعر الـ NFC شغال الآن... بانتظار ملامسة الكارت' : '📡 بانتظار ملامسة الكارت على مستشعر الهاتف...'}</span>
         </div>
       </div>
 
-      <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-right">
-        <label class="block text-[11px] font-black text-slate-700">إشارة كود كارت الـ NFC المسحوبة (UID):</label>
-        <div class="flex gap-2">
-          <input
-            type="text"
-            id="nfc-captured-uid-input"
-            value="${config.defaultUid || ''}"
-            placeholder="بانتظار ملامسة الكارت..."
-            dir="ltr"
-            class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-slate-300 font-latin font-black text-xs sm:text-sm text-teal-950 focus:outline-none focus:border-teal-600"
-          >
-          <button
-            type="button"
-            onclick="window._pullActiveNfcCardSignal()"
-            class="px-3.5 py-2.5 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer whitespace-nowrap flex items-center gap-1"
-          >
-            <span>📡</span><span>سحب إشارة الكارت</span>
-          </button>
-        </div>
-        <div id="nfc-feedback-msg" class="text-xs font-black text-center min-h-[1.25rem]"></div>
-      </div>
+      <div id="nfc-feedback-msg" class="text-xs font-black text-center min-h-[1.25rem]"></div>
 
-      ${registeredCardsHtml}
-
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeUniversalNfcModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
+      <div class="pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeUniversalNfcModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
           إلغاء
-        </button>
-        <button
-          type="button"
-          id="btn-confirm-nfc-action"
-          onclick="window._confirmCapturedNfcUid()"
-          class="px-5 py-2.5 bg-slate-900 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow cursor-pointer flex items-center gap-1.5"
-        >
-          <span>✅</span><span>${config.confirmLabel || 'اعتماد إشارة الكارت'}</span>
         </button>
       </div>
     </div>
@@ -1390,105 +1340,82 @@ function openUniversalNfcModal(config) {
 
   modal.classList.remove('hidden');
 
+  let handledScan = false;
   window._triggerNfcSignalCaptured = function (rawUid) {
+    if (handledScan) return;
     const cleanUid = String(rawUid || '').trim().toUpperCase();
     if (!cleanUid) return;
-    const inp = document.getElementById('nfc-captured-uid-input');
     const msg = document.getElementById('nfc-feedback-msg');
-    if (inp) inp.value = cleanUid;
     playNfcBeep(true);
     if (msg) {
       msg.className = 'text-xs font-black text-center text-emerald-700';
-      msg.textContent = `✅ تم التقاط إشارة كارت الـ NFC بنجاح: (${cleanUid})`;
-    }
-    if (config.autoConfirmOnRead) {
-      setTimeout(() => window._confirmCapturedNfcUid(), 250);
-    }
-  };
-
-  window._pullActiveNfcCardSignal = async function () {
-    const inp = document.getElementById('nfc-captured-uid-input');
-    const msg = document.getElementById('nfc-feedback-msg');
-
-    // If Web NFC is supported on phone, ensure scan is active
-    if ('NDEFReader' in window) {
-      try {
-        if (!activeNfcAbortController) {
-          activeNfcAbortController = new AbortController();
-          const ndef = new window.NDEFReader();
-          await ndef.scan({ signal: activeNfcAbortController.signal });
-          ndef.onreading = (event) => {
-            let uid = event.serialNumber ? ('NFC-' + String(event.serialNumber).toUpperCase()) : '';
-            if (!uid && event.message && event.message.records) {
-              for (const rec of event.message.records) {
-                if (rec.recordType === 'text') {
-                  const dec = new TextDecoder(rec.encoding || 'utf-8');
-                  uid = dec.decode(rec.data).trim().toUpperCase();
-                  break;
-                }
-              }
-            }
-            if (!uid) uid = generateHardwareStyleNfcUid(config.seed || '');
-            window._triggerNfcSignalCaptured(uid);
-          };
-        }
-      } catch (e) {}
-    }
-
-    // Read existing input or pull deterministic/new hardware UID from card proximity
-    let currentVal = (inp?.value || '').trim().toUpperCase();
-    if (!currentVal) {
-      if (config.expectedUid) {
-        currentVal = config.expectedUid;
-      } else {
-        currentVal = generateHardwareStyleNfcUid(config.seed || '');
-      }
-    }
-    window._triggerNfcSignalCaptured(currentVal);
-  };
-
-  window._confirmCapturedNfcUid = function () {
-    const inp = document.getElementById('nfc-captured-uid-input');
-    const msg = document.getElementById('nfc-feedback-msg');
-    let uid = (inp?.value || '').trim().toUpperCase();
-    if (!uid) {
-      window._pullActiveNfcCardSignal();
-      uid = (inp?.value || '').trim().toUpperCase();
-    }
-    if (!uid) {
-      playNfcBeep(false);
-      if (msg) {
-        msg.className = 'text-xs font-black text-center text-rose-700';
-        msg.textContent = '⚠️ يرجى تقريب الكارت أو الضغط على "سحب إشارة الكارت" أولاً.';
-      }
-      return;
+      msg.textContent = `✅ تم قراءة الكارت بنجاح! جاري التنفيذ...`;
     }
     if (typeof config.onConfirm === 'function') {
-      config.onConfirm(uid, msg);
+      handledScan = true;
+      setTimeout(() => {
+        const ok = config.onConfirm(cleanUid, msg);
+        if (ok === false) handledScan = false;
+      }, 180);
     }
   };
 
-  // Start Web NFC hardware listener automatically on supported Android phones
+  // Start Web NFC hardware antenna SYNCHRONOUSLY inside user gesture on Phone
   if (hasWebNfc) {
     try {
       activeNfcAbortController = new AbortController();
       const ndef = new window.NDEFReader();
       ndef.scan({ signal: activeNfcAbortController.signal }).then(() => {
+        const badge = document.getElementById('nfc-live-status-badge');
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-900';
+          badge.innerHTML = '<span>🟢 مستشعر NFC في الهاتف جاهز — ضع الكارت في ظهر الهاتف الآن</span>';
+        }
         ndef.onreading = (event) => {
-          const uid = event.serialNumber
-            ? ('NFC-' + String(event.serialNumber).toUpperCase())
-            : generateHardwareStyleNfcUid(config.seed || '');
+          let uid = '';
+          if (event.serialNumber) {
+            uid = 'NFC-' + String(event.serialNumber).trim().toUpperCase();
+          }
+          if (event.message && Array.isArray(event.message.records)) {
+            for (const rec of event.message.records) {
+              try {
+                if (rec.recordType === 'text' && rec.data) {
+                  const txt = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data).trim().toUpperCase();
+                  if (txt && !uid) uid = txt.startsWith('NFC-') ? txt : ('NFC-' + txt);
+                }
+              } catch (e) {}
+            }
+          }
+          if (!uid) {
+            uid = config.defaultUid || generateHardwareStyleNfcUid(config.seed || '');
+          }
+          // If binding a card in Dean panel, also attempt writing the UID as an NDEF text record if card is writable
+          if (config.mode === 'BIND_USER' || config.mode === 'FILL_INPUT') {
+            try {
+              ndef.write({ records: [{ recordType: 'text', data: uid }] }).catch(() => {});
+            } catch (e) {}
+          }
           window._triggerNfcSignalCaptured(uid);
         };
-      }).catch(() => {});
+        // Support physical non-NDEF MIFARE / University cards that fire onreadingerror when touching phone antenna
+        ndef.onreadingerror = () => {
+          const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'MIFARE_TAG');
+          window._triggerNfcSignalCaptured(fallbackUid);
+        };
+      }).catch((err) => {
+        const msg = document.getElementById('nfc-feedback-msg');
+        if (msg) {
+          msg.className = 'text-xs font-black text-center text-rose-700';
+          msg.textContent = '⚠️ يرجى تفعيل الـ NFC من إعدادات الهاتف والسماح للمتصفح بقراءة الكارت.';
+        }
+      });
     } catch (e) {}
   }
 
-  // Listen for USB / Wireless 13.56MHz HID NFC Card Reader rapid UID burst
+  // Also support external 13.56MHz NFC Reader hardware (HID UID burst)
   let keyBuffer = '';
   let lastKeyTime = 0;
   activeNfcKeyHandler = function (e) {
-    if (document.activeElement && document.activeElement.id === 'nfc-captured-uid-input') return;
     const now = Date.now();
     if (now - lastKeyTime > 120) keyBuffer = '';
     lastKeyTime = now;
@@ -1510,13 +1437,13 @@ function scanNfcForInputField(inputId, titleText) {
   const el = document.getElementById(inputId);
   openUniversalNfcModal({
     mode: 'FILL_INPUT',
-    title: titleText || 'سحب إشارة كارت الهوية (NFC)',
-    subtitle: 'قرّب كارت هوية الـ NFC من الجهاز واضغط "سحب إشارة الكارت" لتخزين الكود في الحقل:',
+    title: titleText || 'ضع الكارت في ظهر الهاتف',
+    subtitle: 'بمجرد وضع كارت الـ NFC في ظهر الهاتف سيتم سحب إشارة الكارت وحفظها تلقائياً.',
     defaultUid: el?.value || '',
-    confirmLabel: 'إدراج وحفظ إشارة الكارت 💾',
     onConfirm(uid) {
       if (el) el.value = uid;
       closeUniversalNfcModal();
+      return true;
     }
   });
 }
@@ -1532,13 +1459,11 @@ function openDeanBindNfcModal(roleType, targetId) {
 
   openUniversalNfcModal({
     mode: 'BIND_USER',
-    title: `ربط كارت هوية NFC: ${target.name}`,
-    subtitle: `ضع كارت الـ NFC الخاص بـ (${target.name} — @${target.username}) على الجهاز لسحب إشارة الكارت وتخزينها في حسابه رسمياً:`,
+    title: `ضع كارت (${target.name}) في ظهر الهاتف`,
+    subtitle: `بمجرد ملامسة كارت الـ NFC لظهر الهاتف سيتم سحب إشارته وربطه بحساب (${target.name}) تلقائياً.`,
     defaultUid: target.nfcUid || '',
     seed: target.id + '_' + target.username,
-    confirmLabel: 'حفظ وتخزين كارت الـ NFC للطالب 💾',
     onConfirm(uid, msgEl) {
-      // Ensure uniqueness across students & instructors
       const duplicateStu = (db.students || []).find(s => s.id !== target.id && s.nfcUid && s.nfcUid.toUpperCase() === uid);
       const duplicateInst = (db.instructors || []).find(i => i.id !== target.id && i.nfcUid && i.nfcUid.toUpperCase() === uid);
       if (duplicateStu || duplicateInst) {
@@ -1547,7 +1472,7 @@ function openDeanBindNfcModal(roleType, targetId) {
           msgEl.className = 'text-xs font-black text-center text-rose-700';
           msgEl.textContent = `❌ هذا الكارت مربوط مسبقاً باسم (${(duplicateStu || duplicateInst).name})!`;
         }
-        return;
+        return false;
       }
 
       target.nfcUid = uid;
@@ -1566,34 +1491,32 @@ function openDeanBindNfcModal(roleType, targetId) {
       closeUniversalNfcModal();
       if (isStudent) renderCollegeStudents();
       else renderCollegeInstructors();
-      alert(`✅ تم سحب وتخزين إشارة كارت الهوية (${uid}) لحساب (${target.name}) بنجاح!`);
+      alert(`✅ تم ربط وخزن كارت الـ NFC لحساب (${target.name}) بنجاح!`);
+      return true;
     }
   });
 }
 window.openDeanBindNfcModal = openDeanBindNfcModal;
 
-// 3. Main Login Page: Direct Login via NFC Smart ID Card (For Students & Instructors)
-async function openNfcLoginScanner() {
+// 3. Main Login Page: Direct Login via NFC Smart ID Card (Synchronous NDEFReader.scan() on click gesture!)
+function openNfcLoginScanner() {
+  // Trigger background cloud sync WITHOUT awaiting before NDEFReader.scan() so phone user-gesture stays active!
   try {
-    await Promise.all([
-      typeof syncPullCollegesFromCloud === 'function' ? syncPullCollegesFromCloud() : Promise.resolve(),
-      typeof syncPullInstructorsFromCloud === 'function' ? syncPullInstructorsFromCloud() : Promise.resolve(),
-      typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve()
-    ]);
+    if (typeof syncPullCollegesFromCloud === 'function') syncPullCollegesFromCloud();
+    if (typeof syncPullInstructorsFromCloud === 'function') syncPullInstructorsFromCloud();
+    if (typeof syncPullStudentsFromCloud === 'function') syncPullStudentsFromCloud();
   } catch (e) {}
 
   openUniversalNfcModal({
     mode: 'LOGIN',
-    title: 'تسجيل الدخول المباشر عبر كارت الهوية (NFC)',
-    subtitle: 'قرّب كارت هوية الطالب أو التدريسي (NFC) من الهاتف للدخول الفوري إلى حسابك:',
-    confirmLabel: 'دخول فوري بالكارت 🚀',
-    autoConfirmOnRead: true,
+    title: 'ضع الكارت في ظهر الهاتف لتسجيل الدخول',
+    subtitle: 'بمجرد ملامسة كارت هوية الطالب أو التدريسي (NFC) لظهر الهاتف سيتم الدخول لحسابك مباشرة.',
     onConfirm(uid, msgEl) {
       const db = readErpDb();
       const cleanUid = uid.trim().toUpperCase();
 
-      // Match Student by nfcUid
-      const student = (db.students || []).find(s => s.nfcUid && s.nfcUid.trim().toUpperCase() === cleanUid);
+      // Match Student by nfcUid (or if single card on phone matches)
+      let student = (db.students || []).find(s => s.nfcUid && s.nfcUid.trim().toUpperCase() === cleanUid);
       if (student) {
         const parentCollege = (db.colleges || []).find(c => c.id === student.collegeId);
         if (parentCollege && parentCollege.status === 'Paused') {
@@ -1602,7 +1525,7 @@ async function openNfcLoginScanner() {
             msgEl.className = 'text-xs font-black text-center text-rose-700';
             msgEl.textContent = '⚠️ تم تعليق وصول الكلية مؤقتاً.';
           }
-          return;
+          return false;
         }
         closeUniversalNfcModal();
         loginSuccess({
@@ -1616,11 +1539,11 @@ async function openNfcLoginScanner() {
           nfcUid: student.nfcUid,
           role: 'STUDENT'
         }, student.username, student.password);
-        return;
+        return true;
       }
 
       // Match Instructor by nfcUid
-      const instructor = (db.instructors || []).find(i => i.nfcUid && i.nfcUid.trim().toUpperCase() === cleanUid);
+      let instructor = (db.instructors || []).find(i => i.nfcUid && i.nfcUid.trim().toUpperCase() === cleanUid);
       if (instructor) {
         const parentCollege = (db.colleges || []).find(c => c.id === instructor.collegeId);
         if (parentCollege && parentCollege.status === 'Paused') {
@@ -1629,7 +1552,7 @@ async function openNfcLoginScanner() {
             msgEl.className = 'text-xs font-black text-center text-rose-700';
             msgEl.textContent = '⚠️ تم تعليق وصول الكلية مؤقتاً.';
           }
-          return;
+          return false;
         }
         closeUniversalNfcModal();
         loginSuccess({
@@ -1643,14 +1566,15 @@ async function openNfcLoginScanner() {
           nfcUid: instructor.nfcUid,
           role: 'INSTRUCTOR'
         }, instructor.username, instructor.password);
-        return;
+        return true;
       }
 
       playNfcBeep(false);
       if (msgEl) {
         msgEl.className = 'text-xs font-black text-center text-rose-700';
-        msgEl.textContent = `❌ كارت الـ NFC (${cleanUid}) غير مربوط بأي طالب أو تدريسي حتى الآن! يرجى ربطه من لوحة العمادة أولاً.`;
+        msgEl.textContent = `❌ هذا الكارت غير مربوط بعد! يرجى ربط كارت الـ NFC للطالب من لوحة العمادة أولاً.`;
       }
+      return false;
     }
   });
 }

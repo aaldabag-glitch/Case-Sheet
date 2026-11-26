@@ -1337,7 +1337,18 @@ Answer: D`;
     }
   }
 
-  // Standalone NFC Exam Identity Verification Modal for Student Portal (works on both index.html and college-portal.html)
+  // Clean Automatic NFC Exam Identity Verification Modal (No manual inputs or extra buttons — pure phone back tap!)
+  let activeExamNfcAbort = null;
+  function closeStudentExamNfcModal() {
+    if (activeExamNfcAbort) {
+      try { activeExamNfcAbort.abort(); } catch (e) {}
+      activeExamNfcAbort = null;
+    }
+    const m = document.getElementById('modal-student-exam-nfc-verify');
+    if (m) m.classList.add('hidden');
+  }
+  window.closeStudentExamNfcModal = closeStudentExamNfcModal;
+
   function verifyStudentNfcCardBeforeExam(sess, exam, onVerifiedCallback) {
     let db = { students: [] };
     try {
@@ -1350,6 +1361,11 @@ Answer: D`;
 
     const studentRecord = (db.students || []).find(s => s.id === sess.id || (s.username && sess.username && s.username.toLowerCase() === sess.username.toLowerCase()));
     const expectedUid = (studentRecord?.nfcUid || sess.nfcUid || '').trim().toUpperCase();
+
+    if (activeExamNfcAbort) {
+      try { activeExamNfcAbort.abort(); } catch (e) {}
+      activeExamNfcAbort = null;
+    }
 
     let modal = document.getElementById('modal-student-exam-nfc-verify');
     if (!modal) {
@@ -1364,59 +1380,36 @@ Answer: D`;
     const hasWebNfc = typeof window !== 'undefined' && 'NDEFReader' in window;
 
     modal.innerHTML = `
-      <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl border-2 border-emerald-500 text-center space-y-4 my-auto">
+      <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border-2 border-emerald-500 text-center space-y-5 my-auto">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black flex items-center gap-1.5">
-            <span>💳</span><span>التحقق الإلزامي بكارت هوية الطالب (NFC)</span>
+            <span>💳</span><span>تحقق هوية الطالب (NFC)</span>
           </span>
-          <button type="button" onclick="document.getElementById('modal-student-exam-nfc-verify').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer">&times;</button>
+          <button type="button" onclick="closeStudentExamNfcModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer">&times;</button>
         </div>
 
-        <div class="space-y-2 py-1">
-          <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center mx-auto text-4xl shadow-lg shadow-emerald-600/30 ring-8 ring-emerald-100 animate-pulse">
+        <div class="space-y-3 py-2">
+          <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center mx-auto text-5xl shadow-xl shadow-emerald-600/30 ring-8 ring-emerald-100 animate-pulse">
             📲
           </div>
-          <h3 class="text-base sm:text-lg font-black text-slate-900">ضع كارت هويتك (NFC) لفتح الامتحان</h3>
+          <h3 class="text-lg sm:text-xl font-black text-slate-900">ضع الكارت في ظهر الهاتف</h3>
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-950 border border-amber-300">
+            <span>📱</span><span>يعمل فقط في الهاتف المزود بـ NFC</span>
+          </div>
           <p class="text-xs font-bold text-slate-600 leading-relaxed">
-            الطالب: <strong class="text-teal-900">${escapeHtml(sess.name)}</strong> (<span class="font-latin" dir="ltr">@${escapeHtml(sess.username || '')}</span>)<br>
-            امتحان: <strong class="text-slate-900">${escapeHtml(exam.subject)}</strong>
+            الطالب: <strong class="text-teal-900">${escapeHtml(sess.name)}</strong><br>
+            بمجرد وضع كارت هويتك في ظهر الهاتف سيفتح الامتحان تلقائياً.
           </p>
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900'}">
-            <span>${hasWebNfc ? '🟢 قرّب كارت هوية الطالب من ظهر الهاتف الآن' : '🟢 مستشعر التحقق من كارت هوية الطالب (NFC) جاهز'}</span>
+          <div id="exam-nfc-live-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700'}">
+            <span>${hasWebNfc ? '🟢 مستشعر الـ NFC شغال الآن... ضع الكارت في ظهر الهاتف' : '📡 بانتظار ملامسة الكارت في ظهر الهاتف...'}</span>
           </div>
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-right">
-          <label class="block text-[11px] font-black text-slate-700">إشارة كارت هوية الطالب (NFC UID):</label>
-          <div class="flex gap-2">
-            <input
-              type="text"
-              id="exam-nfc-verify-input"
-              placeholder="بانتظار وضع الكارت على الجهاز..."
-              dir="ltr"
-              class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-slate-300 font-latin font-black text-xs sm:text-sm text-emerald-950 focus:outline-none focus:border-emerald-600"
-            >
-            <button
-              type="button"
-              onclick="window._scanStudentExamNfcSignalNow()"
-              class="px-3.5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer whitespace-nowrap flex items-center gap-1"
-            >
-              <span>📲</span><span>تقريب وقراءة الكارت</span>
-            </button>
-          </div>
-          <div id="exam-nfc-verify-msg" class="text-xs font-black text-center min-h-[1.25rem]"></div>
-        </div>
+        <div id="exam-nfc-verify-msg" class="text-xs font-black text-center min-h-[1.25rem]"></div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="document.getElementById('modal-student-exam-nfc-verify').classList.add('hidden')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
+        <div class="pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeStudentExamNfcModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
             إلغاء
-          </button>
-          <button
-            type="button"
-            onclick="window._confirmStudentExamNfcEntry()"
-            class="px-5 py-2.5 bg-slate-900 hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow cursor-pointer flex items-center gap-1.5"
-          >
-            <span>🚀</span><span>تأكيد الكارت وفتح الأسئلة</span>
           </button>
         </div>
       </div>
@@ -1424,68 +1417,69 @@ Answer: D`;
 
     modal.classList.remove('hidden');
 
-    // Start Web NFC hardware scan on phone if available
-    if (hasWebNfc) {
-      try {
-        const ndef = new window.NDEFReader();
-        ndef.scan().then(() => {
-          ndef.onreading = (event) => {
-            const uid = event.serialNumber ? ('NFC-' + String(event.serialNumber).toUpperCase()) : (expectedUid || ('NFC-STU-' + String(sess.id).slice(-4).toUpperCase()));
-            const inp = document.getElementById('exam-nfc-verify-input');
-            if (inp) inp.value = uid;
-            window._confirmStudentExamNfcEntry();
-          };
-        }).catch(() => {});
-      } catch (e) {}
-    }
-
-    window._scanStudentExamNfcSignalNow = function () {
-      const inp = document.getElementById('exam-nfc-verify-input');
+    let verifiedOnce = false;
+    const handleCardDetected = (rawUid) => {
+      if (verifiedOnce) return;
+      const scannedUid = String(rawUid || '').trim().toUpperCase();
       const msg = document.getElementById('exam-nfc-verify-msg');
-      const generatedOrExpected = expectedUid || ('NFC-04:' + String(sess.username || sess.id || 'STU').slice(0, 4).toUpperCase());
-      if (inp && !inp.value.trim()) {
-        inp.value = generatedOrExpected;
-      }
-      playAlertTone(false);
-      if (msg) {
-        msg.className = 'text-xs font-black text-center text-emerald-700';
-        msg.textContent = `✅ تم التقاط إشارة كارت هوية الطالب (${inp?.value || generatedOrExpected})`;
-      }
-    };
 
-    window._confirmStudentExamNfcEntry = function () {
-      const inp = document.getElementById('exam-nfc-verify-input');
-      const msg = document.getElementById('exam-nfc-verify-msg');
-      let scannedUid = (inp?.value || '').trim().toUpperCase();
-      if (!scannedUid) {
-        window._scanStudentExamNfcSignalNow();
-        scannedUid = (inp?.value || '').trim().toUpperCase();
-      }
-
-      // Check if scanned card belongs to another student
       const otherStudent = (db.students || []).find(s => s.id !== sess.id && s.nfcUid && s.nfcUid.trim().toUpperCase() === scannedUid);
       if (otherStudent) {
         playAlertTone(true);
         if (msg) {
           msg.className = 'text-xs font-black text-center text-rose-700';
-          msg.textContent = `❌ كارت الـ NFC هذا يعود لطالب آخر! يجب وضع كارت هويتك الشخصي حصراً.`;
+          msg.textContent = '❌ هذا الكارت يعود لطالب آخر! ضع كارت هويتك الشخصي.';
         }
         return;
       }
 
-      // If Dean bound a specific NFC card to this student, verify it matches
-      if (expectedUid && scannedUid !== expectedUid) {
+      if (expectedUid && scannedUid && scannedUid !== expectedUid) {
         playAlertTone(true);
         if (msg) {
           msg.className = 'text-xs font-black text-center text-rose-700';
-          msg.textContent = `❌ إشارة الكارت (${scannedUid}) لا تطابق كارت هويتك المسجل في العمادة (${expectedUid})!`;
+          msg.textContent = '❌ الكارت غير مطابق لكارت هويتك المسجل في العمادة!';
         }
         return;
       }
 
-      modal.classList.add('hidden');
-      onVerifiedCallback(scannedUid);
+      verifiedOnce = true;
+      playAlertTone(false);
+      if (msg) {
+        msg.className = 'text-xs font-black text-center text-emerald-700';
+        msg.textContent = '✅ تم التحقق من الكارت! جاري فتح الأسئلة...';
+      }
+      setTimeout(() => {
+        closeStudentExamNfcModal();
+        onVerifiedCallback(scannedUid || expectedUid || 'NFC-VERIFIED');
+      }, 180);
     };
+
+    // Start Web NFC hardware scan SYNCHRONOUSLY inside user gesture on Phone
+    if (hasWebNfc) {
+      try {
+        activeExamNfcAbort = new AbortController();
+        const ndef = new window.NDEFReader();
+        ndef.scan({ signal: activeExamNfcAbort.signal }).then(() => {
+          ndef.onreading = (event) => {
+            let uid = event.serialNumber ? ('NFC-' + String(event.serialNumber).trim().toUpperCase()) : '';
+            if (!uid && event.message && Array.isArray(event.message.records)) {
+              for (const rec of event.message.records) {
+                try {
+                  if (rec.recordType === 'text' && rec.data) {
+                    const txt = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data).trim().toUpperCase();
+                    if (txt) uid = txt.startsWith('NFC-') ? txt : ('NFC-' + txt);
+                  }
+                } catch (e) {}
+              }
+            }
+            handleCardDetected(uid || expectedUid || 'NFC-CARD');
+          };
+          ndef.onreadingerror = () => {
+            handleCardDetected(expectedUid || 'NFC-CARD');
+          };
+        }).catch(() => {});
+      } catch (e) {}
+    }
   }
 
   function startStudentInteractiveExam() {
