@@ -83,6 +83,9 @@ document.addEventListener('DOMContentLoaded', () => {
     populateDeptDropdown();
     setupEventListeners();
     updateStatsDisplay();
+    renderStudentRecentCases();
+    renderStudentClinicalLog();
+    renderStudentGradesHistory();
     initIcons();
   }
 
@@ -132,6 +135,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studentNameElem) studentNameElem.textContent = displayName;
     if (stageElem) {
       stageElem.textContent = activeStudent.stage === '5th' ? 'المرحلة الخامسة (5th Year)' : 'المرحلة الرابعة (4th Year)';
+    }
+    const stageMobElem = document.getElementById('student-stage-badge-mob');
+    if (stageMobElem) {
+      stageMobElem.textContent = activeStudent.stage === '5th' ? '5th Year' : '4th Year';
     }
     if (collegeElem && activeStudent.collegeName) {
       collegeElem.textContent = activeStudent.collegeName;
@@ -315,33 +322,39 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Fast Search Handler
-    searchInput.addEventListener('input', (e) => {
-      const query = e.target.value.trim().toLowerCase();
-      state.searchQuery = query;
-      handleSearch(query);
-    });
+    // Fast Search Handler (with defensive null-guards)
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim().toLowerCase();
+        state.searchQuery = query;
+        handleSearch(query);
+      });
+    }
 
-    searchClearBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      state.searchQuery = '';
-      searchResults.classList.add('hidden');
-    });
+    if (searchClearBtn && searchInput) {
+      searchClearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        if (searchResults) searchResults.classList.add('hidden');
+      });
+    }
 
     // Keyboard shortcut Ctrl+K or / for Search
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInput.focus();
+        if (searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+        }
       } else if (e.key === 'Escape') {
-        searchResults.classList.add('hidden');
+        if (searchResults) searchResults.classList.add('hidden');
         closeCaseModal();
       }
     });
 
     // Click outside search to close
     document.addEventListener('click', (e) => {
-      if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+      if (searchInput && searchResults && !searchInput.contains(e.target) && !searchResults.contains(e.target)) {
         searchResults.classList.add('hidden');
       }
     });
@@ -1312,6 +1325,9 @@ document.addEventListener('DOMContentLoaded', () => {
       updateStatsDisplay();
     }
 
+    renderStudentRecentCases();
+    renderStudentClinicalLog();
+
     // Save with Supabase Sync
     if (window.EDentalSupabase) {
       const result = await window.EDentalSupabase.saveCase(payload);
@@ -1532,6 +1548,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       closeCaseModal();
       showToast(`تم إرسال الطبلة للاعتماد السريري إلى (${selectedSupervisor}) بنجاح! 🎓`, 'success');
+      renderStudentRecentCases();
+      renderStudentClinicalLog();
+      renderStudentGradesHistory();
     } finally {
       unlockBtn();
     }
@@ -1545,6 +1564,338 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const percentage = Math.round((state.stats.approvedRequirements / state.stats.totalRequired) * 100);
     if (statProgressPercent) statProgressPercent.textContent = `${percentage}%`;
+  }
+
+  // ========================================================================
+  // STUDENT PORTAL TAB CONTROLLER & DYNAMIC RECORD RENDERERS
+  // ========================================================================
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getActiveStudentSession() {
+    try {
+      const raw = safeSessionStorage.getItem('cosmo_dental_college_session') || safeStorage.getItem('cosmo_dental_college_session');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  window.switchStudentTab = function(tabId) {
+    const tabs = [
+      { id: 'casesheet', btnId: 'tab-btn-casesheet', panelId: 'tab-panel-casesheet', iconColor: 'text-teal-600' },
+      { id: 'clinical', btnId: 'tab-btn-clinical', panelId: 'tab-panel-clinical', iconColor: 'text-teal-600' },
+      { id: 'exams', btnId: 'tab-btn-exams', panelId: 'tab-panel-exams', iconColor: 'text-teal-600' }
+    ];
+
+    tabs.forEach(t => {
+      const btn = document.getElementById(t.btnId);
+      const panel = document.getElementById(t.panelId);
+      if (t.id === tabId) {
+        if (btn) {
+          btn.className = 'student-nav-tab flex-1 py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-1.5 sm:gap-2 bg-white text-teal-900 shadow-sm cursor-pointer';
+          const icon = btn.querySelector('svg, i');
+          if (icon) icon.className = `w-4 h-4 ${t.iconColor} shrink-0`;
+        }
+        if (panel) panel.classList.remove('hidden');
+      } else {
+        if (btn) {
+          btn.className = 'student-nav-tab flex-1 py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 sm:gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/50 cursor-pointer';
+          const icon = btn.querySelector('svg, i');
+          if (icon) icon.className = 'w-4 h-4 text-slate-500 shrink-0';
+        }
+        if (panel) panel.classList.add('hidden');
+      }
+    });
+
+    if (tabId === 'casesheet') {
+      renderStudentRecentCases();
+    } else if (tabId === 'clinical') {
+      renderStudentClinicalLog();
+    } else if (tabId === 'exams') {
+      renderStudentGradesHistory();
+      if (typeof window.renderStudentExamGate === 'function') {
+        window.renderStudentExamGate();
+      }
+    }
+
+    initIcons();
+  };
+
+  function renderStudentRecentCases() {
+    const listElem = document.getElementById('student-recent-cases-list');
+    if (!listElem) return;
+
+    const student = getActiveStudentSession();
+    if (!student) return;
+
+    let allCases = [];
+    try {
+      const rawDb = safeStorage.getItem('cosmo_dental_college_erp_v3');
+      if (rawDb) {
+        const parsedDb = JSON.parse(rawDb);
+        if (parsedDb && Array.isArray(parsedDb.cases)) {
+          allCases = parsedDb.cases.filter(c => 
+            (c.studentId && c.studentId === student.id) || 
+            (c.studentUsername && c.studentUsername === student.username)
+          );
+        }
+      }
+    } catch (e) {}
+
+    // Add local drafts
+    const drafts = state.savedDrafts || [];
+    const draftItems = drafts.map(d => ({
+      id: d.id || ('DRAFT-' + (d.savedAt || Date.now())),
+      patientName: d.patientName || 'مريض غير محدد',
+      department: d.department || 'جراحة الفم والفكين',
+      instructorName: d.supervisor || 'غير محدد',
+      status: 'Draft',
+      date: d.savedAt || new Date().toISOString(),
+      isDraft: true
+    }));
+
+    const combined = [...draftItems, ...allCases].sort((a, b) => {
+      const da = new Date(a.date || a.timestamp || 0).getTime();
+      const db = new Date(b.date || b.timestamp || 0).getTime();
+      return db - da;
+    });
+
+    if (combined.length === 0) {
+      listElem.innerHTML = `
+        <div class="p-8 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+          <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="folder-plus" class="w-5 h-5"></i>
+          </div>
+          <p class="text-xs font-bold text-slate-700">لا توجد استمارات أو مسودات محفوظة حتى الآن</p>
+          <p class="text-[11px] text-slate-400 mt-1">ابدأ باختيار الفرع الأكاديمي ثم اضغط "فتح الاستمارة" لتوثيق حالتك الأولى.</p>
+        </div>
+      `;
+      initIcons();
+      return;
+    }
+
+    const previewList = combined.slice(0, 5);
+    listElem.innerHTML = previewList.map(item => {
+      const isApproved = item.status === 'Approved' || item.status === 'معتمد';
+      const isPending = item.status === 'Pending' || item.status === 'قيد التدقيق';
+      const isDraft = item.status === 'Draft' || item.isDraft;
+
+      const badgeClass = isApproved 
+        ? 'bg-emerald-50 text-emerald-800 border-emerald-200/80' 
+        : isPending 
+          ? 'bg-sky-50 text-sky-800 border-sky-200/80' 
+          : 'bg-amber-50 text-amber-800 border-amber-200/80';
+      const badgeText = isApproved ? 'معتمد ✅' : isPending ? 'قيد التدقيق ⏳' : 'مسودة 📝';
+      
+      const dateStr = item.date ? new Date(item.date).toLocaleDateString('ar-IQ', { month: 'short', day: 'numeric' }) : 'اليوم';
+
+      return `
+        <div class="p-3.5 bg-slate-50/80 hover:bg-slate-100 rounded-2xl border border-slate-200/70 flex items-center justify-between gap-3 transition-all">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-teal-700 shadow-xs shrink-0">
+              <i data-lucide="${isDraft ? 'file-edit' : 'clipboard-check'}" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black text-slate-900">${escapeHtml(item.patientName || 'مريض')}</span>
+                <span class="text-[10px] font-mono text-slate-400 font-latin">${escapeHtml(item.id || '')}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 font-semibold">${escapeHtml(item.department || 'العيادة التعليمية')} • المشرف: ${escapeHtml(item.instructorName || '-')}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${badgeClass}">${badgeText}</span>
+            <span class="text-[11px] font-semibold text-slate-400 font-latin">${dateStr}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    initIcons();
+  }
+
+  function renderStudentClinicalLog() {
+    const tbody = document.getElementById('student-clinical-cases-table');
+    const student = getActiveStudentSession();
+    if (!student) return;
+
+    let studentCases = [];
+    try {
+      const rawDb = safeStorage.getItem('cosmo_dental_college_erp_v3');
+      if (rawDb) {
+        const parsedDb = JSON.parse(rawDb);
+        if (parsedDb && Array.isArray(parsedDb.cases)) {
+          studentCases = parsedDb.cases.filter(c => 
+            (c.studentId && c.studentId === student.id) || 
+            (c.studentUsername && c.studentUsername === student.username)
+          );
+        }
+      }
+    } catch (e) {}
+
+    const draftsCount = (state.savedDrafts || []).length;
+    
+    // Calculate today's cases
+    const todayStr = new Date().toDateString();
+    const todayCases = studentCases.filter(c => {
+      const d = c.date || c.timestamp;
+      return d && new Date(d).toDateString() === todayStr;
+    }).length;
+
+    const approvedCount = studentCases.filter(c => c.status === 'Approved' || c.status === 'معتمد').length;
+    const totalRequired = state.stats.totalRequired || 25;
+    const progressPercent = Math.min(100, Math.round((approvedCount / totalRequired) * 100));
+
+    // Update state & elements
+    state.stats.todayCases = todayCases;
+    state.stats.savedDrafts = draftsCount;
+    state.stats.approvedRequirements = approvedCount;
+    state.stats.totalRequired = totalRequired;
+    updateStatsDisplay();
+
+    const progressBar = document.getElementById('stat-progress-bar-fill');
+    if (progressBar) progressBar.style.width = `${progressPercent}%`;
+
+    const progressText = document.getElementById('stat-progress-text');
+    if (progressText) progressText.textContent = `${approvedCount} / ${totalRequired} كيس معتمد (${progressPercent}%)`;
+
+    if (!tbody) return;
+
+    if (studentCases.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
+            لا توجد حالات سريرية مسجلة بعد في سجلك الأكاديمي.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = studentCases.map(c => {
+      const isApproved = c.status === 'Approved' || c.status === 'معتمد';
+      const badge = isApproved
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">معتمد ✅</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">قيد التدقيق ⏳</span>';
+      
+      const dateStr = c.date ? new Date(c.date).toLocaleDateString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+      const scoreStr = c.score ? `${c.score} / 10` : '-';
+
+      return `
+        <tr class="hover:bg-slate-50/70 transition-colors">
+          <td class="py-3 px-3 font-mono font-bold text-slate-800 font-latin">${escapeHtml(c.id || '-')}</td>
+          <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(c.patientName || '-')}</td>
+          <td class="py-3 px-3 text-slate-700">${escapeHtml(c.department || '-')}</td>
+          <td class="py-3 px-3 text-slate-600">${escapeHtml(c.instructorName || '-')}</td>
+          <td class="py-3 px-3 text-center font-bold text-teal-800 font-latin">${scoreStr}</td>
+          <td class="py-3 px-3 text-slate-500 font-latin">${dateStr}</td>
+          <td class="py-3 px-3 text-center">${badge}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderStudentGradesHistory() {
+    const tbody = document.getElementById('student-grades-history-table');
+    if (!tbody) return;
+
+    const student = getActiveStudentSession();
+    if (!student) return;
+
+    let submissions = [];
+    try {
+      const raw = safeStorage.getItem('cosmo_dental_mcq_submissions_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          submissions = parsed.filter(s => 
+            (s.studentId && s.studentId === student.id) || 
+            (s.studentName && s.studentName === (student.name || student.username))
+          );
+        }
+      }
+    } catch (e) {}
+
+    // Also include graded clinical cases from ERP DB as clinical assessments!
+    let clinicalEvaluations = [];
+    try {
+      const rawDb = safeStorage.getItem('cosmo_dental_college_erp_v3');
+      if (rawDb) {
+        const db = JSON.parse(rawDb);
+        if (db && Array.isArray(db.cases)) {
+          clinicalEvaluations = db.cases
+            .filter(c => ((c.studentId === student.id) || (c.studentUsername === student.username)) && c.score)
+            .map(c => ({
+              id: c.id,
+              examTitle: `تقييم سريري: ${c.sheetTitle || c.department || 'حالة علاجية'}`,
+              examType: 'تقييم عملي سريري',
+              subject: c.department || 'العيادات التعليمية',
+              earnedScore: c.score,
+              totalScore: 10,
+              percentage: Math.round((c.score / 10) * 100),
+              submittedAt: c.date || new Date().toISOString(),
+              isClinicalCase: true
+            }));
+        }
+      }
+    } catch (e) {}
+
+    const allRecords = [...submissions, ...clinicalEvaluations].sort((a, b) => {
+      const ta = new Date(a.submittedAt || 0).getTime();
+      const tb = new Date(b.submittedAt || 0).getTime();
+      return tb - ta;
+    });
+
+    if (allRecords.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
+            لا توجد امتحانات، كويزات، أو تقييمات سريرية سابقة مسجلة في سجلك حتى الآن.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = allRecords.map(rec => {
+      const percent = rec.percentage != null ? rec.percentage : Math.round((rec.earnedScore / rec.totalScore) * 100);
+      const percentBadgeClass = percent >= 80 
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
+        : percent >= 50 
+          ? 'bg-sky-100 text-sky-800 border-sky-300' 
+          : 'bg-rose-100 text-rose-800 border-rose-300';
+      
+      const typeBadgeClass = rec.isClinicalCase
+        ? 'bg-purple-50 text-purple-700 border-purple-200'
+        : 'bg-teal-50 text-teal-700 border-teal-200';
+
+      const dateStr = rec.submittedAt ? new Date(rec.submittedAt).toLocaleDateString('ar-IQ', { 
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' 
+      }) : '-';
+
+      const statusBadge = rec.terminationReason === 'CHEATING_TERMINATED'
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">أُغلق بمخالفة ⚠️</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">تم التصحيح الفوري ✅</span>';
+
+      return `
+        <tr class="hover:bg-slate-50/70 transition-colors">
+          <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(rec.examTitle || rec.subject || 'امتحان')}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadgeClass}">${escapeHtml(rec.examType || 'امتحان')}</span></td>
+          <td class="py-3 px-3 text-slate-700 font-semibold">${escapeHtml(rec.subject || '-')}</td>
+          <td class="py-3 px-3 text-center font-black text-slate-900 font-latin text-sm">${rec.earnedScore} <span class="text-xs text-slate-400 font-normal">/ ${rec.totalScore}</span></td>
+          <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-black font-latin border ${percentBadgeClass}">${percent}%</span></td>
+          <td class="py-3 px-3 text-slate-500 font-latin text-[11px]">${dateStr}</td>
+          <td class="py-3 px-3 text-center">${statusBadge}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   // Toast Notification Function

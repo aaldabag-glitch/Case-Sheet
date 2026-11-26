@@ -1505,6 +1505,7 @@ Answer: D`;
       metaText.textContent = `${activeExam.examType} • ${activeExam.totalQuestions} أسئلة • الدرجة الكلية: ${activeExam.totalScore} (${activeExam.pointsPerQuestion} درجة لكل سؤال) • المشرف: د. ${activeExam.instructorName}`;
     }
   }
+  window.renderStudentExamGate = renderStudentExamGate;
 
   // Clean Automatic NFC Exam Identity Verification Modal (No manual inputs or extra buttons — pure phone back tap!)
   let activeExamNfcAbort = null;

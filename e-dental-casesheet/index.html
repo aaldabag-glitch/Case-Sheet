@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="overflow-x-hidden">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -88,6 +88,13 @@
   <link rel="stylesheet" href="css/styles.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden !important;
+    }
     body {
       font-family: 'Cairo', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       background-color: #f5f7fa;
@@ -105,206 +112,398 @@
     }
   </style>
 </head>
-<body class="text-slate-900 min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900">
+<body class="text-slate-900 min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900 overflow-x-hidden">
 
   <!-- TOP NAVIGATION -->
-  <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/70">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 sm:h-[4.25rem] gap-3">
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-15 sm:h-[4.25rem] gap-2">
         
-        <!-- Platform Logo -->
-        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 shadow-sm shadow-teal-600/20 flex items-center justify-center text-white shrink-0">
-            <i data-lucide="stethoscope" class="w-5 h-5"></i>
+        <!-- Platform Logo & Identity (Right in RTL) -->
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 shadow-md shadow-teal-600/20 flex items-center justify-center text-white shrink-0">
+            <i data-lucide="stethoscope" class="w-4 h-4 sm:w-5 sm:h-5"></i>
           </div>
-          <div>
-            <h1 class="text-sm sm:text-base font-black text-slate-900 tracking-tight">بوابة الطالب السريرية</h1>
-            <p class="hidden sm:block text-[11px] text-slate-500 font-semibold" id="header-college-name">كلية طب الأسنان</p>
-          </div>
-        </div>
-
-        <!-- Central Fast Search Bar -->
-        <div class="hidden md:flex flex-1 max-w-sm mx-4 relative">
-          <div class="relative w-full">
-            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-              <i data-lucide="search" class="w-4 h-4"></i>
-            </div>
-            <input 
-              type="text" 
-              id="search-input"
-              class="w-full pl-9 pr-10 py-2 bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-teal-500/50 rounded-2xl text-xs text-slate-900 placeholder-slate-400 transition-all focus:outline-none focus:ring-4 focus:ring-teal-500/10"
-              placeholder="بحث عن كيس شيت..."
-            />
-            <div class="absolute inset-y-0 left-0 pl-2 flex items-center">
-              <button id="search-clear" class="text-slate-400 hover:text-slate-600 p-1" title="مسح">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
-          <div id="search-results" class="hidden absolute top-full mt-2 w-full bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden z-50 max-h-96 overflow-y-auto">
-            <div id="search-results-list" class="divide-y divide-slate-100"></div>
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-base md:text-lg font-black text-slate-900 tracking-tight leading-tight truncate">بوابة الطالب السريرية</h1>
+            <p class="hidden sm:block text-xs text-slate-500 font-bold" id="header-college-name">كلية طب الأسنان</p>
           </div>
         </div>
 
-        <!-- Student Profile & Logout -->
+        <!-- Student Profile Card & Logout (Left in RTL) -->
         <div class="flex items-center gap-2 shrink-0">
-          <div class="hidden xl:flex flex-col text-left pl-3 border-l border-slate-200/70">
-            <div class="flex items-center justify-end gap-1.5 text-xs font-bold text-slate-700">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span id="session-date">اليوم</span>
-            </div>
+          <!-- Current Session Date -->
+          <div class="hidden lg:flex items-center gap-1.5 text-xs font-bold text-slate-600 pl-3 border-l border-slate-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="session-date">اليوم</span>
           </div>
 
-          <div class="flex items-center gap-2 bg-slate-100/80 p-1 sm:p-1.5 sm:pr-3 rounded-2xl border border-slate-200/60 shrink-0">
-            <div class="text-right">
-              <p class="text-xs font-black text-slate-900 leading-tight max-w-[120px] sm:max-w-[160px] truncate" id="student-name-display">الطالب</p>
-              <div class="flex items-center gap-1.5 mt-0.5 justify-end">
-                <span class="text-[10px] font-bold text-teal-700" id="student-stage-badge">المرحلة السريرية</span>
-                <button type="button" onclick="handleStudentLogout()" class="text-[10px] text-rose-600 hover:text-rose-800 font-bold border-r border-slate-300 pr-1.5 mr-0.5 cursor-pointer" title="تسجيل الخروج">
-                  خروج
+          <!-- Student Info Badge -->
+          <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100/90 hover:bg-slate-100 py-1 px-2 sm:py-1.5 sm:px-3 rounded-2xl border border-slate-200/80 transition-all">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 flex items-center justify-center text-teal-400 shrink-0">
+              <i data-lucide="graduation-cap" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            </div>
+            <div class="text-right min-w-0">
+              <div class="flex items-center gap-1">
+                <p class="text-[11px] sm:text-xs font-black text-slate-900 leading-tight max-w-[85px] sm:max-w-[140px] truncate" id="student-name-display">الطالب</p>
+                <span class="hidden sm:inline-block text-[9px] font-bold text-teal-700 bg-teal-100/70 px-1.5 py-0.5 rounded-full" id="student-stage-badge">المرحلة السريرية</span>
+              </div>
+              <div class="flex items-center gap-1 justify-end">
+                <span class="sm:hidden text-[9px] font-bold text-teal-700 font-latin" id="student-stage-badge-mob">4th Year</span>
+                <button type="button" onclick="handleStudentLogout()" class="text-[10px] sm:text-[11px] text-rose-600 hover:text-rose-800 font-bold border-r border-slate-300 pr-1 mr-0.5 cursor-pointer flex items-center gap-0.5 transition-colors" title="تسجيل الخروج">
+                  <i data-lucide="log-out" class="w-2.5 h-2.5 sm:w-3 sm:h-3"></i>
+                  <span>خروج</span>
                 </button>
               </div>
             </div>
-            <div class="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center text-teal-400 shrink-0">
-              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-            </div>
           </div>
         </div>
 
       </div>
     </div>
+
+    <!-- Hidden compatibility elements to guarantee 100% stability with legacy search event listeners -->
+    <div class="hidden" style="display:none;" aria-hidden="true">
+      <input type="text" id="search-input" value="" />
+      <button type="button" id="search-clear"></button>
+      <div id="search-results"><div id="search-results-list"></div></div>
+    </div>
   </header>
 
-  <!-- Mobile Search Bar -->
-  <div class="md:hidden px-4 py-2.5 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
-    <div class="relative w-full">
-      <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-        <i data-lucide="search" class="w-4 h-4"></i>
-      </div>
-      <input 
-        type="text" 
-        class="w-full pr-10 pl-4 py-2 bg-slate-100 border border-transparent focus:bg-white focus:border-teal-500/50 rounded-2xl text-xs text-slate-800 focus:outline-none"
-        placeholder="بحث عن كيس شيت..."
-        oninput="document.getElementById('search-input').value = this.value; document.getElementById('search-input').dispatchEvent(new Event('input'))"
-      />
-    </div>
-  </div>
-
   <!-- Main Container -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-6 overflow-hidden sm:overflow-visible">
 
-    <!-- Compact Progress Strip -->
-    <div class="glass-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
-          <i data-lucide="award" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <span class="text-xs font-black text-slate-800 block">المتطلبات السريرية</span>
-          <span class="text-[11px] text-slate-500 font-semibold">ملخص الإنجاز اليومي</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 text-xs font-bold flex-wrap">
-        <div class="flex items-center gap-1.5 bg-slate-100/80 px-3 py-1.5 rounded-xl">
-          <span class="text-slate-500">اليوم:</span>
-          <span class="font-black text-slate-900 font-latin" id="stat-today-cases">0</span>
-        </div>
-        <div class="flex items-center gap-1.5 bg-slate-100/80 px-3 py-1.5 rounded-xl">
-          <span class="text-slate-500">المسودات:</span>
-          <span class="font-black text-slate-900 font-latin" id="stat-drafts">0</span>
-        </div>
-        <div class="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl text-emerald-800 border border-emerald-200/60">
-          <span>المعتمدة:</span>
-          <span class="font-black font-latin" id="stat-approved">0 / 25</span>
-          <span class="text-[10px] font-black bg-emerald-200/70 px-1.5 py-0.5 rounded-full font-latin" id="stat-progress-percent">0%</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- INTERACTIVE MCQ LIVE EXAM GATE -->
-    <div id="student-mcq-gate-card" class="glass-card rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div class="space-y-1">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h3 class="text-sm sm:text-base font-black text-slate-900">بوابة الامتحانات</h3>
-          <span id="student-exam-gate-status" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">لا يوجد امتحان حالياً</span>
-        </div>
-        <p id="student-exam-gate-meta" class="text-xs text-slate-500 font-semibold">سيظهر الامتحان هنا فور تفعيله من التدريسي.</p>
-      </div>
-      <button
-        type="button"
-        id="btn-student-take-exam"
-        disabled
-        onclick="startStudentInteractiveExam()"
-        class="w-full sm:w-auto px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed flex items-center justify-center gap-2 transition-all shrink-0"
+    <!-- MAIN NAVIGATION TABS (Apple Segmented Bar) -->
+    <div class="bg-slate-200/75 p-1 rounded-2xl flex items-center gap-1 max-w-2xl mx-auto shadow-inner border border-slate-300/40 backdrop-blur-sm">
+      <button 
+        type="button" 
+        id="tab-btn-casesheet" 
+        onclick="switchStudentTab('casesheet')" 
+        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-black transition-all flex items-center justify-center gap-1 bg-white text-teal-900 shadow-sm cursor-pointer whitespace-nowrap"
       >
-        <i data-lucide="lock" class="w-4 h-4"></i>
-        <span>بدء الامتحان</span>
+        <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-600 shrink-0"></i>
+        <span>الكيس شيت</span>
+      </button>
+
+      <button 
+        type="button" 
+        id="tab-btn-clinical" 
+        onclick="switchStudentTab('clinical')" 
+        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-white/50 cursor-pointer whitespace-nowrap"
+      >
+        <i data-lucide="activity" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0"></i>
+        <span>العمل السريري</span>
+      </button>
+
+      <button 
+        type="button" 
+        id="tab-btn-exams" 
+        onclick="switchStudentTab('exams')" 
+        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-white/50 cursor-pointer whitespace-nowrap"
+      >
+        <i data-lucide="award" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0"></i>
+        <span>الامتحانات والدرجات</span>
       </button>
     </div>
 
-    <!-- DIRECT CLINICAL CASE SHEET SELECTOR -->
-    <div class="glass-card rounded-[28px] p-6 sm:p-8 space-y-6">
+    <!-- ========================================================================
+         TAB PANEL 1: الكيس شيت السريري (CASE SHEETS)
+         ======================================================================== -->
+    <div id="tab-panel-casesheet" class="student-tab-panel space-y-4 sm:space-y-6">
       
-      <div class="text-center">
-        <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center mx-auto mb-3">
-          <i data-lucide="clipboard-plus" class="w-6 h-6"></i>
+      <!-- Central Direct Case Sheet Selector Card -->
+      <div class="glass-card rounded-2xl sm:rounded-[28px] p-4 sm:p-8 space-y-5 sm:space-y-6 overflow-hidden">
+        
+        <div class="text-center">
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center mx-auto mb-2.5 shadow-xs">
+            <i data-lucide="clipboard-plus" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+          </div>
+          <h2 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+            فتح الكيس شيت السريري
+          </h2>
+          <p class="text-[11px] sm:text-sm text-slate-500 mt-1 font-semibold">
+            اختر الفرع الأكاديمي ثم حدد الاستمارة المطلوبة لفتح السجل الطبي الموحد
+          </p>
         </div>
-        <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          فتح الكيس شيت السريري
-        </h2>
-        <p class="text-xs text-slate-500 mt-1 font-semibold">
-          اختر الفرع الأكاديمي ثم حدد الاستمارة المطلوبة
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          
+          <div class="space-y-1.5 min-w-0">
+            <label for="dept-select" class="block text-xs font-bold text-slate-700">الفرع الأكاديمي</label>
+            <select 
+              id="dept-select" 
+              class="w-full p-3 sm:p-3.5 bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-teal-500/50 focus:ring-4 focus:ring-teal-500/10 rounded-2xl text-xs sm:text-sm font-bold text-slate-900 transition-all cursor-pointer focus:outline-none"
+            >
+              <option value="" disabled selected>اختر الفرع الأكاديمي</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5 min-w-0">
+            <label for="sheet-select" class="block text-xs font-bold text-slate-700">الكيس شيت / الشعبة</label>
+            <select 
+              id="sheet-select" 
+              disabled 
+              class="w-full p-3 sm:p-3.5 bg-slate-100/90 border border-transparent rounded-2xl text-xs sm:text-sm font-bold text-slate-900 focus:bg-white focus:border-teal-500/50 focus:ring-4 focus:ring-teal-500/10 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none"
+            >
+              <option value="" disabled selected>اختر الكيس شيت</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="pt-1 sm:pt-2 flex justify-center">
+          <button 
+            id="open-sheet-btn" 
+            disabled 
+            class="w-full sm:w-auto sm:min-w-[280px] py-3 sm:py-3.5 px-6 sm:px-8 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-teal-600/20 transition-all flex items-center justify-center gap-2 opacity-50 cursor-not-allowed active:scale-[0.98]"
+          >
+            <span>فتح الاستمارة</span>
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Quick Models -->
+        <div class="pt-3 sm:pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-2">
+          <span class="text-xs font-bold text-slate-400">نماذج سريعة:</span>
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
+            <a href="oral-surgery-complete.html" target="_blank" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600"></i>
+              <span>طبلة جراحة الفم (صفحتين A4)</span>
+            </a>
+            <a href="periodontics-page4.html" target="_blank" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all">
+              <i data-lucide="file-text" class="w-3.5 h-3.5 text-teal-600"></i>
+              <span>طبلة أمراض اللثة</span>
+            </a>
+            <a href="oral-surgery-page1.html" target="_blank" class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all">
+              <i data-lucide="clipboard" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span>فحص وتشخيص جراحة الفم</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Recent Cases & Drafts Card -->
+      <div class="glass-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-3 sm:space-y-4 overflow-hidden">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center">
+              <i data-lucide="folder-clock" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">الكيسات السابقة والمسودات السريعة</h3>
+              <p class="text-xs text-slate-500 font-semibold">استعراض الكيسات المسجلة ومتابعة حالة اعتمادها</p>
+            </div>
+          </div>
+          <button 
+            type="button" 
+            onclick="switchStudentTab('clinical')" 
+            class="text-xs font-bold text-teal-700 hover:text-teal-900 flex items-center gap-1 transition-colors cursor-pointer"
+          >
+            <span>عرض السجل الكامل</span>
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div id="student-recent-cases-list" class="space-y-2.5">
+          <!-- Populated dynamically via JS -->
+          <div class="p-6 text-center text-slate-400 text-xs font-semibold">
+            جاري تحميل الكيسات السابقة...
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================
+         TAB PANEL 2: العمل السريري والمتطلبات (CLINICAL WORK & REQUIREMENTS)
+         ======================================================================== -->
+    <div id="tab-panel-clinical" class="student-tab-panel hidden space-y-6">
+      
+      <!-- 4 Metric Cards Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        
+        <!-- Today Cases -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">إنجاز اليوم</span>
+            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+              <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl sm:text-3xl font-black text-slate-900 font-latin" id="stat-today-cases">0</span>
+            <span class="text-[11px] text-slate-400 block font-semibold mt-0.5">كيس اليوم</span>
+          </div>
+        </div>
+
+        <!-- Saved Drafts -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">المسودات</span>
+            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="file-edit" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl sm:text-3xl font-black text-slate-900 font-latin" id="stat-drafts">0</span>
+            <span class="text-[11px] text-slate-400 block font-semibold mt-0.5">مسودة غير مرسلة</span>
+          </div>
+        </div>
+
+        <!-- Approved Cases -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">الكيسات المعتمدة</span>
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl sm:text-3xl font-black text-emerald-700 font-latin" id="stat-approved">0 / 25</span>
+            <span class="text-[11px] text-slate-400 block font-semibold mt-0.5">من المتطلب الفصلي</span>
+          </div>
+        </div>
+
+        <!-- Overall Progress Percentage -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">نسبة الإنجاز الكلية</span>
+            <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="text-2xl sm:text-3xl font-black text-sky-700 font-latin" id="stat-progress-percent">0%</span>
+            <span class="text-[11px] text-slate-400 block font-semibold mt-0.5">مكتمل حتى الآن</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Visual Progress Meter -->
+      <div class="glass-card rounded-2xl p-5 space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span class="text-slate-700">شريط الإنجاز السريري العام للمرحلة</span>
+          <span class="text-emerald-700 font-latin" id="stat-progress-text">0 / 25 كيس معتمد</span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+          <div id="stat-progress-bar-fill" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <p class="text-[11px] text-slate-400 font-semibold pt-1">
+          يتم احتساب الحالة بعد المصادقة النهائية وتوقيع التدريسي المشرف في العيادة.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        
-        <div class="space-y-1.5">
-          <label for="dept-select" class="block text-xs font-bold text-slate-700">الفرع الأكاديمي</label>
-          <select 
-            id="dept-select" 
-            class="w-full p-3.5 bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-teal-500/50 focus:ring-4 focus:ring-teal-500/10 rounded-2xl text-xs sm:text-sm font-bold text-slate-900 transition-all cursor-pointer focus:outline-none"
-          >
-            <option value="" disabled selected>اختر الفرع الأكاديمي</option>
-          </select>
+      <!-- Detailed Clinical Records Table -->
+      <div class="glass-card rounded-[28px] p-6 space-y-4 overflow-hidden">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center">
+              <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">سجل المتطلبات والتقييمات السريرية</h3>
+              <p class="text-xs text-slate-500 font-semibold">تفاصيل الكيسات المرفوعة وتقييم الطبيب المشرف</p>
+            </div>
+          </div>
         </div>
 
-        <div class="space-y-1.5">
-          <label for="sheet-select" class="block text-xs font-bold text-slate-700">الكيس شيت</label>
-          <select 
-            id="sheet-select" 
-            disabled 
-            class="w-full p-3.5 bg-slate-100/90 border border-transparent rounded-2xl text-xs sm:text-sm font-bold text-slate-900 focus:bg-white focus:border-teal-500/50 focus:ring-4 focus:ring-teal-500/10 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none"
-          >
-            <option value="" disabled selected>اختر الكيس شيت</option>
-          </select>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs">
+            <thead>
+              <tr class="border-b border-slate-200/80 text-slate-500 font-bold bg-slate-50/70">
+                <th class="py-3 px-3">رمز الكيس</th>
+                <th class="py-3 px-3">اسم المريض</th>
+                <th class="py-3 px-3">الفرع / العيادة</th>
+                <th class="py-3 px-3">الطبيب المشرف</th>
+                <th class="py-3 px-3 text-center">الدرجة</th>
+                <th class="py-3 px-3">التاريخ</th>
+                <th class="py-3 px-3 text-center">حالة الاعتماد</th>
+              </tr>
+            </thead>
+            <tbody id="student-clinical-cases-table" class="divide-y divide-slate-100 font-medium">
+              <tr>
+                <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
+                  لا توجد كيسات مسجلة بعد
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-
       </div>
 
-      <div class="pt-2 flex justify-center">
-        <button 
-          id="open-sheet-btn" 
-          disabled 
-          class="w-full sm:w-auto sm:min-w-[280px] py-3.5 px-7 bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm rounded-2xl shadow-md shadow-teal-600/20 transition-all flex items-center justify-center gap-2 opacity-50 cursor-not-allowed active:scale-[0.98]"
+    </div>
+
+    <!-- ========================================================================
+         TAB PANEL 3: الامتحانات، الكويزات، والدرجات السابقة (EXAMS & GRADES HISTORY)
+         ======================================================================== -->
+    <div id="tab-panel-exams" class="student-tab-panel hidden space-y-6">
+      
+      <!-- 1. ACTIVE MCQ LIVE EXAM GATE -->
+      <div id="student-mcq-gate-card" class="glass-card rounded-[28px] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 border-l-4 border-l-teal-600">
+        <div class="space-y-1.5 flex-1">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+              <i data-lucide="radio" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">بوابة الامتحانات والكويزات الحالية</h3>
+            <span id="student-exam-gate-status" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              لا يوجد امتحان حالياً
+            </span>
+          </div>
+          <p id="student-exam-gate-meta" class="text-xs sm:text-sm text-slate-500 font-semibold">
+            سيظهر الامتحان هنا فور تفعيله وبثه من التدريسي لمرحلتك الدراسية.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          id="btn-student-take-exam"
+          disabled
+          onclick="startStudentInteractiveExam()"
+          class="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-black text-xs sm:text-sm bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed flex items-center justify-center gap-2 transition-all shrink-0"
         >
-          <span>فتح الاستمارة</span>
-          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span>بدء الامتحان</span>
         </button>
       </div>
 
-      <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-        <span class="text-xs font-bold text-slate-400">نماذج سريعة:</span>
-        <div class="flex items-center gap-2 flex-wrap justify-center">
-          <a href="oral-surgery-complete.html" target="_blank" class="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
-            <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-600"></i>
-            <span>طبلة جراحة الفم</span>
-          </a>
-          <a href="periodontics-page4.html" target="_blank" class="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
-            <i data-lucide="file-text" class="w-3.5 h-3.5 text-teal-600"></i>
-            <span>طبلة أمراض اللثة</span>
-          </a>
+      <!-- 2. HISTORICAL GRADES ARCHIVE (سجل الدرجات السابقة) -->
+      <div class="glass-card rounded-[28px] p-6 space-y-4 overflow-hidden">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="award" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">سجل الدرجات والتقييمات السابقة</h3>
+              <p class="text-xs text-slate-500 font-semibold">كافة الامتحانات والكويزات والتقييمات العملية التي تم تسليمها وتصحيحها</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs">
+            <thead>
+              <tr class="border-b border-slate-200/80 text-slate-500 font-bold bg-slate-50/70">
+                <th class="py-3 px-3">اسم التقييم / الامتحان</th>
+                <th class="py-3 px-3">النوع</th>
+                <th class="py-3 px-3">المادة / الفرع</th>
+                <th class="py-3 px-3 text-center">الدرجة المحققة</th>
+                <th class="py-3 px-3 text-center">النسبة</th>
+                <th class="py-3 px-3">تاريخ ووقت التسليم</th>
+                <th class="py-3 px-3 text-center">النتيجة</th>
+              </tr>
+            </thead>
+            <tbody id="student-grades-history-table" class="divide-y divide-slate-100 font-medium">
+              <tr>
+                <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
+                  لا توجد امتحانات أو كويزات مسجلة بعد في سجلك الأكاديمي.
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -2064,21 +2263,21 @@
   <!-- ========================================================================
        FOOTER
        ======================================================================== -->
-  <footer class="mt-auto bg-white border-t border-slate-200/90 py-6 text-slate-500 text-xs">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+  <footer class="mt-auto bg-white border-t border-slate-200/90 py-5 text-slate-500 text-xs overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
           <i data-lucide="shield-check" class="w-4 h-4"></i>
         </div>
-        <div>
-          <p class="font-bold text-slate-700">منظومة الطبلة السريرية الإلكترونية • كلية طب الأسنان</p>
-          <p class="text-[11px] text-slate-400 font-latin">E-Dental CaseSheet Platform • Clinical Information System 2026–2027</p>
+        <div class="min-w-0">
+          <p class="font-bold text-slate-700 leading-tight">منظومة الطبلة السريرية الإلكترونية • كلية طب الأسنان</p>
+          <p class="text-[10px] text-slate-400 font-latin leading-tight">E-Dental CaseSheet • Clinical Information System 2026–2027</p>
         </div>
       </div>
 
-      <div class="text-center sm:text-left text-[11px] text-slate-400">
-        <p>تنبيه سريري: لا يتم اعتماد أي تداخل علاجي إلا بعد التوقيع السريري المباشر للطبيب المشرف.</p>
-        <p class="font-latin mt-0.5">Secure Medical Data Protocol • HIPAA & Academic Compliant</p>
+      <div class="text-center sm:text-left text-[10px] text-slate-400 min-w-0">
+        <p class="leading-tight">تنبيه سريري: لا يتم اعتماد أي تداخل علاجي إلا بعد التوقيع السريري المباشر للطبيب المشرف.</p>
+        <p class="font-latin mt-0.5 leading-tight">Secure Medical Data Protocol • HIPAA & Academic Compliant</p>
       </div>
     </div>
   </footer>
@@ -2142,7 +2341,7 @@
   <script src="js/supabase.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/app.js?v=20261126_nfc2"></script>
-  <script src="js/mcq-exam-system.js?v=20261126_nfc2"></script>
+  <script src="js/app.js?v=20261127_tabs1"></script>
+  <script src="js/mcq-exam-system.js?v=20261127_tabs1"></script>
 </body>
 </html>
