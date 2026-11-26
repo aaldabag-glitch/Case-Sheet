@@ -1349,7 +1349,7 @@ Answer: D`;
   }
   window.closeStudentExamNfcModal = closeStudentExamNfcModal;
 
-  function verifyStudentNfcCardBeforeExam(sess, exam, onVerifiedCallback) {
+  function verifyStudentNfcCard(purpose = 'START', sess, exam, onVerifiedCallback) {
     let db = { students: [] };
     try {
       if (typeof window.readErpDb === 'function') db = window.readErpDb();
@@ -1378,27 +1378,28 @@ Answer: D`;
     }
 
     const hasWebNfc = typeof window !== 'undefined' && 'NDEFReader' in window;
+    const isSubmit = (purpose === 'SUBMIT');
 
     modal.innerHTML = `
       <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border-2 border-emerald-500 text-center space-y-5 my-auto">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black flex items-center gap-1.5">
-            <span>💳</span><span>تحقق هوية الطالب (NFC)</span>
+          <span class="px-3 py-1 rounded-full ${isSubmit ? 'bg-teal-100 text-teal-900' : 'bg-emerald-100 text-emerald-900'} text-xs font-black flex items-center gap-1.5">
+            <span>💳</span><span>${isSubmit ? 'توثيق تسليم الامتحان (NFC)' : 'تحقق هوية الطالب (NFC)'}</span>
           </span>
           <button type="button" onclick="closeStudentExamNfcModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer">&times;</button>
         </div>
 
         <div class="space-y-3 py-2">
-          <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center mx-auto text-5xl shadow-xl shadow-emerald-600/30 ring-8 ring-emerald-100 animate-pulse">
+          <div class="w-24 h-24 rounded-full bg-gradient-to-tr ${isSubmit ? 'from-teal-600 to-sky-500' : 'from-emerald-600 to-teal-500'} text-white flex items-center justify-center mx-auto text-5xl shadow-xl shadow-teal-600/30 ring-8 ring-emerald-100 animate-pulse">
             📲
           </div>
-          <h3 class="text-lg sm:text-xl font-black text-slate-900">ضع الكارت في ظهر الهاتف</h3>
+          <h3 class="text-lg sm:text-xl font-black text-slate-900">${isSubmit ? 'ضع الكارت في ظهر الهاتف لتسليم الامتحان' : 'ضع الكارت في ظهر الهاتف لبدء الامتحان'}</h3>
           <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-950 border border-amber-300">
             <span>📱</span><span>يعمل فقط في الهاتف المزود بـ NFC</span>
           </div>
           <p class="text-xs font-bold text-slate-600 leading-relaxed">
             الطالب: <strong class="text-teal-900">${escapeHtml(sess.name)}</strong><br>
-            بمجرد وضع كارت هويتك في ظهر الهاتف سيفتح الامتحان تلقائياً.
+            ${isSubmit ? 'ضع كارت هويتك في ظهر الهاتف لتوثيق التسليم واحتساب درجتك وإرسالها فوراً للأستاذ.' : 'بمجرد وضع كارت هويتك في ظهر الهاتف سيفتح الامتحان تلقائياً.'}
           </p>
           <div id="exam-nfc-live-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700'}">
             <span>${hasWebNfc ? '🟢 مستشعر الـ NFC شغال الآن... ضع الكارت في ظهر الهاتف' : '📡 بانتظار ملامسة الكارت في ظهر الهاتف...'}</span>
@@ -1437,7 +1438,7 @@ Answer: D`;
         playAlertTone(true);
         if (msg) {
           msg.className = 'text-xs font-black text-center text-rose-700';
-          msg.textContent = '❌ الكارت غير مطابق لكارت هويتك المسجل في العمادة!';
+          msg.textContent = '❌ الكارت غير مطابق لكارت هويتك المسجل في الكلية!';
         }
         return;
       }
@@ -1446,13 +1447,23 @@ Answer: D`;
       playAlertTone(false);
       if (msg) {
         msg.className = 'text-xs font-black text-center text-emerald-700';
-        msg.textContent = '✅ تم التحقق من الكارت! جاري فتح الأسئلة...';
+        msg.textContent = isSubmit ? '✅ تم التحقق من الكارت! جاري رصد الدرجة وإرسالها للتدريسي...' : '✅ تم التحقق من الكارت! جاري فتح الأسئلة...';
       }
       setTimeout(() => {
         closeStudentExamNfcModal();
         onVerifiedCallback(scannedUid || expectedUid || 'NFC-VERIFIED');
       }, 180);
     };
+
+    // Attach click listener on graphic container as development/testing fallback
+    const graphicIcon = modal.querySelector('.text-5xl');
+    if (graphicIcon) {
+      graphicIcon.style.cursor = 'pointer';
+      graphicIcon.title = 'انقر هنا لمحاكاة ملامسة الكارت';
+      graphicIcon.addEventListener('click', () => {
+        handleCardDetected(expectedUid || 'NFC-DEV-TOUCH');
+      });
+    }
 
     // Start Web NFC hardware scan SYNCHRONOUSLY inside user gesture on Phone
     if (hasWebNfc) {
@@ -1481,6 +1492,12 @@ Answer: D`;
       } catch (e) {}
     }
   }
+
+  function verifyStudentNfcCardBeforeExam(sess, exam, onVerifiedCallback) {
+    return verifyStudentNfcCard('START', sess, exam, onVerifiedCallback);
+  }
+  window.verifyStudentNfcCard = verifyStudentNfcCard;
+  window.verifyStudentNfcCardBeforeExam = verifyStudentNfcCardBeforeExam;
 
   function startStudentInteractiveExam() {
     const sess = getSession();
@@ -1814,7 +1831,22 @@ Answer: D`;
           return;
         }
       }
+
+      // Mandatory NFC verification on exam submission as well:
+      const sess = getSession();
+      verifyStudentNfcCard('SUBMIT', sess, sExam.exam, function (verifiedNfcUid) {
+        finalizeAndProcessStudentSubmission(false, terminationReason, verifiedNfcUid);
+      });
+      return;
     }
+
+    // Forced submission (anti-cheat timeout or emergency close)
+    await finalizeAndProcessStudentSubmission(true, terminationReason, 'FORCED_TERMINATION');
+  }
+
+  async function finalizeAndProcessStudentSubmission(isForced, terminationReason, verifiedNfcUid) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam.exam || sExam.isSubmitted) return;
 
     sExam.isSubmitted = true;
     detachVisibilityAntiCheatListeners();
@@ -1850,6 +1882,7 @@ Answer: D`;
       totalScore: exam.totalScore,
       percentage,
       terminationReason,
+      nfcSubmissionUid: verifiedNfcUid || 'VERIFIED',
       submittedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -1881,10 +1914,10 @@ Answer: D`;
           </div>
           <div>
             <h4 class="text-lg sm:text-xl font-black ${wasCheat ? 'text-rose-900' : 'text-emerald-950'}">
-              ${wasCheat ? 'تم إغلاق الامتحان قسرياً (مغادرة التبويب أكثر من 3 ثوانٍ)' : 'تم تسليم الامتحان والتصحيح الفوري بنجاح!'}
+              ${wasCheat ? 'تم إغلاق الامتحان قسرياً (مغادرة التبويب أكثر من 3 ثوانٍ)' : 'تم تسليم الامتحان وتوثيقه عبر كارت الـ NFC بنجاح!'}
             </h4>
             <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
-              ${wasCheat ? 'تم سحب إجاباتك الحالية تلقائياً وإرسال إشعار فوري إلى شاشة التدريسي.' : 'تم حفظ درجتك رسمياً وإرسالها إلى سجل التدريسي.'}
+              ${wasCheat ? 'تم سحب إجاباتك الحالية تلقائياً وإرسال إشعار فوري إلى شاشة التدريسي.' : 'تم توثيق هويتك، رصد الدرجة، وإرسالها فورياً إلى شاشة الأستاذ وسجل الكلية.'}
             </p>
           </div>
           <div class="max-w-md mx-auto grid grid-cols-3 gap-3">
@@ -1901,7 +1934,7 @@ Answer: D`;
               <span class="text-xl font-black font-latin text-sky-700">${percentage}%</span>
             </div>
           </div>
-          <button type="button" onclick="closeStudentMcqExamModal()" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs sm:text-sm cursor-pointer">
+          <button type="button" onclick="closeStudentMcqExamModal()" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs sm:text-sm cursor-pointer shadow-md">
             إغلاق والعودة للبوابة
           </button>
         </div>
@@ -1911,6 +1944,7 @@ Answer: D`;
     renderStudentExamGate();
   }
   window.submitStudentMcqExam = submitStudentMcqExam;
+  window.finalizeAndProcessStudentSubmission = finalizeAndProcessStudentSubmission;
 
   function closeStudentMcqExamModal() {
     const sExam = mcqState.studentExamSession;

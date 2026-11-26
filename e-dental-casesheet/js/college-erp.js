@@ -1489,14 +1489,20 @@ function openDeanBindNfcModal(roleType, targetId) {
       }
 
       closeUniversalNfcModal();
-      if (isStudent) renderCollegeStudents();
-      else renderCollegeInstructors();
+      const curUser = getCurrentSession();
+      if (curUser && curUser.role === 'INSTRUCTOR') {
+        renderInstructorDashboard();
+      } else {
+        if (isStudent) renderCollegeStudents();
+        else renderCollegeInstructors();
+      }
       alert(`✅ تم ربط وخزن كارت الـ NFC لحساب (${target.name}) بنجاح!`);
       return true;
     }
   });
 }
 window.openDeanBindNfcModal = openDeanBindNfcModal;
+window.openBindNfcModal = openDeanBindNfcModal;
 
 // 3. Main Login Page: Direct Login via NFC Smart ID Card (Synchronous NDEFReader.scan() on click gesture!)
 function openNfcLoginScanner() {
@@ -2478,7 +2484,7 @@ function closeAddStudentModal() {
 function handleCreateStudentSubmit(event) {
   event.preventDefault();
   const user = getCurrentSession();
-  if (!user || user.role !== 'COLLEGE_ADMIN') return;
+  if (!user || (user.role !== 'COLLEGE_ADMIN' && user.role !== 'INSTRUCTOR')) return;
 
   const form = event.target || document.getElementById('form-add-student');
   const submitBtn = form?.querySelector('button[type="submit"]') || document.getElementById('btn-submit-add-student');
@@ -2544,7 +2550,11 @@ function handleCreateStudentSubmit(event) {
   syncPushStudents([newStudent]);
 
   closeAddStudentModal();
-  renderCollegeAdminDashboard();
+  if (user.role === 'INSTRUCTOR') {
+    renderInstructorDashboard();
+  } else {
+    renderCollegeAdminDashboard();
+  }
   unlockBtn();
   alert(`تم تسجيل الطالب ${name} بنجاح!`);
 }
@@ -2788,9 +2798,18 @@ function renderInstructorDashboard() {
   const studentsTbody = document.getElementById('instructor-students-tbody');
   if (studentsTbody) {
     if (collegeStudents.length === 0) {
-      studentsTbody.innerHTML = `<tr><td colspan="5" class="text-center p-8 text-slate-400 font-semibold">لم يتم تسجيل أي طلبة في كليتكم بعد من قبل عمادة الكلية.</td></tr>`;
+      studentsTbody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-slate-400 font-semibold">لم يتم تسجيل أي طلبة في كليتكم بعد. يمكنك إضافة طالب جديد من الزر أعلاه.</td></tr>`;
     } else {
       studentsTbody.innerHTML = collegeStudents.map(s => {
+        const nfcCellHtml = s.nfcUid
+          ? `<div class="flex flex-col items-center gap-1">
+               <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-latin text-[10px] font-black" dir="ltr">💳 ${s.nfcUid}</span>
+               <button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+             </div>`
+          : `<button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2.5 py-1.5 bg-gradient-to-r from-slate-900 to-teal-900 hover:from-teal-700 hover:to-emerald-600 text-white rounded-xl font-black text-[11px] shadow-xs transition-all cursor-pointer inline-flex items-center gap-1">
+               <span>📲</span><span>تعريف كارت NFC</span>
+             </button>`;
+
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
             <td data-label="اسم الطالب" class="p-3 whitespace-nowrap min-w-[150px]">
@@ -2804,6 +2823,7 @@ function renderInstructorDashboard() {
             </td>
             <td data-label="المجموعة / الكرسي" class="p-3 font-latin font-semibold text-slate-700 whitespace-nowrap min-w-[100px]">${s.group || 'Group A'}</td>
             <td data-label="اسم المستخدم" class="p-3 font-latin font-bold text-teal-800 whitespace-nowrap min-w-[120px]">${s.username}</td>
+            <td data-label="كارت الهوية (NFC)" class="p-3 text-center whitespace-nowrap min-w-[140px]">${nfcCellHtml}</td>
             <td data-label="حالة القيد" class="p-3 text-center whitespace-nowrap min-w-[90px]">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">طالب مسجل</span>
             </td>

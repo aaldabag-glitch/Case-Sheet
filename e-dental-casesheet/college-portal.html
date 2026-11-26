@@ -1188,17 +1188,27 @@
 
       <!-- Section 2: College Students Directory (دليل طلبة كليتي) -->
       <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 space-y-3 sm:space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
-            <i data-lucide="graduation-cap" class="w-4 h-4 text-teal-600"></i>
-            <span>دليل طلبة كليتي المسجلين (المرحلة الرابعة والخامسة)</span>
-          </h3>
-          <span class="text-xs text-slate-500 font-semibold">قائمة الطلبة المسجلين بالكلية</span>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
+              <i data-lucide="graduation-cap" class="w-4 h-4 text-teal-600"></i>
+              <span>دليل طلبة كليتي المسجلين (المرحلة الرابعة والخامسة)</span>
+            </h3>
+            <p class="text-xs text-slate-500 font-semibold mt-0.5">قائمة الطلبة المسجلين بالكلية وتعريف كروت الهوية الذكية (NFC)</p>
+          </div>
+          <button
+            type="button"
+            onclick="openAddStudentModal()"
+            class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer shrink-0"
+          >
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>➕ إضافة / تسجيل طالب جديد</span>
+          </button>
         </div>
 
         <!-- Mobile Scroll Indicator Hint -->
         <div class="sm:hidden mobile-scroll-hint p-2 bg-teal-50 border border-teal-200/70 rounded-xl text-[11px] text-teal-900 font-bold flex items-center justify-between">
-          <span>👉 اسحب الجدول أفقياً للاطلاع على كافة الطلبة ومجموعاتهم</span>
+          <span>👉 اسحب الجدول أفقياً للاطلاع على كافة الطلبة ومجموعاتهم وكروت الـ NFC</span>
           <span>↔️</span>
         </div>
 
@@ -1210,7 +1220,8 @@
                 <th class="p-3 whitespace-nowrap">المرحلة الأكاديمية</th>
                 <th class="p-3 whitespace-nowrap">المجموعة / كرسي العيادة</th>
                 <th class="p-3 whitespace-nowrap">اسم المستخدم</th>
-                <th class="p-3 text-center whitespace-nowrap">الحالة</th>
+                <th class="p-3 text-center whitespace-nowrap">كارت الهوية (NFC)</th>
+                <th class="p-3 text-center whitespace-nowrap">حالة القيد</th>
               </tr>
             </thead>
             <tbody id="instructor-students-tbody" class="divide-y divide-slate-200 bg-white">
@@ -2976,8 +2987,9 @@
       <!-- Exam Footer Submit Bar -->
       <div id="stu-exam-footer-actions" class="p-4 bg-white border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
         <span class="text-[11px] sm:text-xs font-bold text-rose-700">⚠️ تنبيه: مغادرة تبويب الامتحان لأكثر من 3 ثوانٍ يغلق الامتحان قسرياً ويرسل إشعاراً للتدريسي.</span>
-        <button type="button" onclick="submitStudentMcqExam(false, 'NORMAL_SUBMIT')" class="px-6 py-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm shadow-lg cursor-pointer shrink-0">
-          تسليم الإجابات والتصحيح الفوري ✅
+        <button type="button" onclick="submitStudentMcqExam(false, 'NORMAL_SUBMIT')" class="px-6 py-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm shadow-lg cursor-pointer shrink-0 inline-flex items-center gap-2">
+          <span>تسليم وتوثيق الإجابات بالكارت (NFC)</span>
+          <span>💳</span>
         </button>
       </div>
 
@@ -2985,9 +2997,9 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261126_mobile1"></script>
+  <script src="js/college-erp.js?v=20261126_nfc_flow2"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261126_mobile1"></script>
+  <script src="js/mcq-exam-system.js?v=20261126_nfc_flow2"></script>
 
   <!-- Redundant Direct Event Listener Fallback -->
   <script>
