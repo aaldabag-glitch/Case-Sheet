@@ -1591,14 +1591,18 @@ Answer: D`;
     modal.classList.remove('hidden');
 
     let verifiedOnce = false;
-    const handleCardDetected = (rawUid) => {
+    const handleCardDetected = (rawUid, cardData = {}) => {
       if (verifiedOnce) return;
       const scannedUid = String(rawUid || '').trim().toUpperCase();
       const msg = document.getElementById('exam-nfc-verify-msg');
       const icon = document.getElementById('exam-nfc-sheet-icon');
       const title = document.getElementById('exam-nfc-sheet-title');
 
-      const otherStudent = (db.students || []).find(s => s.id !== sess.id && s.nfcUid && s.nfcUid.trim().toUpperCase() === scannedUid);
+      const matchesNfc = typeof window.matchesNfcUid === 'function' 
+        ? window.matchesNfcUid 
+        : (a, b) => String(a || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase() === String(b || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+
+      const otherStudent = (db.students || []).find(s => s.id !== sess.id && s.nfcUid && matchesNfc(s.nfcUid, scannedUid));
       if (otherStudent) {
         playAlertTone(true);
         if (msg) {
@@ -1608,7 +1612,14 @@ Answer: D`;
         return;
       }
 
-      if (expectedUid && scannedUid && scannedUid !== expectedUid) {
+      let isExpected = false;
+      if (cardData && cardData.username && sess.username && cardData.username.toLowerCase() === sess.username.toLowerCase()) {
+        isExpected = true;
+      } else if (!expectedUid || matchesNfc(expectedUid, scannedUid)) {
+        isExpected = true;
+      }
+
+      if (!isExpected) {
         playAlertTone(true);
         if (msg) {
           msg.className = 'text-xs font-bold text-center text-rose-600';
@@ -1643,7 +1654,7 @@ Answer: D`;
     const sheetIcon = document.getElementById('exam-nfc-sheet-icon');
     if (sheetIcon) {
       sheetIcon.onclick = () => {
-        handleCardDetected(expectedUid || 'NFC-DEV-TOUCH');
+        handleCardDetected(expectedUid || 'NFC-DEV-TOUCH', { username: sess.username });
       };
     }
 
@@ -1655,20 +1666,45 @@ Answer: D`;
         ndef.scan({ signal: activeExamNfcAbort.signal }).then(() => {
           ndef.onreading = (event) => {
             let uid = event.serialNumber ? ('NFC-' + String(event.serialNumber).trim().toUpperCase()) : '';
-            if (!uid && event.message && Array.isArray(event.message.records)) {
+            let cardData = { rawUid: uid, username: '', password: '' };
+
+            if (event.message && Array.isArray(event.message.records)) {
               for (const rec of event.message.records) {
                 try {
-                  if (rec.recordType === 'text' && rec.data) {
-                    const txt = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data).trim().toUpperCase();
-                    if (txt) uid = txt.startsWith('NFC-') ? txt : ('NFC-' + txt);
+                  let text = '';
+                  if (rec.data) {
+                    text = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data).trim();
+                  }
+                  if (!text) continue;
+
+                  // 1. Direct URL record (?nfc_u=...&nfc_p=...)
+                  if (text.includes('nfc_u=') || text.includes('u=')) {
+                    const uMatch = text.match(/[?&](?:nfc_u|u)=([^&]+)/);
+                    if (uMatch) cardData.username = decodeURIComponent(uMatch[1]);
+                  }
+                  // 2. Direct JSON payload ({ "u": "...", "p": "..." })
+                  if (text.startsWith('{') && text.endsWith('}')) {
+                    const json = JSON.parse(text);
+                    if (json.u || json.username) cardData.username = json.u || json.username;
+                    if (json.uid && !uid) uid = json.uid;
+                  }
+                  // 3. DENTAL_AUTH string format
+                  if (text.includes('DENTAL_AUTH') || text.includes('USER:')) {
+                    const uMatch = text.match(/(?:u=|USER:)([^&|\s]+)/i);
+                    const uidMatch = text.match(/(?:uid=|UID:)([^&|\s]+)/i);
+                    if (uMatch) cardData.username = uMatch[1];
+                    if (uidMatch && !uid) uid = uidMatch[1];
+                  }
+                  if (!uid && text.toUpperCase().startsWith('NFC-')) {
+                    uid = text.toUpperCase();
                   }
                 } catch (e) {}
               }
             }
-            handleCardDetected(uid || expectedUid || 'NFC-CARD');
+            handleCardDetected(uid || expectedUid || 'NFC-CARD', cardData);
           };
           ndef.onreadingerror = () => {
-            handleCardDetected(expectedUid || 'NFC-CARD');
+            handleCardDetected(expectedUid || 'NFC-CARD', { username: sess.username });
           };
         }).catch(() => {});
       } catch (e) {}

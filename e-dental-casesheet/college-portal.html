@@ -2971,9 +2971,42 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261126_apple_ui_final"></script>
+  <script src="js/college-erp.js?v=20261126_universal_nfc_v4"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261126_apple_ui_final"></script>
+  <script src="js/mcq-exam-system.js?v=20261126_universal_nfc_v4"></script>
+
+  <!-- Auto-login & Credential Drop from NFC Tap (?nfc_u=...&nfc_p=...) -->
+  <script>
+    (function checkNfcUrlLogin() {
+      try {
+        function fillNfcCredentials() {
+          const params = new URLSearchParams(window.location.search);
+          const nfcU = params.get('nfc_u') || params.get('u');
+          const nfcP = params.get('nfc_p') || params.get('p');
+          if (nfcU) {
+            const uInput = document.getElementById('login-username');
+            const pInput = document.getElementById('login-password');
+            if (uInput) uInput.value = decodeURIComponent(nfcU);
+            if (pInput && nfcP) pInput.value = decodeURIComponent(nfcP);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            if (nfcU && nfcP) {
+              setTimeout(function() {
+                const form = document.getElementById('login-form');
+                if (form) form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+              }, 300);
+            }
+          }
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', fillNfcCredentials);
+        } else {
+          fillNfcCredentials();
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Redundant Direct Event Listener Fallback -->
   <script>

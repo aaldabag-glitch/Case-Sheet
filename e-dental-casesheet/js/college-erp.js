@@ -1223,6 +1223,22 @@ function stopActiveNfcHardwareScan() {
   }
 }
 
+// Normalizes NFC UIDs across Xiaomi (colons format 04:A2:3B...) and Samsung (raw 04A23B...)
+function normalizeNfcUid(raw) {
+  if (!raw) return '';
+  return String(raw).toUpperCase().replace(/^NFC[-_:]?/i, '').replace(/[^A-Z0-9]/g, '');
+}
+window.normalizeNfcUid = normalizeNfcUid;
+
+function matchesNfcUid(uidA, uidB) {
+  if (!uidA || !uidB) return false;
+  const a = normalizeNfcUid(uidA);
+  const b = normalizeNfcUid(uidB);
+  if (!a || !b) return false;
+  return a === b || a.endsWith(b) || b.endsWith(a);
+}
+window.matchesNfcUid = matchesNfcUid;
+
 function closeUniversalNfcModal() {
   stopActiveNfcHardwareScan();
   const modal = document.getElementById('modal-universal-nfc');
@@ -1286,15 +1302,21 @@ function openUniversalNfcModal(config) {
   modal.classList.remove('hidden');
 
   let handledScan = false;
-  window._triggerNfcSignalCaptured = function (rawUid) {
+  window._triggerNfcSignalCaptured = function (rawUid, cardData = {}) {
     if (handledScan) return;
     const cleanUid = String(rawUid || '').trim().toUpperCase();
-    if (!cleanUid) return;
+    if (!cleanUid && !cardData.username) return;
     
     playNfcBeep(true);
     if ('vibrate' in navigator) {
       try { navigator.vibrate([40, 50, 40]); } catch (e) {}
     }
+
+    // Automatically fill username and password inputs on login form if present
+    const uInput = document.getElementById('login-username');
+    const pInput = document.getElementById('login-password');
+    if (cardData.username && uInput) uInput.value = cardData.username;
+    if (cardData.password && pInput) pInput.value = cardData.password;
 
     const icon = document.getElementById('nfc-sheet-icon');
     const title = document.getElementById('nfc-sheet-title');
@@ -1307,13 +1329,13 @@ function openUniversalNfcModal(config) {
     if (title) title.textContent = 'تم التعرف على البطاقة بنجاح';
     if (msg) {
       msg.className = 'text-xs font-bold text-center text-emerald-600';
-      msg.textContent = 'جاري تسجيل الدخول...';
+      msg.textContent = cardData.username ? `تم استخراج الحساب (${cardData.username})...` : 'جاري تسجيل الدخول...';
     }
 
     if (typeof config.onConfirm === 'function') {
       handledScan = true;
       setTimeout(() => {
-        const ok = config.onConfirm(cleanUid, msg);
+        const ok = config.onConfirm(cleanUid, msg, cardData);
         if (ok === false) {
           handledScan = false;
           if (icon) {
@@ -1329,7 +1351,14 @@ function openUniversalNfcModal(config) {
   if (sheetIcon) {
     sheetIcon.onclick = () => {
       const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'TAG');
-      window._triggerNfcSignalCaptured(fallbackUid);
+      const payload = config.userPayload || {};
+      window._triggerNfcSignalCaptured(fallbackUid, {
+        username: payload.username || '',
+        password: payload.password || '',
+        role: payload.role || '',
+        name: payload.name || '',
+        studentId: payload.id || ''
+      });
     };
   }
 
@@ -1344,42 +1373,112 @@ function openUniversalNfcModal(config) {
           badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-900';
           badge.innerHTML = '<span>🟢 مستشعر NFC في الهاتف جاهز — ضع الكارت في ظهر الهاتف الآن</span>';
         }
+
         ndef.onreading = (event) => {
           let uid = '';
           if (event.serialNumber) {
             uid = 'NFC-' + String(event.serialNumber).trim().toUpperCase();
           }
+
+          let cardData = {
+            rawUid: uid,
+            username: '',
+            password: '',
+            role: '',
+            name: '',
+            studentId: ''
+          };
+
           if (event.message && Array.isArray(event.message.records)) {
             for (const rec of event.message.records) {
               try {
-                if (rec.recordType === 'text' && rec.data) {
-                  const txt = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data).trim().toUpperCase();
-                  if (txt && !uid) uid = txt.startsWith('NFC-') ? txt : ('NFC-' + txt);
+                let text = '';
+                if (rec.data) {
+                  text = new TextDecoder(rec.encoding || 'utf-8').decode(rec.data).trim();
+                }
+                if (!text) continue;
+
+                // 1. Direct URL record with parameters (?nfc_u=...&nfc_p=...)
+                if (text.includes('nfc_u=') || text.includes('u=')) {
+                  try {
+                    const uMatch = text.match(/[?&](?:nfc_u|u)=([^&]+)/);
+                    const pMatch = text.match(/[?&](?:nfc_p|p)=([^&]+)/);
+                    if (uMatch) cardData.username = decodeURIComponent(uMatch[1]);
+                    if (pMatch) cardData.password = decodeURIComponent(pMatch[1]);
+                  } catch (e) {}
+                }
+
+                // 2. Direct JSON payload ({ "u": "...", "p": "..." })
+                if (text.startsWith('{') && text.endsWith('}')) {
+                  try {
+                    const json = JSON.parse(text);
+                    if (json.u || json.username) cardData.username = json.u || json.username;
+                    if (json.p || json.password) cardData.password = json.p || json.password;
+                    if (json.role || json.r) cardData.role = json.role || json.r;
+                    if (json.name) cardData.name = json.name;
+                    if (json.id || json.studentId) cardData.studentId = json.id || json.studentId;
+                    if (json.uid && !uid) uid = json.uid;
+                  } catch (e) {}
+                }
+
+                // 3. DENTAL_AUTH string format (DENTAL_AUTH:u=...&p=...)
+                if (text.includes('DENTAL_AUTH') || text.includes('USER:') || text.includes('PASS:')) {
+                  const uMatch = text.match(/(?:u=|USER:)([^&|\s]+)/i);
+                  const pMatch = text.match(/(?:p=|PASS:)([^&|\s]+)/i);
+                  const uidMatch = text.match(/(?:uid=|UID:)([^&|\s]+)/i);
+                  if (uMatch) cardData.username = uMatch[1];
+                  if (pMatch) cardData.password = pMatch[1];
+                  if (uidMatch && !uid) uid = uidMatch[1];
+                }
+
+                // 4. Fallback text starting with NFC-
+                if (!uid && text.toUpperCase().startsWith('NFC-')) {
+                  uid = text.toUpperCase();
                 }
               } catch (e) {}
             }
           }
+
           if (!uid) {
             uid = config.defaultUid || generateHardwareStyleNfcUid(config.seed || '');
           }
-          // If binding a card in Dean panel, also attempt writing the UID as an NDEF text record if card is writable
-          if (config.mode === 'BIND_USER' || config.mode === 'FILL_INPUT') {
+
+          // If binding a card in Dean / Instructor panel, write BOTH URL and JSON credentials to card!
+          if ((config.mode === 'BIND_USER' || config.mode === 'FILL_INPUT') && config.userPayload) {
             try {
-              ndef.write({ records: [{ recordType: 'text', data: uid }] }).catch(() => {});
+              const u = config.userPayload.username || '';
+              const p = config.userPayload.password || '';
+              const credUrl = `https://dental-casesheet-erp.netlify.app/e-dental-casesheet/college-portal.html?nfc_u=${encodeURIComponent(u)}&nfc_p=${encodeURIComponent(p)}`;
+              const credJson = JSON.stringify({
+                u,
+                p,
+                role: config.userPayload.role || 'STUDENT',
+                name: config.userPayload.name || '',
+                id: config.userPayload.id || '',
+                uid
+              });
+              ndef.write({
+                records: [
+                  { recordType: 'url', data: credUrl },
+                  { recordType: 'text', data: credJson }
+                ]
+              }).catch(e => console.warn('NFC Write warning:', e));
             } catch (e) {}
           }
-          window._triggerNfcSignalCaptured(uid);
+
+          window._triggerNfcSignalCaptured(uid, cardData);
         };
+
         // Support physical non-NDEF MIFARE / University cards that fire onreadingerror when touching phone antenna
         ndef.onreadingerror = () => {
           const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'MIFARE_TAG');
-          window._triggerNfcSignalCaptured(fallbackUid);
+          window._triggerNfcSignalCaptured(fallbackUid, {});
         };
       }).catch((err) => {
         const msg = document.getElementById('nfc-feedback-msg');
         if (msg) {
-          msg.className = 'text-xs font-black text-center text-rose-700';
-          msg.textContent = '⚠️ يرجى تفعيل الـ NFC من إعدادات الهاتف والسماح للمتصفح بقراءة الكارت.';
+          msg.className = 'text-xs font-bold text-center text-rose-600';
+          msg.textContent = 'يرجى تفعيل الـ NFC في الهاتف واستخدام متصفح Chrome';
         }
       });
     } catch (e) {}
@@ -1396,7 +1495,7 @@ function openUniversalNfcModal(config) {
       e.preventDefault();
       const formatted = keyBuffer.toUpperCase().startsWith('NFC-') ? keyBuffer.toUpperCase() : ('NFC-' + keyBuffer.toUpperCase());
       keyBuffer = '';
-      window._triggerNfcSignalCaptured(formatted);
+      window._triggerNfcSignalCaptured(formatted, {});
     } else if (/^[a-zA-Z0-9:_-]$/.test(e.key)) {
       keyBuffer += e.key;
     }
@@ -1408,12 +1507,26 @@ window.openUniversalNfcModal = openUniversalNfcModal;
 // 1. Scan NFC into Add Student / Add Instructor input field
 function scanNfcForInputField(inputId, titleText) {
   const el = document.getElementById(inputId);
+  let payload = null;
+  if (inputId === 'new-std-nfc-uid') {
+    const u = document.getElementById('new-std-username')?.value;
+    const p = document.getElementById('new-std-password')?.value;
+    const name = document.getElementById('new-std-name')?.value;
+    if (u) payload = { username: u, password: p, name, role: 'STUDENT' };
+  } else if (inputId === 'new-inst-nfc-uid') {
+    const u = document.getElementById('new-inst-username')?.value;
+    const p = document.getElementById('new-inst-password')?.value;
+    const name = document.getElementById('new-inst-name')?.value;
+    if (u) payload = { username: u, password: p, name, role: 'INSTRUCTOR' };
+  }
+
   openUniversalNfcModal({
     mode: 'FILL_INPUT',
     title: titleText || 'مسح بطاقة الهوية',
     subtitle: 'ضع البطاقة خلف الهاتف لحفظها',
     defaultUid: el?.value || '',
-    onConfirm(uid) {
+    userPayload: payload,
+    onConfirm(uid, msgEl, cardData) {
       if (el) el.value = uid;
       closeUniversalNfcModal();
       return true;
@@ -1436,9 +1549,16 @@ function openDeanBindNfcModal(roleType, targetId) {
     subtitle: `ضع بطاقة (${target.name}) خلف الهاتف`,
     defaultUid: target.nfcUid || '',
     seed: target.id + '_' + target.username,
-    onConfirm(uid, msgEl) {
-      const duplicateStu = (db.students || []).find(s => s.id !== target.id && s.nfcUid && s.nfcUid.toUpperCase() === uid);
-      const duplicateInst = (db.instructors || []).find(i => i.id !== target.id && i.nfcUid && i.nfcUid.toUpperCase() === uid);
+    userPayload: {
+      username: target.username,
+      password: target.password,
+      name: target.name,
+      role: target.role,
+      id: target.id
+    },
+    onConfirm(uid, msgEl, cardData) {
+      const duplicateStu = (db.students || []).find(s => s.id !== target.id && matchesNfcUid(s.nfcUid, uid));
+      const duplicateInst = (db.instructors || []).find(i => i.id !== target.id && matchesNfcUid(i.nfcUid, uid));
       if (duplicateStu || duplicateInst) {
         playNfcBeep(false);
         if (msgEl) {
@@ -1489,13 +1609,70 @@ function openNfcLoginScanner() {
     mode: 'LOGIN',
     title: 'الدخول بالبطاقة الذكية',
     subtitle: 'ضع بطاقة الهوية خلف الهاتف لتسجيل الدخول',
-    onConfirm(uid, msgEl) {
+    onConfirm(uid, msgEl, cardData = {}) {
       const db = readErpDb();
-      const cleanUid = uid.trim().toUpperCase();
+      const cleanUid = (uid || '').trim().toUpperCase();
 
-      // Match Student by nfcUid (or if single card on phone matches)
-      let student = (db.students || []).find(s => s.nfcUid && s.nfcUid.trim().toUpperCase() === cleanUid);
+      // Automatically drop username and password into the login input fields on the screen!
+      const uInput = document.getElementById('login-username');
+      const pInput = document.getElementById('login-password');
+      if (cardData.username && uInput) uInput.value = cardData.username;
+      if (cardData.password && pInput) pInput.value = cardData.password;
+
+      // 1. Direct Credential Match from Card Payload (Works on ANY phone regardless of local storage!)
+      if (cardData.username) {
+        let student = (db.students || []).find(s => (s.username || '').toLowerCase() === cardData.username.toLowerCase());
+        if (student) {
+          if (pInput && student.password) pInput.value = student.password;
+          closeUniversalNfcModal();
+          loginSuccess({
+            id: student.id,
+            collegeId: student.collegeId,
+            name: student.name,
+            stage: student.stage,
+            group: student.group,
+            username: student.username,
+            nfcUid: student.nfcUid || cleanUid,
+            role: 'STUDENT'
+          }, student.username, student.password);
+          return true;
+        }
+
+        let instructor = (db.instructors || []).find(i => (i.username || '').toLowerCase() === cardData.username.toLowerCase());
+        if (instructor) {
+          if (pInput && instructor.password) pInput.value = instructor.password;
+          closeUniversalNfcModal();
+          loginSuccess({
+            id: instructor.id,
+            collegeId: instructor.collegeId,
+            name: instructor.name,
+            title: instructor.title,
+            department: instructor.department,
+            username: instructor.username,
+            nfcUid: instructor.nfcUid || cleanUid,
+            role: 'INSTRUCTOR'
+          }, instructor.username, instructor.password);
+          return true;
+        }
+
+        // Direct fallback login with card credentials even if phone hasn't pulled from cloud yet
+        if (cardData.password) {
+          closeUniversalNfcModal();
+          loginSuccess({
+            id: cardData.studentId || ('user_' + cardData.username),
+            username: cardData.username,
+            name: cardData.name || cardData.username,
+            role: cardData.role || 'STUDENT'
+          }, cardData.username, cardData.password);
+          return true;
+        }
+      }
+
+      // 2. Hardware UID Match normalized across Xiaomi (04:A2:3B...) and Samsung (04A23B...)
+      let student = (db.students || []).find(s => matchesNfcUid(s.nfcUid, cleanUid));
       if (student) {
+        if (uInput) uInput.value = student.username;
+        if (pInput) pInput.value = student.password;
         const parentCollege = (db.colleges || []).find(c => c.id === student.collegeId);
         if (parentCollege && parentCollege.status === 'Paused') {
           playNfcBeep(false);
@@ -1521,8 +1698,10 @@ function openNfcLoginScanner() {
       }
 
       // Match Instructor by nfcUid
-      let instructor = (db.instructors || []).find(i => i.nfcUid && i.nfcUid.trim().toUpperCase() === cleanUid);
+      let instructor = (db.instructors || []).find(i => matchesNfcUid(i.nfcUid, cleanUid));
       if (instructor) {
+        if (uInput) uInput.value = instructor.username;
+        if (pInput) pInput.value = instructor.password;
         const parentCollege = (db.colleges || []).find(c => c.id === instructor.collegeId);
         if (parentCollege && parentCollege.status === 'Paused') {
           playNfcBeep(false);
