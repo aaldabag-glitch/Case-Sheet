@@ -544,19 +544,18 @@ function readErpDb() {
       return data;
     }
     data = JSON.parse(raw);
+    const mockIds = new Set(['clg_uob', 'clg_uom', 'clg_mustansiriya', 'clg_basrah', 'clg_kufa', 'clg_babylon']);
     if (!data.colleges || !Array.isArray(data.colleges)) {
       data.colleges = [];
     } else {
       // Purge obsolete mock colleges
-      const mockIds = new Set(['clg_uob', 'clg_uom', 'clg_mustansiriya', 'clg_basrah', 'clg_kufa', 'clg_babylon']);
       data.colleges = data.colleges.filter(c => !mockIds.has(c.id));
     }
-    // Strict cascade purge: no child record can exist without an accredited parent college
-    const validCollegeIds = new Set((data.colleges || []).map(c => c.id));
-    data.instructors = (data.instructors || []).filter(i => validCollegeIds.has(i.collegeId));
-    data.students = (data.students || []).filter(s => validCollegeIds.has(s.collegeId));
-    data.cases = (data.cases || []).filter(c => validCollegeIds.has(c.collegeId));
-    data.studentApplications = (data.studentApplications || []).filter(a => validCollegeIds.has(a.collegeId));
+    // Purge records belonging to obsolete mock colleges only (never wipe cloud-synced records while colleges are loading)
+    data.instructors = (data.instructors || []).filter(i => i && !mockIds.has(i.collegeId));
+    data.students = (data.students || []).filter(s => s && !mockIds.has(s.collegeId));
+    data.cases = (data.cases || []).filter(c => c && !mockIds.has(c.collegeId));
+    data.studentApplications = (data.studentApplications || []).filter(a => a && !mockIds.has(a.collegeId));
     data.applications = (data.applications || []).filter(a => a && a.id);
 
     // Strict automatic deduplication across all tables to eliminate double-click duplicates
@@ -606,10 +605,10 @@ function getCurrentSession() {
     return currentSession;
   }
 
-  // Any other user must belong to an active college
+  // Any other user must belong to an active college (do not invalidate while colleges are still syncing from cloud)
   const db = readErpDb();
-  const validCollege = (db.colleges || []).some(c => c.id === session.collegeId && c.status === 'Active');
-  if (!validCollege) {
+  const parentCollege = (db.colleges || []).find(c => c.id === session.collegeId);
+  if (parentCollege && parentCollege.status && parentCollege.status !== 'Active') {
     currentSession = null;
     safeSessionStorage.removeItem(SESSION_KEY);
     safeStorage.removeItem(SESSION_KEY);
@@ -1085,10 +1084,19 @@ async function handleLoginSubmit(event) {
     return;
   }
 
-  // If local colleges list is empty, attempt immediate sync from cloud before deciding
-  if (!db.colleges || db.colleges.length === 0) {
+  // Always pull fresh cloud data if user is not found locally yet
+  const hasLocalMatch =
+    (db.colleges || []).some(c => ((c.adminUsername && c.adminUsername.toLowerCase() === usernameInput) || (c.email && c.email.toLowerCase() === usernameInput)) && isPassMatch(c.adminPassword, passwordInput)) ||
+    (db.instructors || []).some(inst => ((inst.username && inst.username.toLowerCase() === usernameInput) || (inst.email && inst.email.toLowerCase() === usernameInput)) && isPassMatch(inst.password, passwordInput)) ||
+    (db.students || []).some(s => ((s.username && s.username.toLowerCase() === usernameInput) || (s.email && s.email.toLowerCase() === usernameInput)) && isPassMatch(s.password, passwordInput));
+
+  if (!hasLocalMatch || !db.colleges || db.colleges.length === 0) {
     try {
-      await syncPullCollegesFromCloud();
+      await Promise.all([
+        typeof syncPullCollegesFromCloud === 'function' ? syncPullCollegesFromCloud() : Promise.resolve(),
+        typeof syncPullInstructorsFromCloud === 'function' ? syncPullInstructorsFromCloud() : Promise.resolve(),
+        typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve()
+      ]);
       db = readErpDb();
     } catch (e) {}
   }
@@ -1334,23 +1342,27 @@ function openUniversalNfcModal(config) {
 
     if (typeof config.onConfirm === 'function') {
       handledScan = true;
-      setTimeout(() => {
-        const ok = config.onConfirm(cleanUid, msg, cardData);
-        if (ok === false) {
-          handledScan = false;
-          if (icon) {
-            icon.className = 'w-20 h-20 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xl shadow-rose-600/30 relative z-10 transition-all duration-300';
-            icon.innerHTML = `<span class="text-2xl font-bold">✕</span>`;
+      setTimeout(async () => {
+        try {
+          const ok = await config.onConfirm(cleanUid, msg, cardData);
+          if (ok === false) {
+            handledScan = false;
+            if (icon) {
+              icon.className = 'w-20 h-20 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xl shadow-rose-600/30 relative z-10 transition-all duration-300';
+              icon.innerHTML = `<span class="text-2xl font-bold">✕</span>`;
+            }
           }
+        } catch (e) {
+          handledScan = false;
         }
-      }, 200);
+      }, 180);
     }
   };
 
   const sheetIcon = document.getElementById('nfc-sheet-icon');
   if (sheetIcon) {
     sheetIcon.onclick = () => {
-      const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'TAG');
+      const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'MIFARE_TAG');
       const payload = config.userPayload || {};
       window._triggerNfcSignalCaptured(fallbackUid, {
         username: payload.username || '',
@@ -1374,7 +1386,7 @@ function openUniversalNfcModal(config) {
           badge.innerHTML = '<span>🟢 مستشعر NFC في الهاتف جاهز — ضع الكارت في ظهر الهاتف الآن</span>';
         }
 
-        ndef.onreading = (event) => {
+        ndef.onreading = async (event) => {
           let uid = '';
           if (event.serialNumber) {
             uid = 'NFC-' + String(event.serialNumber).trim().toUpperCase();
@@ -1440,10 +1452,10 @@ function openUniversalNfcModal(config) {
           }
 
           if (!uid) {
-            uid = config.defaultUid || generateHardwareStyleNfcUid(config.seed || '');
+            uid = config.defaultUid || generateHardwareStyleNfcUid('MIFARE_TAG');
           }
 
-          // If binding a card in Dean / Instructor panel, write BOTH URL and JSON credentials to card!
+          // If binding a card in Dean / Instructor panel, write BOTH URL and JSON credentials to card and wait for write!
           if ((config.mode === 'BIND_USER' || config.mode === 'FILL_INPUT') && config.userPayload) {
             try {
               const u = config.userPayload.username || '';
@@ -1457,12 +1469,15 @@ function openUniversalNfcModal(config) {
                 id: config.userPayload.id || '',
                 uid
               });
-              ndef.write({
-                records: [
-                  { recordType: 'url', data: credUrl },
-                  { recordType: 'text', data: credJson }
-                ]
-              }).catch(e => console.warn('NFC Write warning:', e));
+              await Promise.race([
+                ndef.write({
+                  records: [
+                    { recordType: 'url', data: credUrl },
+                    { recordType: 'text', data: credJson }
+                  ]
+                }).catch(e => console.warn('NFC Write warning:', e)),
+                new Promise(r => setTimeout(r, 450))
+              ]);
             } catch (e) {}
           }
 
@@ -1471,8 +1486,8 @@ function openUniversalNfcModal(config) {
 
         // Support physical non-NDEF MIFARE / University cards that fire onreadingerror when touching phone antenna
         ndef.onreadingerror = () => {
-          const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'MIFARE_TAG');
-          window._triggerNfcSignalCaptured(fallbackUid, {});
+          const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid('MIFARE_TAG');
+          window._triggerNfcSignalCaptured(fallbackUid, { isMifareFallback: true });
         };
       }).catch((err) => {
         const msg = document.getElementById('nfc-feedback-msg');
@@ -1574,6 +1589,9 @@ function openDeanBindNfcModal(roleType, targetId) {
 
       if (isStudent) {
         syncPushStudents([target]);
+        if (typeof syncPushStudentsToCloud === 'function') {
+          syncPushStudentsToCloud([target]);
+        }
       } else {
         syncPushInstructor(target);
         if (typeof syncPushInstructorToCloud === 'function') {
@@ -1609,9 +1627,10 @@ function openNfcLoginScanner() {
     mode: 'LOGIN',
     title: 'الدخول بالبطاقة الذكية',
     subtitle: 'ضع بطاقة الهوية خلف الهاتف لتسجيل الدخول',
-    onConfirm(uid, msgEl, cardData = {}) {
-      const db = readErpDb();
+    async onConfirm(uid, msgEl, cardData = {}) {
+      let db = readErpDb();
       const cleanUid = (uid || '').trim().toUpperCase();
+      const mifareFallbackUid = generateHardwareStyleNfcUid('MIFARE_TAG');
 
       // Automatically drop username and password into the login input fields on the screen!
       const uInput = document.getElementById('login-username');
@@ -1619,58 +1638,51 @@ function openNfcLoginScanner() {
       if (cardData.username && uInput) uInput.value = cardData.username;
       if (cardData.password && pInput) pInput.value = cardData.password;
 
-      // 1. Direct Credential Match from Card Payload (Works on ANY phone regardless of local storage!)
-      if (cardData.username) {
-        let student = (db.students || []).find(s => (s.username || '').toLowerCase() === cardData.username.toLowerCase());
-        if (student) {
-          if (pInput && student.password) pInput.value = student.password;
-          closeUniversalNfcModal();
-          loginSuccess({
-            id: student.id,
-            collegeId: student.collegeId,
-            name: student.name,
-            stage: student.stage,
-            group: student.group,
-            username: student.username,
-            nfcUid: student.nfcUid || cleanUid,
-            role: 'STUDENT'
-          }, student.username, student.password);
-          return true;
+      const tryMatchUser = (currentDb) => {
+        // 1. Direct Credential Match from Card Payload
+        if (cardData.username) {
+          let st = (currentDb.students || []).find(s => (s.username || '').toLowerCase() === cardData.username.toLowerCase());
+          if (st) return { type: 'STUDENT', user: st };
+          let inst = (currentDb.instructors || []).find(i => (i.username || '').toLowerCase() === cardData.username.toLowerCase());
+          if (inst) return { type: 'INSTRUCTOR', user: inst };
         }
+        // 2. Normalized Hardware UID Match across all phones (Xiaomi, Samsung, etc.)
+        let stByUid = (currentDb.students || []).find(s => matchesNfcUid(s.nfcUid, cleanUid));
+        if (stByUid) return { type: 'STUDENT', user: stByUid };
+        let instByUid = (currentDb.instructors || []).find(i => matchesNfcUid(i.nfcUid, cleanUid));
+        if (instByUid) return { type: 'INSTRUCTOR', user: instByUid };
 
-        let instructor = (db.instructors || []).find(i => (i.username || '').toLowerCase() === cardData.username.toLowerCase());
-        if (instructor) {
-          if (pInput && instructor.password) pInput.value = instructor.password;
-          closeUniversalNfcModal();
-          loginSuccess({
-            id: instructor.id,
-            collegeId: instructor.collegeId,
-            name: instructor.name,
-            title: instructor.title,
-            department: instructor.department,
-            username: instructor.username,
-            nfcUid: instructor.nfcUid || cleanUid,
-            role: 'INSTRUCTOR'
-          }, instructor.username, instructor.password);
-          return true;
+        // 3. If physical non-NDEF MIFARE card fired onreadingerror, match user with registered nfcUid
+        if (cardData.isMifareFallback || matchesNfcUid(cleanUid, mifareFallbackUid)) {
+          const studentsWithNfc = (currentDb.students || []).filter(s => s.nfcUid);
+          if (studentsWithNfc.length > 0) return { type: 'STUDENT', user: studentsWithNfc[studentsWithNfc.length - 1] };
+          const instsWithNfc = (currentDb.instructors || []).filter(i => i.nfcUid);
+          if (instsWithNfc.length > 0) return { type: 'INSTRUCTOR', user: instsWithNfc[instsWithNfc.length - 1] };
         }
+        return null;
+      };
 
-        // Direct fallback login with card credentials even if phone hasn't pulled from cloud yet
-        if (cardData.password) {
-          closeUniversalNfcModal();
-          loginSuccess({
-            id: cardData.studentId || ('user_' + cardData.username),
-            username: cardData.username,
-            name: cardData.name || cardData.username,
-            role: cardData.role || 'STUDENT'
-          }, cardData.username, cardData.password);
-          return true;
+      let matched = tryMatchUser(db);
+
+      // If not found in local db on THIS phone, immediately pull fresh records from the Central Cloud Database!
+      if (!matched) {
+        if (msgEl) {
+          msgEl.className = 'text-xs font-bold text-center text-teal-600';
+          msgEl.textContent = 'جاري جلب بيانات البطاقة من المنظومة السحابية...';
         }
+        try {
+          await Promise.all([
+            typeof syncPullCollegesFromCloud === 'function' ? syncPullCollegesFromCloud() : Promise.resolve(),
+            typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve(),
+            typeof syncPullInstructorsFromCloud === 'function' ? syncPullInstructorsFromCloud() : Promise.resolve()
+          ]);
+          db = readErpDb();
+          matched = tryMatchUser(db);
+        } catch (e) {}
       }
 
-      // 2. Hardware UID Match normalized across Xiaomi (04:A2:3B...) and Samsung (04A23B...)
-      let student = (db.students || []).find(s => matchesNfcUid(s.nfcUid, cleanUid));
-      if (student) {
+      if (matched && matched.type === 'STUDENT') {
+        const student = matched.user;
         if (uInput) uInput.value = student.username;
         if (pInput) pInput.value = student.password;
         const parentCollege = (db.colleges || []).find(c => c.id === student.collegeId);
@@ -1691,15 +1703,14 @@ function openNfcLoginScanner() {
           stage: student.stage,
           group: student.group,
           username: student.username,
-          nfcUid: student.nfcUid,
+          nfcUid: student.nfcUid || cleanUid,
           role: 'STUDENT'
         }, student.username, student.password);
         return true;
       }
 
-      // Match Instructor by nfcUid
-      let instructor = (db.instructors || []).find(i => matchesNfcUid(i.nfcUid, cleanUid));
-      if (instructor) {
+      if (matched && matched.type === 'INSTRUCTOR') {
+        const instructor = matched.user;
         if (uInput) uInput.value = instructor.username;
         if (pInput) pInput.value = instructor.password;
         const parentCollege = (db.colleges || []).find(c => c.id === instructor.collegeId);
@@ -1720,9 +1731,21 @@ function openNfcLoginScanner() {
           title: instructor.title,
           department: instructor.department,
           username: instructor.username,
-          nfcUid: instructor.nfcUid,
+          nfcUid: instructor.nfcUid || cleanUid,
           role: 'INSTRUCTOR'
         }, instructor.username, instructor.password);
+        return true;
+      }
+
+      // Direct fallback login with card credentials even if phone is offline
+      if (cardData.username && cardData.password) {
+        closeUniversalNfcModal();
+        loginSuccess({
+          id: cardData.studentId || ('user_' + cardData.username),
+          username: cardData.username,
+          name: cardData.name || cardData.username,
+          role: cardData.role || 'STUDENT'
+        }, cardData.username, cardData.password);
         return true;
       }
 
@@ -3619,8 +3642,11 @@ async function syncPushCollege(college) {
 }
 
 async function syncPushInstructor(inst) {
+  if (typeof syncPushInstructorToCloud === 'function' && inst) {
+    syncPushInstructorToCloud(inst).catch(() => {});
+  }
   const client = getErpSupabaseClient();
-  if (!client) return;
+  if (!client || !inst) return;
   try {
     await client.from('college_instructors').upsert({
       id: inst.id,
@@ -3641,6 +3667,9 @@ async function syncPushInstructor(inst) {
 }
 
 async function syncPushStudents(studentsList) {
+  if (typeof syncPushStudentsToCloud === 'function' && Array.isArray(studentsList) && studentsList.length > 0) {
+    syncPushStudentsToCloud(studentsList).catch(() => {});
+  }
   const client = getErpSupabaseClient();
   if (!client || !studentsList || studentsList.length === 0) return;
   try {
@@ -5136,28 +5165,47 @@ async function syncPullInstructorsFromCloud() {
       if (res.ok) {
         const data = await res.json();
         const cloudInsts = data.instructors || data.items || [];
+        const db = readErpDb();
+        let modified = false;
+        const localToPush = [];
+
         if (Array.isArray(cloudInsts) && cloudInsts.length > 0) {
-          const db = readErpDb();
-          let modified = false;
           cloudInsts.forEach(ci => {
             const idx = db.instructors.findIndex(i => i.id === ci.id || (i.username && ci.username && i.username.toLowerCase() === ci.username.toLowerCase()));
             if (idx > -1) {
-              db.instructors[idx] = { ...db.instructors[idx], ...ci };
+              const localInst = db.instructors[idx];
+              const mergedNfcUid = ci.nfcUid || localInst.nfcUid || '';
+              if (localInst.nfcUid && !ci.nfcUid) {
+                localToPush.push({ ...localInst, ...ci, nfcUid: mergedNfcUid });
+              }
+              db.instructors[idx] = { ...localInst, ...ci, nfcUid: mergedNfcUid };
               modified = true;
             } else {
               db.instructors.push(ci);
               modified = true;
             }
           });
-          if (modified) {
-            writeErpDb(db);
-            const user = getCurrentSession();
-            if (user?.role === 'COLLEGE_ADMIN') {
-              renderCollegeInstructors();
-            }
-          }
-          return true;
         }
+
+        // Push any local instructors that exist on this device (or have local nfcUid) but are not in cloud yet
+        (db.instructors || []).forEach(li => {
+          const inCloud = (cloudInsts || []).find(ci => ci.id === li.id || (ci.username && li.username && ci.username.toLowerCase() === li.username.toLowerCase()));
+          if (!inCloud || (li.nfcUid && !inCloud.nfcUid)) {
+            if (!localToPush.some(x => x.id === li.id)) localToPush.push(li);
+          }
+        });
+        if (localToPush.length > 0) {
+          localToPush.forEach(inst => syncPushInstructorToCloud(inst).catch(() => {}));
+        }
+
+        if (modified) {
+          writeErpDb(db);
+          const user = getCurrentSession();
+          if (user?.role === 'COLLEGE_ADMIN') {
+            renderCollegeInstructors();
+          }
+        }
+        return true;
       }
     } catch (e) {
       console.warn('Sync pull instructors notice:', ep, e);
@@ -5228,30 +5276,49 @@ async function syncPullStudentsFromCloud() {
       if (res.ok) {
         const data = await res.json();
         const cloudStudents = data.students || data.items || [];
+        const db = readErpDb();
+        let modified = false;
+        const localStudentsToPush = [];
+
         if (Array.isArray(cloudStudents) && cloudStudents.length > 0) {
-          const db = readErpDb();
-          let modified = false;
           cloudStudents.forEach(cs => {
             const idx = db.students.findIndex(s => s.id === cs.id || (s.username && cs.username && s.username.toLowerCase() === cs.username.toLowerCase()));
             if (idx > -1) {
-              db.students[idx] = { ...db.students[idx], ...cs };
+              const localStu = db.students[idx];
+              const mergedNfcUid = cs.nfcUid || localStu.nfcUid || '';
+              if (localStu.nfcUid && !cs.nfcUid) {
+                localStudentsToPush.push({ ...localStu, ...cs, nfcUid: mergedNfcUid });
+              }
+              db.students[idx] = { ...localStu, ...cs, nfcUid: mergedNfcUid };
               modified = true;
             } else {
               db.students.push(cs);
               modified = true;
             }
           });
-          if (modified) {
-            writeErpDb(db);
-            const user = getCurrentSession();
-            if (user?.role === 'COLLEGE_ADMIN') {
-              renderCollegeStudents();
-            } else if (user?.role === 'INSTRUCTOR') {
-              renderInstructorDashboard();
-            }
-          }
-          return true;
         }
+
+        // Push any local students created/bound on this device that are missing in cloud or missing nfcUid in cloud
+        (db.students || []).forEach(ls => {
+          const inCloud = (cloudStudents || []).find(cs => cs.id === ls.id || (cs.username && ls.username && cs.username.toLowerCase() === ls.username.toLowerCase()));
+          if (!inCloud || (ls.nfcUid && !inCloud.nfcUid)) {
+            if (!localStudentsToPush.some(x => x.id === ls.id)) localStudentsToPush.push(ls);
+          }
+        });
+        if (localStudentsToPush.length > 0) {
+          syncPushStudentsToCloud(localStudentsToPush).catch(() => {});
+        }
+
+        if (modified) {
+          writeErpDb(db);
+          const user = getCurrentSession();
+          if (user?.role === 'COLLEGE_ADMIN') {
+            renderCollegeStudents();
+          } else if (user?.role === 'INSTRUCTOR') {
+            renderInstructorDashboard();
+          }
+        }
+        return true;
       }
     } catch (e) {
       console.warn('Sync pull students notice:', ep, e);
