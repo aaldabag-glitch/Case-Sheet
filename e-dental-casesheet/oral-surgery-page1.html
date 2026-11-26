@@ -256,14 +256,7 @@
           </td>
           <td class="w-16 font-bold bg-slate-100 text-center">Age:</td>
           <td class="w-28">
-            <select id="bio-age" class="select-clean">
-              <option value="18">18 - 20 سنة</option>
-              <option value="25" selected>21 - 30 سنة (شاب)</option>
-              <option value="35">31 - 40 سنة</option>
-              <option value="45">41 - 50 سنة</option>
-              <option value="55">51 - 60 سنة</option>
-              <option value="65">> 60 سنة (مسن)</option>
-            </select>
+            <input type="number" id="bio-age" min="1" max="120" class="input-clean text-center font-bold font-latin" value="25" placeholder="العمر بالسنين">
           </td>
           <td class="w-16 font-bold bg-slate-100 text-center">Sex:</td>
           <td class="w-28">
@@ -365,8 +358,22 @@
 
           <!-- History of Present Illness (H.P.I) Header -->
           <tr>
-            <td colspan="2" class="bg-slate-200 font-bold text-[11px] text-[#0f2d59] font-latin">
-              History of Present Illness (H.P.I - Pain & Symptom Analysis)
+            <td colspan="2" class="bg-slate-200 font-bold text-[11px] text-[#0f2d59] font-latin p-1.5">
+              <div class="flex items-center justify-between">
+                <span>History of Present Illness (H.P.I - Pain & Symptom Analysis)</span>
+                <div class="flex items-center gap-1.5">
+                  <label for="page1-pain-status" class="text-[10px] font-bold text-slate-700">تقييم الألم:</label>
+                  <select id="page1-pain-status" class="p-0.5 px-2 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800">
+                    <option value="pain" selected>🚨 يوجد ألم (Pain Present)</option>
+                    <option value="no-pain">🟢 لا يوجد ألم (No Pain - قلع اختياري)</option>
+                  </select>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr id="page1-no-pain-row" class="hidden">
+            <td colspan="2" class="p-2 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs font-bold">
+              🟢 تم توثيق الحالة: <strong>بدون ألم (No Pain Recorded)</strong> — حقول تحليل نوبة الألم خاملة لحالات القلع الاختياري/التعويضي.
             </td>
           </tr>
 
@@ -1062,6 +1069,55 @@
         console.error(e);
       }
     });
+
+    // H.P.I Pain Controller (Elective / No Pain)
+    (function() {
+      const cc = document.getElementById('cc-dropdown');
+      const ccText = document.getElementById('cc-text');
+      const painSel = document.getElementById('page1-pain-status');
+      const noPainRow = document.getElementById('page1-no-pain-row');
+      if (!painSel) return;
+
+      const hpiInputs = document.querySelectorAll('#hpi-site, #hpi-severity, #hpi-onset, #hpi-aggravating, #hpi-duration, #hpi-relieving, #hpi-character, #hpi-frequency, #hpi-associated');
+
+      function setPage1Mode(isNoPain, updateTxt) {
+        if (isNoPain) {
+          painSel.value = 'no-pain';
+          painSel.className = 'p-0.5 px-2 rounded text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800';
+          if (noPainRow) noPainRow.classList.remove('hidden');
+          hpiInputs.forEach(el => {
+            el.disabled = true;
+            el.closest('tr')?.classList.add('opacity-40');
+          });
+          if (updateTxt && ccText) ccText.value = 'المريض يطلب قلع السن لغرض اختياري/تعويضي بدون ألم حالياً (Elective Extraction, No pain present).';
+        } else {
+          painSel.value = 'pain';
+          painSel.className = 'p-0.5 px-2 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800';
+          if (noPainRow) noPainRow.classList.add('hidden');
+          hpiInputs.forEach(el => {
+            el.disabled = false;
+            el.closest('tr')?.classList.remove('opacity-40');
+          });
+          if (updateTxt && ccText && ccText.value.includes('No pain')) ccText.value = 'المريض يشكو من ألم متزايد في الضرس السفلي يمنعه من النوم والمضغ منذ يومين.';
+        }
+      }
+
+      painSel.addEventListener('change', () => setPage1Mode(painSel.value === 'no-pain', true));
+      if (cc) {
+        cc.addEventListener('change', () => {
+          const v = cc.value.toLowerCase();
+          if (v.includes('اختياري') || v.includes('طقم تعويضي') || v.includes('تقويم')) setPage1Mode(true, true);
+          else if (v.includes('ألم') || v.includes('toothache')) setPage1Mode(false, true);
+        });
+      }
+      if (ccText) {
+        ccText.addEventListener('input', () => {
+          const t = ccText.value.toLowerCase();
+          if (t.includes('no pain') || t.includes('لا يوجد') || t.includes('بدون')) setPage1Mode(true, false);
+          else if (t.includes('pain') || t.includes('ألم')) setPage1Mode(false, false);
+        });
+      }
+    })();
   </script>
 </body>
 </html>

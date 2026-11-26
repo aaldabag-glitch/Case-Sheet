@@ -282,12 +282,7 @@
             </td>
             <td class="w-16 font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Age:</td>
             <td class="w-28 p-1.5 border border-slate-800">
-              <select class="w-full p-1 border border-slate-300 rounded text-xs font-bold">
-                <option selected>25 سنة (شاب)</option>
-                <option>35 سنة</option>
-                <option>45 سنة</option>
-                <option>55 سنة</option>
-              </select>
+              <input type="number" min="1" max="120" class="w-full p-1 border border-slate-300 rounded text-xs font-bold text-center font-latin" value="25" placeholder="العمر">
             </td>
             <td class="w-16 font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Sex:</td>
             <td class="w-28 p-1.5 border border-slate-800">
@@ -340,20 +335,39 @@
           <div class="bg-white p-2 rounded border border-slate-300">
             <div class="flex items-center gap-2 mb-1">
               <span class="text-xs font-bold text-[#0f2d59]">Chief Complaint (C.C):</span>
-              <select class="flex-1 p-1 bg-sky-50 border border-sky-300 rounded text-xs font-bold text-sky-900">
+              <select id="complete-cc-select" class="flex-1 p-1 bg-sky-50 border border-sky-300 rounded text-xs font-bold text-sky-900">
                 <option selected>ألم سني حاد في الضرس السفلي يمنعه من النوم (Severe Toothache)</option>
                 <option>تورم وانتفاخ لثوي أو وجهي (Facial / Intraoral Swelling)</option>
                 <option>سن مكسور أو جذر متبقي (Broken Tooth / Retained Root)</option>
+                <option>طلب قلع سني اختياري (Elective Extraction Request)</option>
+                <option>قلع لتهيئة طقم تعويضي (Prosthetic Clearance for Denture)</option>
+                <option>قلع موصى به لتقويم الأسنان (Orthodontic Extraction Recommendation)</option>
                 <option>ألم ضرس عقل مطمور (Impacted Wisdom)</option>
               </select>
             </div>
-            <textarea rows="1" class="w-full p-1 border border-slate-300 rounded text-xs font-latin">Patient complains of severe throbbing pain in lower right molar preventing sleep for 2 days.</textarea>
+            <textarea id="complete-cc-text" rows="1" class="w-full p-1 border border-slate-300 rounded text-xs font-latin">Patient complains of severe throbbing pain in lower right molar preventing sleep for 2 days.</textarea>
           </div>
 
           <!-- H.P.I Grid -->
-          <div class="bg-white p-2 rounded border border-slate-300">
-            <span class="text-xs font-bold text-[#0f2d59] block pb-1 border-b border-slate-200 mb-1">History of Present Illness (H.P.I):</span>
-            <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="bg-white p-2 rounded border border-slate-300 space-y-1.5" id="complete-hpi-container">
+            <div class="flex items-center justify-between pb-1 border-b border-slate-200">
+              <span class="text-xs font-bold text-[#0f2d59]">History of Present Illness (H.P.I - Pain Analysis):</span>
+              <div class="flex items-center gap-1.5">
+                <label for="complete-pain-status" class="text-[10px] font-bold text-slate-600">حالة الألم:</label>
+                <select id="complete-pain-status" class="p-0.5 px-2 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800">
+                  <option value="pain" selected>🚨 يوجد ألم (Pain Present)</option>
+                  <option value="no-pain">🟢 لا يوجد ألم (No Pain - قلع اختياري)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- No Pain Banner -->
+            <div id="complete-no-pain-banner" class="hidden p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded text-xs font-bold flex items-center justify-between">
+              <span>🟢 الحالة بدون ألم سني (No Pain Recorded) — تم تعطيل حقول تحليل الألم لحالة القلع الاختياري/التعويضي.</span>
+              <span class="text-[10px] bg-emerald-200 px-1.5 py-0.5 rounded">Asymptomatic</span>
+            </div>
+
+            <div id="complete-hpi-fields" class="grid grid-cols-3 gap-2 text-xs transition-opacity duration-200">
               <div><span class="font-bold text-[10px] block">Site & Radiation:</span><select class="select-clean"><option selected>Localized to Lower Right Quadrant</option></select></div>
               <div><span class="font-bold text-[10px] block">Severity (1-10):</span><select class="select-clean font-bold text-red-700"><option selected>Score 8/10 (Severe Pain)</option></select></div>
               <div><span class="font-bold text-[10px] block">Onset:</span><select class="select-clean"><option selected>Spontaneous (تلقائي)</option></select></div>
@@ -913,6 +927,50 @@
       }
       return sum;
     }
+
+    // H.P.I Pain Controller (Elective / No Pain)
+    (function() {
+      const cc = document.getElementById('complete-cc-select');
+      const ccText = document.getElementById('complete-cc-text');
+      const painSel = document.getElementById('complete-pain-status');
+      const banner = document.getElementById('complete-no-pain-banner');
+      const fields = document.getElementById('complete-hpi-fields');
+      if (!painSel || !fields) return;
+
+      function setMode(isNoPain, updateTxt) {
+        if (isNoPain) {
+          painSel.value = 'no-pain';
+          painSel.className = 'p-0.5 px-2 rounded text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800';
+          if (banner) banner.classList.remove('hidden');
+          fields.classList.add('opacity-30', 'pointer-events-none', 'grayscale');
+          fields.querySelectorAll('select, input').forEach(el => el.disabled = true);
+          if (updateTxt && ccText) ccText.value = 'Patient requests extraction for prosthetic/elective reasons. No pain reported.';
+        } else {
+          painSel.value = 'pain';
+          painSel.className = 'p-0.5 px-2 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800';
+          if (banner) banner.classList.add('hidden');
+          fields.classList.remove('opacity-30', 'pointer-events-none', 'grayscale');
+          fields.querySelectorAll('select, input').forEach(el => el.disabled = false);
+          if (updateTxt && ccText && ccText.value.includes('No pain')) ccText.value = 'Patient complains of severe throbbing pain in lower right molar preventing sleep for 2 days.';
+        }
+      }
+
+      painSel.addEventListener('change', () => setMode(painSel.value === 'no-pain', true));
+      if (cc) {
+        cc.addEventListener('change', () => {
+          const v = cc.value.toLowerCase();
+          if (v.includes('اختياري') || v.includes('طقم تعويضي') || v.includes('تقويم')) setMode(true, true);
+          else if (v.includes('ألم') || v.includes('toothache')) setMode(false, true);
+        });
+      }
+      if (ccText) {
+        ccText.addEventListener('input', () => {
+          const t = ccText.value.toLowerCase();
+          if (t.includes('no pain') || t.includes('لا يوجد') || t.includes('بدون')) setMode(true, false);
+          else if (t.includes('pain') || t.includes('ألم')) setMode(false, false);
+        });
+      }
+    })();
   </script>
 </body>
 </html>

@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderStudentRecentCases();
     renderStudentClinicalLog();
     renderStudentGradesHistory();
+    setupHpiPainController();
     initIcons();
   }
 
@@ -757,6 +758,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       document.body.classList.add('overflow-hidden');
       initIcons();
+      setupHpiPainController();
 
       showToast(`تم فتح الطبلة السريرية: ${sheet.titleAr}`, 'info');
     } catch (err) {
@@ -1564,6 +1566,105 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const percentage = Math.round((state.stats.approvedRequirements / state.stats.totalRequired) * 100);
     if (statProgressPercent) statProgressPercent.textContent = `${percentage}%`;
+  }
+
+  // ========================================================================
+  // SMART CHIEF COMPLAINT & H.P.I PAIN CONTROLLER (ELECTIVE / NO PAIN LOGIC)
+  // ========================================================================
+  function setupHpiPainController() {
+    const aqCc = document.getElementById('aq-cc');
+    const aqCcText = document.getElementById('aq-cc-text');
+    const painStatusSelect = document.getElementById('aq-pain-status');
+    const noPainBanner = document.getElementById('aq-no-pain-banner');
+    const hpiGrid = document.getElementById('aq-hpi-fields-grid');
+    const hpiIcon = document.getElementById('aq-hpi-icon');
+
+    if (!painStatusSelect || !hpiGrid) return;
+
+    const hpiInputs = hpiGrid.querySelectorAll('select, input');
+
+    function setPainMode(isNoPain, updateText = false) {
+      if (isNoPain) {
+        painStatusSelect.value = 'no-pain';
+        painStatusSelect.className = 'p-1 px-2.5 rounded-lg text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800 transition-all cursor-pointer';
+        if (noPainBanner) noPainBanner.classList.remove('hidden');
+        hpiGrid.classList.add('opacity-35', 'pointer-events-none', 'grayscale');
+        hpiInputs.forEach(el => el.disabled = true);
+        if (hpiIcon) {
+          hpiIcon.setAttribute('data-lucide', 'shield-check');
+          hpiIcon.className = 'w-3.5 h-3.5 text-emerald-600';
+        }
+
+        if (updateText && aqCcText) {
+          aqCcText.value = 'المريض يطلب قلع السن لغرض تعويضي/اختياري ولا يشكو من أي ألم حالياً (Patient requests extraction for elective/prosthetic reasons, No pain present).';
+        }
+      } else {
+        painStatusSelect.value = 'pain';
+        painStatusSelect.className = 'p-1 px-2.5 rounded-lg text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800 transition-all cursor-pointer';
+        if (noPainBanner) noPainBanner.classList.add('hidden');
+        hpiGrid.classList.remove('opacity-35', 'pointer-events-none', 'grayscale');
+        hpiInputs.forEach(el => el.disabled = false);
+        if (hpiIcon) {
+          hpiIcon.setAttribute('data-lucide', 'activity');
+          hpiIcon.className = 'w-3.5 h-3.5 text-rose-600';
+        }
+
+        if (updateText && aqCcText && aqCcText.value.includes('No pain')) {
+          aqCcText.value = 'المريض يشكو من ألم متزايد في الضرس السفلي يمنعه من النوم والمضغ منذ يومين.';
+        }
+      }
+      initIcons();
+    }
+
+    // Prevent duplicate event attachments
+    if (!painStatusSelect.dataset.hpiBound) {
+      painStatusSelect.dataset.hpiBound = 'true';
+
+      // 1. Pain Status select change
+      painStatusSelect.addEventListener('change', (e) => {
+        setPainMode(e.target.value === 'no-pain', true);
+      });
+
+      // 2. Chief Complaint select change
+      if (aqCc) {
+        aqCc.addEventListener('change', () => {
+          const val = aqCc.value.toLowerCase();
+          const isElectiveOrNoPain = val.includes('اختياري') || 
+                                     val.includes('elective') || 
+                                     val.includes('طقم تعويضي') || 
+                                     val.includes('prosthetic') || 
+                                     val.includes('تقويم') || 
+                                     val.includes('orthodontic');
+          if (isElectiveOrNoPain) {
+            setPainMode(true, true);
+          } else if (val.includes('ألم') || val.includes('pain') || val.includes('toothache') || val.includes('swelling')) {
+            setPainMode(false, true);
+          }
+        });
+      }
+
+      // 3. User typing in Chief Complaint text (detects "no pain" / "لا يوجد ألم" / "بدون ألم")
+      if (aqCcText) {
+        aqCcText.addEventListener('input', () => {
+          const txt = aqCcText.value.toLowerCase().trim();
+          if (txt.includes('no pain') || txt.includes('لا يوجد الم') || txt.includes('لا يوجد ألم') || txt.includes('بدون الم') || txt.includes('بدون ألم')) {
+            setPainMode(true, false);
+          } else if (txt.includes('pain') || txt.includes('ألم') || txt.includes('الم')) {
+            if (painStatusSelect.value === 'no-pain' && !txt.includes('no pain') && !txt.includes('لا يوجد') && !txt.includes('بدون')) {
+              setPainMode(false, false);
+            }
+          }
+        });
+      }
+    }
+
+    // Initial state evaluation
+    if (aqCc) {
+      const val = aqCc.value.toLowerCase();
+      if (val.includes('اختياري') || val.includes('طقم تعويضي') || val.includes('تقويم')) {
+        setPainMode(true, false);
+      }
+    }
   }
 
   // ========================================================================

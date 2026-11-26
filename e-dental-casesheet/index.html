@@ -651,14 +651,7 @@
                     </td>
                     <td class="w-16 font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Age:</td>
                     <td class="w-28 p-1.5 border border-slate-800">
-                      <select id="aq-age" class="w-full p-1 border border-slate-300 rounded text-xs font-bold">
-                        <option value="18">18 - 20 سنة</option>
-                        <option value="25" selected>21 - 30 سنة (شاب)</option>
-                        <option value="35">31 - 40 سنة</option>
-                        <option value="45">41 - 50 سنة</option>
-                        <option value="55">51 - 60 سنة</option>
-                        <option value="65">> 60 سنة (مسن)</option>
-                      </select>
+                      <input type="number" id="aq-age" min="1" max="120" class="w-full p-1 border border-slate-300 rounded text-xs font-bold text-center font-latin" value="25" placeholder="مثال: 11" title="اكتب عمر المريض بحرية بالسنين">
                     </td>
                     <td class="w-16 font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Sex:</td>
                     <td class="w-28 p-1.5 border border-slate-800">
@@ -744,11 +737,31 @@
                   </div>
 
                   <!-- History of Present Illness (H.P.I) Grid -->
-                  <div class="bg-white p-2 rounded border border-slate-300 space-y-1.5">
-                    <span class="text-xs font-bold text-[#0f2d59] block pb-1 border-b border-slate-200">
-                      History of Present Illness (H.P.I - Pain & Symptom Analysis):
-                    </span>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+                  <div class="bg-white p-2 rounded border border-slate-300 space-y-2" id="aq-hpi-container">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
+                      <span class="text-xs font-bold text-[#0f2d59] flex items-center gap-1.5">
+                        <i data-lucide="activity" class="w-3.5 h-3.5 text-rose-600" id="aq-hpi-icon"></i>
+                        <span>History of Present Illness (H.P.I - Pain & Symptom Analysis):</span>
+                      </span>
+                      <div class="flex items-center gap-2">
+                        <label for="aq-pain-status" class="text-[11px] font-bold text-slate-700">تقييم وجود الألم:</label>
+                        <select id="aq-pain-status" class="p-1 px-2.5 rounded-lg text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800 transition-all cursor-pointer">
+                          <option value="pain" selected>🚨 يوجد ألم (Pain Present - تحليل الأعراض)</option>
+                          <option value="no-pain">🟢 لا يوجد ألم (No Pain - قلع اختياري/تعويضي)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <!-- No Pain Active Notice Banner -->
+                    <div id="aq-no-pain-banner" class="hidden p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-bold flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        <span class="text-base">🟢</span>
+                        <span>تم توثيق الحالة: <strong>بدون ألم (No Pain Recorded)</strong> — حقول تحليل نوبة الألم خاملة لحالات القلع الاختياري/التعويضي.</span>
+                      </div>
+                      <span class="text-[10px] bg-emerald-200/80 px-2 py-0.5 rounded-full font-latin">Asymptomatic Case</span>
+                    </div>
+
+                    <div id="aq-hpi-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs transition-opacity duration-200">
                       <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Site & Radiation:</label>
                         <select id="aq-hpi-site" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px] font-semibold">
