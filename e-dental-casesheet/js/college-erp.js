@@ -2892,7 +2892,7 @@ function renderInstructorDashboard() {
   const db = readErpDb();
 
   document.getElementById('inst-doctor-name').textContent = user.name;
-  document.getElementById('inst-college-tag').textContent = `${user.collegeName} • ${user.department}`;
+  document.getElementById('inst-college-tag').textContent = user.department ? `${user.collegeName} • ${user.department}` : (user.collegeName || 'المشرف السريري');
 
   if (typeof window.populateInstructorGroupOptions === 'function') {
     window.populateInstructorGroupOptions();
