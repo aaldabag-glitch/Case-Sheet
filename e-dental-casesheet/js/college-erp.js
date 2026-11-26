@@ -236,68 +236,7 @@ window.selectSavedAccount = selectSavedAccount;
 
 function renderSavedAccountsList() {
   const wrapper = document.getElementById('saved-accounts-wrapper');
-  const listEl = document.getElementById('saved-accounts-list');
-  const mainBadge = document.getElementById('saved-account-main-badge');
-  if (!listEl) return;
-
-  const accounts = getSavedAccounts();
-  // Strict Device Isolation: If no accounts are saved on THIS device, hide the whole box!
-  if (!accounts || accounts.length === 0) {
-    if (wrapper) wrapper.classList.add('hidden');
-    listEl.innerHTML = '';
-    return;
-  }
-
-  if (wrapper) wrapper.classList.remove('hidden');
-
-  // Dynamic avatar badge from the first account saved on this PC
-  if (mainBadge && accounts[0] && accounts[0].username) {
-    mainBadge.textContent = accounts[0].username.charAt(0).toUpperCase();
-  }
-
-  listEl.innerHTML = accounts.map(acc => {
-    let roleBadge = 'طالب';
-    let roleBg = 'bg-indigo-100 text-indigo-800 border-indigo-200';
-    let avatarBg = 'bg-indigo-600 text-white';
-
-    if (acc.role === 'SUPER_ADMIN') {
-      roleBadge = '👑 الإدارة المركزية';
-      roleBg = 'bg-amber-100 text-amber-900 border-amber-200';
-      avatarBg = 'bg-amber-600 text-white shadow-amber-600/30';
-    } else if (acc.role === 'COLLEGE_ADMIN') {
-      roleBadge = '🏛️ عميد الكلية';
-      roleBg = 'bg-teal-100 text-teal-900 border-teal-200';
-      avatarBg = 'bg-teal-700 text-white shadow-teal-700/30';
-    } else if (acc.role === 'INSTRUCTOR') {
-      roleBadge = '👨‍🏫 تدريسي';
-      roleBg = 'bg-sky-100 text-sky-900 border-sky-200';
-      avatarBg = 'bg-sky-700 text-white shadow-sky-700/30';
-    }
-
-    const firstChar = (acc.username || 'A').charAt(0).toUpperCase();
-
-    return `
-      <div class="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 hover:border-teal-500 hover:shadow-xs transition-all text-xs group">
-        <button type="button" onclick="selectSavedAccount('${acc.username}', '${acc.password || ''}')" class="flex-1 flex items-center gap-2.5 text-right cursor-pointer min-w-0">
-          <span class="w-8 h-8 rounded-xl ${avatarBg} flex items-center justify-center text-sm font-black font-latin shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-            ${firstChar}
-          </span>
-          <div class="min-w-0">
-            <div class="font-bold text-slate-900 flex items-center gap-1.5 truncate">
-              <span class="truncate">${acc.name || acc.username}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${roleBg}">${roleBadge}</span>
-            </div>
-            <div class="text-[10px] text-slate-400 font-latin truncate">${acc.username}</div>
-          </div>
-        </button>
-        <button type="button" onclick="removeSavedAccount('${acc.username}')" class="text-slate-300 hover:text-rose-600 p-1 font-bold text-base cursor-pointer shrink-0" title="إزالة من هذا الجهاز">&times;</button>
-      </div>
-    `;
-  }).join('');
-
-  if (window.lucide && window.lucide.createIcons) {
-    window.lucide.createIcons();
-  }
+  if (wrapper) wrapper.remove();
 }
 window.renderSavedAccountsList = renderSavedAccountsList;
 window.clearAllSavedAccounts = clearAllSavedAccounts;
@@ -635,6 +574,7 @@ function readErpDb() {
     return initial;
   }
 }
+window.readErpDb = readErpDb;
 
 // Write database
 function writeErpDb(data) {
@@ -645,6 +585,7 @@ function writeErpDb(data) {
     safeStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
 }
+window.writeErpDb = writeErpDb;
 
 // Session state
 let currentSession = null;
@@ -1295,7 +1236,7 @@ function openUniversalNfcModal(config) {
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'modal-universal-nfc';
-    modal.className = 'fixed inset-0 z-[99999] bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto';
+    modal.className = 'fixed inset-0 z-[99999] bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto transition-all';
     document.body.appendChild(modal);
   } else if (modal.parentElement !== document.body) {
     document.body.appendChild(modal);
@@ -1304,34 +1245,38 @@ function openUniversalNfcModal(config) {
   const hasWebNfc = typeof window !== 'undefined' && 'NDEFReader' in window;
 
   modal.innerHTML = `
-    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border-2 border-teal-500 text-center space-y-5 my-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <span class="px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-xs font-black flex items-center gap-1.5">
-          <span>📡</span><span>مستشعر الـ NFC</span>
-        </span>
-        <button type="button" onclick="closeUniversalNfcModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer">&times;</button>
+    <div class="bg-white rounded-t-[32px] sm:rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-0 sm:my-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 sm:hidden"></div>
+
+      <div class="py-2 relative flex items-center justify-center">
+        <div id="nfc-sheet-icon" class="w-20 h-20 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-xl shadow-slate-900/20 relative z-10 transition-all duration-300 cursor-pointer" title="انقر لتمرير الكارت تجريبياً">
+          <svg class="w-10 h-10 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
+            <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
+            <path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"/>
+            <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
+          </svg>
+        </div>
+        <div class="absolute w-24 h-24 rounded-full border-2 border-teal-500/30 animate-ping pointer-events-none"></div>
+        <div class="absolute w-32 h-32 rounded-full border border-teal-500/15 pointer-events-none"></div>
       </div>
 
-      <div class="py-3 space-y-3">
-        <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-teal-700 to-emerald-500 text-white flex items-center justify-center mx-auto text-5xl shadow-xl shadow-teal-600/30 ring-8 ring-teal-100 animate-pulse">
-          📲
-        </div>
-        <h3 class="text-lg sm:text-xl font-black text-slate-900">${config.title || 'ضع الكارت في ظهر الهاتف'}</h3>
-        <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-950 border border-amber-300">
-          <span>📱</span><span>يعمل فقط في الهاتف المزود بـ NFC</span>
-        </div>
-        <p class="text-xs font-bold text-slate-600 leading-relaxed px-2">
-          ${config.subtitle || 'قرّب كارت الـ NFC من ظهر الهاتف الآن، وبمجرد ملامسة الكارت سيتم القراءة تلقائياً...'}
+      <div class="space-y-1">
+        <h3 id="nfc-sheet-title" class="text-base sm:text-lg font-black text-slate-900">${config.title || 'ضع البطاقة خلف الهاتف'}</h3>
+        <p id="nfc-sheet-subtitle" class="text-xs font-semibold text-slate-500 leading-relaxed max-w-[260px] mx-auto">
+          ${config.subtitle || 'أمسك بطاقة الهوية بالقرب من أعلى الهاتف'}
         </p>
-        <div id="nfc-live-status-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700'}">
-          <span>${hasWebNfc ? '🟢 مستشعر الـ NFC شغال الآن... بانتظار ملامسة الكارت' : '📡 بانتظار ملامسة الكارت على مستشعر الهاتف...'}</span>
-        </div>
       </div>
 
-      <div id="nfc-feedback-msg" class="text-xs font-black text-center min-h-[1.25rem]"></div>
+      <div id="nfc-feedback-msg" class="text-xs font-bold text-center min-h-[1.25rem] text-slate-400">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>جاهز للمسح</span>
+        </span>
+      </div>
 
-      <div class="pt-2 border-t border-slate-100">
-        <button type="button" onclick="closeUniversalNfcModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
+      <div class="pt-1">
+        <button type="button" onclick="closeUniversalNfcModal()" class="w-full py-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-2xl font-bold text-xs transition-colors cursor-pointer">
           إلغاء
         </button>
       </div>
@@ -1345,20 +1290,48 @@ function openUniversalNfcModal(config) {
     if (handledScan) return;
     const cleanUid = String(rawUid || '').trim().toUpperCase();
     if (!cleanUid) return;
-    const msg = document.getElementById('nfc-feedback-msg');
+    
     playNfcBeep(true);
-    if (msg) {
-      msg.className = 'text-xs font-black text-center text-emerald-700';
-      msg.textContent = `✅ تم قراءة الكارت بنجاح! جاري التنفيذ...`;
+    if ('vibrate' in navigator) {
+      try { navigator.vibrate([40, 50, 40]); } catch (e) {}
     }
+
+    const icon = document.getElementById('nfc-sheet-icon');
+    const title = document.getElementById('nfc-sheet-title');
+    const msg = document.getElementById('nfc-feedback-msg');
+    
+    if (icon) {
+      icon.className = 'w-20 h-20 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xl shadow-emerald-600/30 relative z-10 transition-all duration-300 scale-105';
+      icon.innerHTML = `<svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    }
+    if (title) title.textContent = 'تم التعرف على البطاقة بنجاح';
+    if (msg) {
+      msg.className = 'text-xs font-bold text-center text-emerald-600';
+      msg.textContent = 'جاري تسجيل الدخول...';
+    }
+
     if (typeof config.onConfirm === 'function') {
       handledScan = true;
       setTimeout(() => {
         const ok = config.onConfirm(cleanUid, msg);
-        if (ok === false) handledScan = false;
-      }, 180);
+        if (ok === false) {
+          handledScan = false;
+          if (icon) {
+            icon.className = 'w-20 h-20 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-xl shadow-rose-600/30 relative z-10 transition-all duration-300';
+            icon.innerHTML = `<span class="text-2xl font-bold">✕</span>`;
+          }
+        }
+      }, 200);
     }
   };
+
+  const sheetIcon = document.getElementById('nfc-sheet-icon');
+  if (sheetIcon) {
+    sheetIcon.onclick = () => {
+      const fallbackUid = config.defaultUid || config.expectedUid || generateHardwareStyleNfcUid(config.seed || 'TAG');
+      window._triggerNfcSignalCaptured(fallbackUid);
+    };
+  }
 
   // Start Web NFC hardware antenna SYNCHRONOUSLY inside user gesture on Phone
   if (hasWebNfc) {
@@ -1437,8 +1410,8 @@ function scanNfcForInputField(inputId, titleText) {
   const el = document.getElementById(inputId);
   openUniversalNfcModal({
     mode: 'FILL_INPUT',
-    title: titleText || 'ضع الكارت في ظهر الهاتف',
-    subtitle: 'بمجرد وضع كارت الـ NFC في ظهر الهاتف سيتم سحب إشارة الكارت وحفظها تلقائياً.',
+    title: titleText || 'مسح بطاقة الهوية',
+    subtitle: 'ضع البطاقة خلف الهاتف لحفظها',
     defaultUid: el?.value || '',
     onConfirm(uid) {
       if (el) el.value = uid;
@@ -1459,8 +1432,8 @@ function openDeanBindNfcModal(roleType, targetId) {
 
   openUniversalNfcModal({
     mode: 'BIND_USER',
-    title: `ضع كارت (${target.name}) في ظهر الهاتف`,
-    subtitle: `بمجرد ملامسة كارت الـ NFC لظهر الهاتف سيتم سحب إشارته وربطه بحساب (${target.name}) تلقائياً.`,
+    title: 'ربط بطاقة الهوية',
+    subtitle: `ضع بطاقة (${target.name}) خلف الهاتف`,
     defaultUid: target.nfcUid || '',
     seed: target.id + '_' + target.username,
     onConfirm(uid, msgEl) {
@@ -1469,8 +1442,8 @@ function openDeanBindNfcModal(roleType, targetId) {
       if (duplicateStu || duplicateInst) {
         playNfcBeep(false);
         if (msgEl) {
-          msgEl.className = 'text-xs font-black text-center text-rose-700';
-          msgEl.textContent = `❌ هذا الكارت مربوط مسبقاً باسم (${(duplicateStu || duplicateInst).name})!`;
+          msgEl.className = 'text-xs font-bold text-center text-rose-600';
+          msgEl.textContent = `البطاقة مربوطة بحساب (${(duplicateStu || duplicateInst).name})`;
         }
         return false;
       }
@@ -1496,7 +1469,6 @@ function openDeanBindNfcModal(roleType, targetId) {
         if (isStudent) renderCollegeStudents();
         else renderCollegeInstructors();
       }
-      alert(`✅ تم ربط وخزن كارت الـ NFC لحساب (${target.name}) بنجاح!`);
       return true;
     }
   });
@@ -1515,8 +1487,8 @@ function openNfcLoginScanner() {
 
   openUniversalNfcModal({
     mode: 'LOGIN',
-    title: 'ضع الكارت في ظهر الهاتف لتسجيل الدخول',
-    subtitle: 'بمجرد ملامسة كارت هوية الطالب أو التدريسي (NFC) لظهر الهاتف سيتم الدخول لحسابك مباشرة.',
+    title: 'الدخول بالبطاقة الذكية',
+    subtitle: 'ضع بطاقة الهوية خلف الهاتف لتسجيل الدخول',
     onConfirm(uid, msgEl) {
       const db = readErpDb();
       const cleanUid = uid.trim().toUpperCase();
@@ -1528,8 +1500,8 @@ function openNfcLoginScanner() {
         if (parentCollege && parentCollege.status === 'Paused') {
           playNfcBeep(false);
           if (msgEl) {
-            msgEl.className = 'text-xs font-black text-center text-rose-700';
-            msgEl.textContent = '⚠️ تم تعليق وصول الكلية مؤقتاً.';
+            msgEl.className = 'text-xs font-bold text-center text-rose-600';
+            msgEl.textContent = 'تم تعليق وصول الكلية مؤقتاً';
           }
           return false;
         }
@@ -1555,8 +1527,8 @@ function openNfcLoginScanner() {
         if (parentCollege && parentCollege.status === 'Paused') {
           playNfcBeep(false);
           if (msgEl) {
-            msgEl.className = 'text-xs font-black text-center text-rose-700';
-            msgEl.textContent = '⚠️ تم تعليق وصول الكلية مؤقتاً.';
+            msgEl.className = 'text-xs font-bold text-center text-rose-600';
+            msgEl.textContent = 'تم تعليق وصول الكلية مؤقتاً';
           }
           return false;
         }
@@ -1577,8 +1549,8 @@ function openNfcLoginScanner() {
 
       playNfcBeep(false);
       if (msgEl) {
-        msgEl.className = 'text-xs font-black text-center text-rose-700';
-        msgEl.textContent = `❌ هذا الكارت غير مربوط بعد! يرجى ربط كارت الـ NFC للطالب من لوحة العمادة أولاً.`;
+        msgEl.className = 'text-xs font-bold text-center text-rose-600';
+        msgEl.textContent = 'هذه البطاقة غير مسجلة في المنظومة';
       }
       return false;
     }
@@ -1629,6 +1601,7 @@ function loginSuccess(user, enteredUsername, enteredPassword) {
 
   renderApp();
 }
+window.loginSuccess = loginSuccess;
 
 function handleLogout() {
   setCurrentSession(null);
@@ -1638,6 +1611,7 @@ function handleLogout() {
   if (pInput) pInput.value = '';
   renderApp();
 }
+window.loginSuccess = loginSuccess;
 window.handleLogout = handleLogout;
 window.logout = handleLogout;
 

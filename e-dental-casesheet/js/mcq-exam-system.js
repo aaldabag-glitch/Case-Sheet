@@ -79,7 +79,7 @@
   // ============================================================================
   // 1. LOCAL + CLOUD DATA & REAL-TIME SYNC ENGINE
   // ============================================================================
-  const mcqState = {
+  const mcqState = window.mcqState = {
     exams: [],
     submissions: [],
     alerts: [],
@@ -591,6 +591,7 @@
     const groupSel = document.getElementById('mcq-meta-group')?.value || '';
     const customGroup = (document.getElementById('mcq-meta-custom-group')?.value || '').trim();
     const group = groupSel === '__CUSTOM__' ? customGroup : groupSel;
+    const durationMinutes = parseInt(document.getElementById('mcq-meta-duration')?.value, 10) || 30;
 
     const calc = recalculateMcqScores();
 
@@ -605,7 +606,7 @@
     const matchingStudents = getFilteredCollegeStudentsForExamTarget();
     const selectedStudents = matchingStudents.filter(s => mcqState.selectedStudentIds.has(s.id));
     if (matchingStudents.length > 0 && selectedStudents.length === 0) {
-      return alert('⚠️ يرجى تحديد طالب واحد على الأقل من قائمة الطلاب المشمولين بالامتحان (العزل الصارم).');
+      return alert('⚠️ يرجى تحديد طالب واحد على الأقل من قائمة الطلاب المشمولين بالامتحان.');
     }
 
     mcqState.draftMeta = {
@@ -613,6 +614,7 @@
       subject,
       stage,
       group,
+      durationMinutes,
       allowedStudentIds: selectedStudents.map(s => s.id),
       allowedStudentUsernames: selectedStudents.map(s => (s.username || '').toLowerCase()),
       allowedStudentNames: selectedStudents.map(s => s.name),
@@ -630,7 +632,7 @@
     }
     if (step1Badge) {
       step1Badge.classList.remove('hidden');
-      step1Badge.innerHTML = `✅ معتمد: ${escapeHtml(subject)} (${escapeHtml(examType)}) • مرحلة ${stage === 'ALL' ? 'الكل' : stage} • جروب ${escapeHtml(group)} • (${selectedStudents.length} طالب محدد) • ${calc.numQuestions} أسئلة (${calc.totalScore} درجة)`;
+      step1Badge.innerHTML = `✅ ${escapeHtml(subject)} • ${calc.numQuestions} أسئلة (${calc.totalScore} درجة) • ${durationMinutes} دقيقة • (${selectedStudents.length} طالب)`;
     }
 
     updateActivateButtonVisibility();
@@ -1034,6 +1036,168 @@ Answer: D`;
   }
 
   // ============================================================================
+  // QUESTION BANK & PREVIOUS EXAMS ARCHIVE MANAGER
+  // ============================================================================
+  let selectedBankQuestionsMap = new Map();
+
+  function openPreviousExamsQuestionBankModal() {
+    const sess = getSession();
+    if (!sess) return;
+    const listEl = document.getElementById('previous-exams-bank-list');
+    const modal = document.getElementById('modal-previous-exams-bank');
+    if (!listEl || !modal) return;
+
+    selectedBankQuestionsMap.clear();
+    updateBankImportButtonState();
+
+    const exams = (mcqState.exams || []).filter(e => 
+      e.questions && e.questions.length > 0 &&
+      (e.instructorId === sess.id || e.collegeId === sess.collegeId)
+    );
+
+    if (exams.length === 0) {
+      listEl.innerHTML = `
+        <div class="text-center p-8 text-slate-400 text-xs font-semibold">
+          لا توجد امتحانات سابقة محفوظة في النظام بعد. عند تفعيل أي امتحان تُحفظ أسئلته في الأرشيف تلقائياً.
+        </div>
+      `;
+    } else {
+      listEl.innerHTML = exams.map((exam, eIdx) => {
+        const createdDate = exam.createdAt ? new Date(exam.createdAt).toLocaleDateString('ar-IQ', {
+          year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        }) : 'تاريخ سابق';
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-indigo-300 transition-all space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="font-black text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
+                  <span>${escapeHtml(exam.subject)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 text-[10px] font-bold">${escapeHtml(exam.examType || 'امتحان')}</span>
+                </h4>
+                <div class="text-[11px] text-slate-500 font-semibold mt-0.5 flex items-center gap-2">
+                  <span>📅 ${createdDate}</span>
+                  <span>•</span>
+                  <span>المرحلة: ${exam.stage || 'عام'}</span>
+                  <span>•</span>
+                  <span class="font-latin font-bold text-indigo-700">${exam.questions.length} أسئلة</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="importAllQuestionsFromExam(${eIdx})" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer">
+                  استيراد الكل (${exam.questions.length})
+                </button>
+                <button type="button" onclick="toggleExamQuestionsAccordion(${eIdx})" class="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer">
+                  عرض الأسئلة ▾
+                </button>
+              </div>
+            </div>
+
+            <!-- Questions Checklist Accordion -->
+            <div id="bank-exam-questions-${eIdx}" class="hidden pt-2 border-t border-slate-200/80 space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar">
+              ${exam.questions.map((q, qIdx) => `
+                <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50/50 cursor-pointer text-xs">
+                  <input type="checkbox" onchange="toggleBankQuestionSelection(${eIdx}, ${qIdx}, this.checked)" class="w-4 h-4 mt-0.5 accent-indigo-700 shrink-0">
+                  <div class="flex-1 leading-relaxed">
+                    <strong class="text-slate-800 block">${qIdx + 1}. ${escapeHtml(q.text)}</strong>
+                    <span class="text-[10px] text-slate-500 block">الإجابة: ${escapeHtml(q.options?.[q.correctIndex] || 'الخيار ' + (q.correctIndex + 1))}</span>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+  }
+  window.openPreviousExamsQuestionBankModal = openPreviousExamsQuestionBankModal;
+
+  function closePreviousExamsQuestionBankModal() {
+    const modal = document.getElementById('modal-previous-exams-bank');
+    if (modal) modal.classList.add('hidden');
+  }
+  window.closePreviousExamsQuestionBankModal = closePreviousExamsQuestionBankModal;
+
+  function toggleExamQuestionsAccordion(eIdx) {
+    const box = document.getElementById(`bank-exam-questions-${eIdx}`);
+    if (box) box.classList.toggle('hidden');
+  }
+  window.toggleExamQuestionsAccordion = toggleExamQuestionsAccordion;
+
+  function toggleBankQuestionSelection(eIdx, qIdx, isChecked) {
+    const sess = getSession();
+    const exams = (mcqState.exams || []).filter(e => 
+      e.questions && e.questions.length > 0 &&
+      (e.instructorId === sess?.id || e.collegeId === sess?.collegeId)
+    );
+    const q = exams[eIdx]?.questions?.[qIdx];
+    if (!q) return;
+
+    const key = `${eIdx}_${qIdx}`;
+    if (isChecked) {
+      selectedBankQuestionsMap.set(key, q);
+    } else {
+      selectedBankQuestionsMap.delete(key);
+    }
+    updateBankImportButtonState();
+  }
+  window.toggleBankQuestionSelection = toggleBankQuestionSelection;
+
+  function updateBankImportButtonState() {
+    const btn = document.getElementById('btn-import-bank-questions');
+    const summary = document.getElementById('bank-selected-summary');
+    const count = selectedBankQuestionsMap.size;
+    if (btn) btn.disabled = count === 0;
+    if (summary) summary.textContent = count > 0 ? `تم تحديد ${count} أسئلة` : '';
+  }
+
+  function importAllQuestionsFromExam(eIdx) {
+    const sess = getSession();
+    const exams = (mcqState.exams || []).filter(e => 
+      e.questions && e.questions.length > 0 &&
+      (e.instructorId === sess?.id || e.collegeId === sess?.collegeId)
+    );
+    const targetExam = exams[eIdx];
+    if (!targetExam) return;
+
+    const cloned = targetExam.questions.map((q, idx) => ({
+      id: 'q_' + (idx + 1) + '_' + Date.now(),
+      text: q.text,
+      options: [...(q.options || [])],
+      correctIndex: q.correctIndex
+    }));
+
+    mcqState.parsedQuestions = cloned;
+    renderParsedQuestionsList();
+    syncMetaQuestionsCountToParsed();
+    updateActivateButtonVisibility();
+    closePreviousExamsQuestionBankModal();
+  }
+  window.importAllQuestionsFromExam = importAllQuestionsFromExam;
+
+  function confirmImportSelectedBankQuestions() {
+    if (selectedBankQuestionsMap.size === 0) return;
+
+    const selectedList = Array.from(selectedBankQuestionsMap.values());
+    const cloned = selectedList.map((q, idx) => ({
+      id: 'q_' + (idx + 1) + '_' + Date.now(),
+      text: q.text,
+      options: [...(q.options || [])],
+      correctIndex: q.correctIndex
+    }));
+
+    mcqState.parsedQuestions = (mcqState.parsedQuestions || []).concat(cloned);
+    renderParsedQuestionsList();
+    syncMetaQuestionsCountToParsed();
+    updateActivateButtonVisibility();
+    closePreviousExamsQuestionBankModal();
+  }
+  window.confirmImportSelectedBankQuestions = confirmImportSelectedBankQuestions;
+
+  // ============================================================================
   // 4. REAL-TIME EXAM ACTIVATION & LIVE PROCTORING MONITOR (INSTRUCTOR)
   // ============================================================================
   async function activateAndBroadcastExam() {
@@ -1063,6 +1227,9 @@ Answer: D`;
     }
 
     const nowIso = new Date().toISOString();
+    const durationMinutes = meta.durationMinutes || 30;
+    const endsAt = new Date(Date.now() + durationMinutes * 60000).toISOString();
+
     const newExam = {
       id: 'exam_' + Date.now(),
       collegeId: sess.collegeId,
@@ -1073,6 +1240,8 @@ Answer: D`;
       subject: meta.subject,
       stage: meta.stage,
       group: meta.group,
+      durationMinutes: durationMinutes,
+      endsAt: endsAt,
       allowedStudentIds: Array.isArray(meta.allowedStudentIds) ? meta.allowedStudentIds : [],
       allowedStudentUsernames: Array.isArray(meta.allowedStudentUsernames) ? meta.allowedStudentUsernames : [],
       allowedStudentNames: Array.isArray(meta.allowedStudentNames) ? meta.allowedStudentNames : [],
@@ -1093,20 +1262,20 @@ Answer: D`;
     const btn = document.getElementById('btn-activate-mcq-exam');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span>⏳ جاري البث للطلبة المحددين...</span>';
+      btn.innerHTML = '<span>جاري التفعيل...</span>';
     }
 
     await cloudPushItem('exams', newExam);
 
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<i data-lucide="radio" class="w-5 h-5"></i><span>🚀 تفعيل الامتحان وبثه للطلبة لحظياً</span>';
+      btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>تفعيل الامتحان وبثه للطلبة</span>';
       if (window.lucide) window.lucide.createIcons();
     }
 
     renderInstructorLiveMonitor();
     renderInstructorExamHistory();
-    alert(`📡 تم تفعيل الامتحان وبثه لحظياً بنجاح مع تطبيق العزل الصارم!\n\nالمادة: ${newExam.subject}\nالمرحلة: ${newExam.stage} • الكروب: ${newExam.group}\nعدد الطلاب المحددين للامتحان: ${newExam.allowedStudentIds.length || 'جميع طلاب الفئة'}\n\nأصبح الامتحان مفعّلاً الآن حصراً للطلاب المحددين ويشترط وضع كارت هوية الطالب (NFC) للدخول.`);
+    alert(`✅ تم تفعيل الامتحان وبثه بنجاح!\nالمادة: ${newExam.subject}\nالمدة: ${durationMinutes} دقيقة\nعدد الطلاب: ${newExam.allowedStudentIds.length || 'جميع طلاب الفئة'}`);
   }
   window.activateAndBroadcastExam = activateAndBroadcastExam;
 
@@ -1371,7 +1540,7 @@ Answer: D`;
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'modal-student-exam-nfc-verify';
-      modal.className = 'fixed inset-0 z-[99999] bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto';
+      modal.className = 'fixed inset-0 z-[99999] bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto transition-all';
       document.body.appendChild(modal);
     } else if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);
@@ -1381,35 +1550,38 @@ Answer: D`;
     const isSubmit = (purpose === 'SUBMIT');
 
     modal.innerHTML = `
-      <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border-2 border-emerald-500 text-center space-y-5 my-auto">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <span class="px-3 py-1 rounded-full ${isSubmit ? 'bg-teal-100 text-teal-900' : 'bg-emerald-100 text-emerald-900'} text-xs font-black flex items-center gap-1.5">
-            <span>💳</span><span>${isSubmit ? 'توثيق تسليم الامتحان (NFC)' : 'تحقق هوية الطالب (NFC)'}</span>
-          </span>
-          <button type="button" onclick="closeStudentExamNfcModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none cursor-pointer">&times;</button>
+      <div class="bg-white rounded-t-[32px] sm:rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-0 sm:my-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 sm:hidden"></div>
+
+        <div class="py-2 relative flex items-center justify-center">
+          <div id="exam-nfc-sheet-icon" class="w-20 h-20 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-xl shadow-slate-900/20 relative z-10 transition-all duration-300 cursor-pointer" title="انقر لتمرير الكارت تجريبياً">
+            <svg class="w-10 h-10 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
+              <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
+              <path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"/>
+              <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
+            </svg>
+          </div>
+          <div class="absolute w-24 h-24 rounded-full border-2 border-teal-500/30 animate-ping pointer-events-none"></div>
+          <div class="absolute w-32 h-32 rounded-full border border-teal-500/15 pointer-events-none"></div>
         </div>
 
-        <div class="space-y-3 py-2">
-          <div class="w-24 h-24 rounded-full bg-gradient-to-tr ${isSubmit ? 'from-teal-600 to-sky-500' : 'from-emerald-600 to-teal-500'} text-white flex items-center justify-center mx-auto text-5xl shadow-xl shadow-teal-600/30 ring-8 ring-emerald-100 animate-pulse">
-            📲
-          </div>
-          <h3 class="text-lg sm:text-xl font-black text-slate-900">${isSubmit ? 'ضع الكارت في ظهر الهاتف لتسليم الامتحان' : 'ضع الكارت في ظهر الهاتف لبدء الامتحان'}</h3>
-          <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-amber-100 text-amber-950 border border-amber-300">
-            <span>📱</span><span>يعمل فقط في الهاتف المزود بـ NFC</span>
-          </div>
-          <p class="text-xs font-bold text-slate-600 leading-relaxed">
-            الطالب: <strong class="text-teal-900">${escapeHtml(sess.name)}</strong><br>
-            ${isSubmit ? 'ضع كارت هويتك في ظهر الهاتف لتوثيق التسليم واحتساب درجتك وإرسالها فوراً للأستاذ.' : 'بمجرد وضع كارت هويتك في ظهر الهاتف سيفتح الامتحان تلقائياً.'}
+        <div class="space-y-1">
+          <h3 id="exam-nfc-sheet-title" class="text-base sm:text-lg font-black text-slate-900">${isSubmit ? 'تسليم الامتحان بالبطاقة الذكية' : 'بدء الامتحان بالبطاقة الذكية'}</h3>
+          <p id="exam-nfc-sheet-subtitle" class="text-xs font-semibold text-slate-500 leading-relaxed max-w-[260px] mx-auto">
+            ضع بطاقة (${escapeHtml(sess.name)}) خلف الهاتف
           </p>
-          <div id="exam-nfc-live-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black ${hasWebNfc ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700'}">
-            <span>${hasWebNfc ? '🟢 مستشعر الـ NFC شغال الآن... ضع الكارت في ظهر الهاتف' : '📡 بانتظار ملامسة الكارت في ظهر الهاتف...'}</span>
-          </div>
         </div>
 
-        <div id="exam-nfc-verify-msg" class="text-xs font-black text-center min-h-[1.25rem]"></div>
+        <div id="exam-nfc-verify-msg" class="text-xs font-bold text-center min-h-[1.25rem] text-slate-400">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>جاهز للمسح</span>
+          </span>
+        </div>
 
-        <div class="pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeStudentExamNfcModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
+        <div class="pt-1">
+          <button type="button" onclick="closeStudentExamNfcModal()" class="w-full py-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-2xl font-bold text-xs transition-colors cursor-pointer">
             إلغاء
           </button>
         </div>
@@ -1423,13 +1595,15 @@ Answer: D`;
       if (verifiedOnce) return;
       const scannedUid = String(rawUid || '').trim().toUpperCase();
       const msg = document.getElementById('exam-nfc-verify-msg');
+      const icon = document.getElementById('exam-nfc-sheet-icon');
+      const title = document.getElementById('exam-nfc-sheet-title');
 
       const otherStudent = (db.students || []).find(s => s.id !== sess.id && s.nfcUid && s.nfcUid.trim().toUpperCase() === scannedUid);
       if (otherStudent) {
         playAlertTone(true);
         if (msg) {
-          msg.className = 'text-xs font-black text-center text-rose-700';
-          msg.textContent = '❌ هذا الكارت يعود لطالب آخر! ضع كارت هويتك الشخصي.';
+          msg.className = 'text-xs font-bold text-center text-rose-600';
+          msg.textContent = 'هذه البطاقة تعود لطالب آخر!';
         }
         return;
       }
@@ -1437,32 +1611,40 @@ Answer: D`;
       if (expectedUid && scannedUid && scannedUid !== expectedUid) {
         playAlertTone(true);
         if (msg) {
-          msg.className = 'text-xs font-black text-center text-rose-700';
-          msg.textContent = '❌ الكارت غير مطابق لكارت هويتك المسجل في الكلية!';
+          msg.className = 'text-xs font-bold text-center text-rose-600';
+          msg.textContent = 'البطاقة غير مطابقة لبطاقة هويتك المسجلة';
         }
         return;
       }
 
       verifiedOnce = true;
       playAlertTone(false);
-      if (msg) {
-        msg.className = 'text-xs font-black text-center text-emerald-700';
-        msg.textContent = isSubmit ? '✅ تم التحقق من الكارت! جاري رصد الدرجة وإرسالها للتدريسي...' : '✅ تم التحقق من الكارت! جاري فتح الأسئلة...';
+      if ('vibrate' in navigator) {
+        try { navigator.vibrate([40, 50, 40]); } catch (e) {}
       }
+
+      if (icon) {
+        icon.className = 'w-20 h-20 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xl shadow-emerald-600/30 relative z-10 transition-all duration-300 scale-105';
+        icon.innerHTML = `<svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+      }
+      if (title) title.textContent = isSubmit ? 'تم توثيق التسليم' : 'تم التحقق من الهوية';
+      if (msg) {
+        msg.className = 'text-xs font-bold text-center text-emerald-600';
+        msg.textContent = isSubmit ? 'جاري رصد الدرجة...' : 'جاري فتح الامتحان...';
+      }
+
       setTimeout(() => {
         closeStudentExamNfcModal();
         onVerifiedCallback(scannedUid || expectedUid || 'NFC-VERIFIED');
-      }, 180);
+      }, 200);
     };
 
-    // Attach click listener on graphic container as development/testing fallback
-    const graphicIcon = modal.querySelector('.text-5xl');
-    if (graphicIcon) {
-      graphicIcon.style.cursor = 'pointer';
-      graphicIcon.title = 'انقر هنا لمحاكاة ملامسة الكارت';
-      graphicIcon.addEventListener('click', () => {
+    // Attach click listener on icon as fallback
+    const sheetIcon = document.getElementById('exam-nfc-sheet-icon');
+    if (sheetIcon) {
+      sheetIcon.onclick = () => {
         handleCardDetected(expectedUid || 'NFC-DEV-TOUCH');
-      });
+      };
     }
 
     // Start Web NFC hardware scan SYNCHRONOUSLY inside user gesture on Phone
@@ -1519,6 +1701,13 @@ Answer: D`;
   }
 
   function launchVerifiedStudentExamSession(sess, exam, verifiedNfcUid) {
+    if (mcqState.studentExamSession?.timerIntervalId) {
+      clearInterval(mcqState.studentExamSession.timerIntervalId);
+    }
+
+    const durationMinutes = exam.durationMinutes || 30;
+    const endsAtMs = exam.endsAt ? new Date(exam.endsAt).getTime() : (Date.now() + durationMinutes * 60000);
+
     mcqState.studentExamSession = {
       exam,
       answers: {},
@@ -1526,6 +1715,7 @@ Answer: D`;
       armedAt: Date.now() + 1500,
       isSubmitted: false,
       visibilityTimerId: null,
+      timerIntervalId: null,
       leaveTimestamp: null,
       warningCount: 0,
       isOutsideTab: false,
@@ -1550,8 +1740,7 @@ Answer: D`;
     if (hTotal) hTotal.textContent = `${exam.totalScore} درجة`;
     if (hPerQ) hPerQ.textContent = `${exam.pointsPerQuestion} درجة / سؤال`;
     if (hMeta) {
-      const phoneModeNote = isStrictlyMobilePhone() ? '📱 مراقبة الهاتف مفعّلة' : '💻 وضع الحاسوب';
-      hMeta.textContent = `${sess.name} (@${sess.username || ''}) • مرحلة ${sess.stage} • ${sess.group || ''} • 💳 موثق بـ NFC • ${phoneModeNote}`;
+      hMeta.textContent = `${sess.name} • المرحلة ${sess.stage} • ${sess.group || ''}`;
     }
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
@@ -1570,6 +1759,42 @@ Answer: D`;
     modal.style.display = 'flex';
 
     attachVisibilityAntiCheatListeners();
+
+    // Start Live Exam Countdown Timer
+    function updateCountdownTimer() {
+      const sExam = mcqState.studentExamSession;
+      if (!sExam || sExam.isSubmitted) return;
+
+      const now = Date.now();
+      const remainingMs = Math.max(0, endsAtMs - now);
+      const totalSec = Math.floor(remainingMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const timerText = document.getElementById('stu-exam-timer-text');
+      const timerBox = document.getElementById('stu-exam-countdown-box');
+      if (timerText) timerText.textContent = formatted;
+
+      if (timerBox) {
+        if (totalSec <= 120) {
+          timerBox.className = 'px-3 py-1 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-400/40 text-xs font-black font-latin flex items-center gap-1.5 animate-pulse';
+        } else {
+          timerBox.className = 'px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-black font-latin flex items-center gap-1.5';
+        }
+      }
+
+      if (remainingMs <= 0) {
+        if (sExam.timerIntervalId) {
+          clearInterval(sExam.timerIntervalId);
+          sExam.timerIntervalId = null;
+        }
+        submitStudentMcqExam(true, 'TIME_EXPIRED');
+      }
+    }
+
+    updateCountdownTimer();
+    mcqState.studentExamSession.timerIntervalId = setInterval(updateCountdownTimer, 1000);
   }
   window.startStudentInteractiveExam = startStudentInteractiveExam;
 
@@ -1848,6 +2073,11 @@ Answer: D`;
     const sExam = mcqState.studentExamSession;
     if (!sExam.exam || sExam.isSubmitted) return;
 
+    if (sExam.timerIntervalId) {
+      clearInterval(sExam.timerIntervalId);
+      sExam.timerIntervalId = null;
+    }
+
     sExam.isSubmitted = true;
     detachVisibilityAntiCheatListeners();
 
@@ -1907,17 +2137,36 @@ Answer: D`;
     if (resultBox) {
       resultBox.classList.remove('hidden');
       const wasCheat = terminationReason === 'CHEATING_TERMINATED';
+      const wasTimeExpired = terminationReason === 'TIME_EXPIRED';
+
+      let headline = 'تم تسليم الامتحان وتوثيقه بنجاح!';
+      let subline = 'تم احتساب درجتك وحفظها رسمياً وإرسالها للأستاذ وسجل الكلية.';
+      let icon = '🎓';
+      let iconBg = 'bg-emerald-100 text-emerald-700';
+
+      if (wasTimeExpired) {
+        headline = 'انتهى وقت الامتحان وتم تسليم إجاباتك تلقائياً';
+        subline = 'تم رصد درجتك النهائية وحفظها في سجل الكلية وإرسالها للأستاذ.';
+        icon = '⏰';
+        iconBg = 'bg-amber-100 text-amber-800';
+      } else if (wasCheat) {
+        headline = 'تم إغلاق الامتحان (مغادرة الشاشة)';
+        subline = 'تم تسليم الإجابات الحالية وإرسال إشعار فوري للأستاذ.';
+        icon = '⚠️';
+        iconBg = 'bg-rose-100 text-rose-700';
+      }
+
       resultBox.innerHTML = `
         <div class="text-center space-y-4 p-4 sm:p-6">
-          <div class="w-16 h-16 rounded-2xl ${wasCheat ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'} flex items-center justify-center mx-auto text-3xl shadow-xs">
-            ${wasCheat ? '🚨' : '🎓'}
+          <div class="w-16 h-16 rounded-2xl ${iconBg} flex items-center justify-center mx-auto text-3xl shadow-xs">
+            ${icon}
           </div>
           <div>
-            <h4 class="text-lg sm:text-xl font-black ${wasCheat ? 'text-rose-900' : 'text-emerald-950'}">
-              ${wasCheat ? 'تم إغلاق الامتحان قسرياً (مغادرة التبويب أكثر من 3 ثوانٍ)' : 'تم تسليم الامتحان وتوثيقه عبر كارت الـ NFC بنجاح!'}
+            <h4 class="text-lg sm:text-xl font-black text-slate-900">
+              ${headline}
             </h4>
             <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
-              ${wasCheat ? 'تم سحب إجاباتك الحالية تلقائياً وإرسال إشعار فوري إلى شاشة التدريسي.' : 'تم توثيق هويتك، رصد الدرجة، وإرسالها فورياً إلى شاشة الأستاذ وسجل الكلية.'}
+              ${subline}
             </p>
           </div>
           <div class="max-w-md mx-auto grid grid-cols-3 gap-3">
@@ -1948,6 +2197,10 @@ Answer: D`;
 
   function closeStudentMcqExamModal() {
     const sExam = mcqState.studentExamSession;
+    if (sExam.timerIntervalId) {
+      clearInterval(sExam.timerIntervalId);
+      sExam.timerIntervalId = null;
+    }
     if (sExam.exam && !sExam.isSubmitted) {
       if (!confirm('⚠️ الامتحان لم يُسلّم بعد! هل تريد تسليم إجاباتك الحالية وإغلاق النافذة؟')) return;
       submitStudentMcqExam(true, 'NORMAL_SUBMIT');
