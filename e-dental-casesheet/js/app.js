@@ -1966,7 +1966,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     tbody.innerHTML = allRecords.map(rec => {
-      const percent = rec.percentage != null ? rec.percentage : Math.round((rec.earnedScore / rec.totalScore) * 100);
+      const isPending = !rec.isClinicalCase && rec.gradingStatus === 'PENDING_REVIEW';
+      const percent = rec.percentage != null ? rec.percentage : (rec.totalScore ? Math.round((rec.earnedScore / rec.totalScore) * 100) : 0);
       const percentBadgeClass = percent >= 80 
         ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
         : percent >= 50 
@@ -1981,23 +1982,56 @@ document.addEventListener('DOMContentLoaded', () => {
         year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' 
       }) : '-';
 
-      const statusBadge = rec.terminationReason === 'CHEATING_TERMINATED'
-        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">أُغلق بمخالفة ⚠️</span>'
-        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">تم التصحيح الفوري ✅</span>';
+      const qMeta = !rec.isClinicalCase && rec.totalQuestions
+        ? `<span class="block text-[10px] text-slate-400 font-semibold mt-0.5">${rec.totalQuestions} سؤال • من ${rec.totalScore} درجة</span>`
+        : '';
+
+      let scoreCell = `<span class="font-black text-slate-900 font-latin text-sm">${rec.earnedScore} <span class="text-xs text-slate-400 font-normal">/ ${rec.totalScore}</span></span>`;
+      let pctCell = `<span class="px-2 py-0.5 rounded-full text-xs font-black font-latin border ${percentBadgeClass}">${percent}%</span>`;
+      let statusCell = '';
+
+      if (isPending) {
+        scoreCell = `<span class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">قيد التصحيح</span>`;
+        pctCell = `<span class="text-xs text-slate-400 font-bold">—</span>`;
+        statusCell = `
+          <div class="flex flex-col items-center gap-1">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">⏳ بانتظار تصحيح التدريسي</span>
+            ${(rec.terminationReason === 'CHEATING_TERMINATED' || rec.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED') ? '<span class="text-[9px] font-bold text-rose-600">مغادرة الامتحان > 5ث</span>' : ''}
+          </div>
+        `;
+      } else if (rec.isClinicalCase) {
+        statusCell = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">معتمد سريرياً ✅</span>';
+      } else {
+        const wasExit = rec.terminationReason === 'CHEATING_TERMINATED' || rec.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+        statusCell = `
+          <div class="flex flex-col items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${wasExit ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+              ${wasExit ? 'تم التصحيح (خروج > 5ث) ⚠️' : 'تم اعتماد الدرجة ✅'}
+            </span>
+            <button type="button" onclick="window.openStudentExamReviewModal && window.openStudentExamReviewModal('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-black cursor-pointer transition-colors">
+              🔍 عرض الأسئلة والأخطاء
+            </button>
+          </div>
+        `;
+      }
 
       return `
         <tr class="hover:bg-slate-50/70 transition-colors">
-          <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(rec.examTitle || rec.subject || 'امتحان')}</td>
+          <td class="py-3 px-3 font-bold text-slate-900">
+            ${escapeHtml(rec.examTitle || rec.subject || 'امتحان')}
+            ${qMeta}
+          </td>
           <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadgeClass}">${escapeHtml(rec.examType || 'امتحان')}</span></td>
           <td class="py-3 px-3 text-slate-700 font-semibold">${escapeHtml(rec.subject || '-')}</td>
-          <td class="py-3 px-3 text-center font-black text-slate-900 font-latin text-sm">${rec.earnedScore} <span class="text-xs text-slate-400 font-normal">/ ${rec.totalScore}</span></td>
-          <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-black font-latin border ${percentBadgeClass}">${percent}%</span></td>
+          <td class="py-3 px-3 text-center">${scoreCell}</td>
+          <td class="py-3 px-3 text-center">${pctCell}</td>
           <td class="py-3 px-3 text-slate-500 font-latin text-[11px]">${dateStr}</td>
-          <td class="py-3 px-3 text-center">${statusBadge}</td>
+          <td class="py-3 px-3 text-center">${statusCell}</td>
         </tr>
       `;
     }).join('');
   }
+  window.renderStudentGradesHistory = renderStudentGradesHistory;
 
   // Toast Notification Function
   function showToast(message, type = 'info') {

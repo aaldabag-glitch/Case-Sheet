@@ -66,15 +66,16 @@
     } catch (e) {}
   }
 
-  // Strictly detect Mobile Phone ONLY (Anti-cheat on exit runs ONLY on Phone, NEVER on Laptop/PC!)
+  // Universal Anti-Cheat Policy: Enforced UNIFORMLY on ALL devices (Phones, iPads, Tablets, Laptops) and ALL exams!
+  const ANTI_CHEAT_GRACE_MS = 5000;
+  function isAntiCheatEnforced() {
+    return true;
+  }
   function isStrictlyMobilePhone() {
-    const ua = navigator.userAgent || '';
-    if (/Windows NT|Macintosh|CrOS|Linux x86_64/i.test(ua) && !/Android|iPhone|iPod|Mobile/i.test(ua)) {
-      return false;
-    }
-    return /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini/i.test(ua);
+    return true;
   }
   window.isStrictlyMobilePhone = isStrictlyMobilePhone;
+  window.isAntiCheatEnforced = isAntiCheatEnforced;
 
   // ============================================================================
   // 1. LOCAL + CLOUD DATA & REAL-TIME SYNC ENGINE
@@ -95,9 +96,15 @@
       answers: {}, // { questionIndex: optionIndex (0..4) }
       startedAt: null,
       isSubmitted: false,
+      isLockedByCheat: false,
+      isVerifyingNfc: false,
       visibilityTimerId: null,
       leaveTimestamp: null,
       warningCount: 0,
+      exitEvents: [],
+      lastExitSeconds: 0,
+      initialWindowWidth: 0,
+      presenceDebounceId: null,
       isOutsideTab: false,
       nfcVerified: false
     }
@@ -164,7 +171,7 @@
     return null;
   }
 
-  async function cloudPushItem(type, item) {
+  async function cloudPushItem(type, item, options = {}) {
     const cleanItem = { ...item };
     delete cleanItem._pendingSync;
     const endpoints = type === 'exams'
@@ -180,7 +187,8 @@
         const res = await fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type, action: 'upsert', [bodyKey]: cleanItem, item: cleanItem })
+          body: JSON.stringify({ type, action: 'upsert', [bodyKey]: cleanItem, item: cleanItem }),
+          keepalive: Boolean(options.keepalive)
         });
         if (res.ok) {
           const data = await res.json();
@@ -189,6 +197,26 @@
       } catch (e) {}
     }
     return null;
+  }
+
+  async function cloudDeleteItem(type, id) {
+    const endpoints = type === 'exams'
+      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
+      : type === 'exam_submissions'
+        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
+        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+
+    for (const ep of endpoints) {
+      try {
+        const res = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type, action: 'delete', id })
+        });
+        if (res.ok) return true;
+      } catch (e) {}
+    }
+    return false;
   }
 
   function broadcastRealtimeEvent(eventType, payload) {
@@ -255,24 +283,29 @@
         if (prevJson !== nextJson) changed = true;
       }
       if (Array.isArray(remoteSubs)) {
-        const prevLen = mcqState.submissions.length;
+        const prevSig = JSON.stringify(mcqState.submissions.map(s => `${s.id}:${s.gradingStatus || ''}:${s.earnedScore}:${s.updatedAt || ''}`));
         const recentPendingSubs = mcqState.submissions.filter(s =>
           s._pendingSync &&
           s.submittedAt &&
-          (Date.now() - new Date(s.submittedAt).getTime() < 15000)
+          (Date.now() - new Date(s.submittedAt).getTime() < 20000)
         );
         mcqState.submissions = mergeById(remoteSubs, recentPendingSubs);
-        if (mcqState.submissions.length !== prevLen) changed = true;
+        const nextSig = JSON.stringify(mcqState.submissions.map(s => `${s.id}:${s.gradingStatus || ''}:${s.earnedScore}:${s.updatedAt || ''}`));
+        if (prevSig !== nextSig) changed = true;
       }
       if (Array.isArray(remoteAlerts)) {
         const prevAlertIds = new Set(mcqState.alerts.map(a => a.id));
+        const prevAlertSig = JSON.stringify(mcqState.alerts.map(a => `${a.id}:${a.liveState || ''}:${a.answeredCount || 0}:${a.updatedAt || a.createdAt || ''}`));
         mcqState.alerts = mergeById(remoteAlerts, mcqState.alerts.filter(a => a._pendingSync));
-        const newAlerts = mcqState.alerts.filter(a => !prevAlertIds.has(a.id));
-        if (newAlerts.length > 0) {
+        const nextAlertSig = JSON.stringify(mcqState.alerts.map(a => `${a.id}:${a.liveState || ''}:${a.answeredCount || 0}:${a.updatedAt || a.createdAt || ''}`));
+        const newUrgentAlerts = mcqState.alerts.filter(a => !prevAlertIds.has(a.id) && a.alertType !== 'PRESENCE');
+        if (prevAlertSig !== nextAlertSig) {
           changed = true;
+        }
+        if (newUrgentAlerts.length > 0) {
           const sess = getSession();
           if (sess && sess.role === 'INSTRUCTOR') {
-            const relevant = newAlerts.some(a => !a.collegeId || a.collegeId === sess.collegeId);
+            const relevant = newUrgentAlerts.some(a => !a.collegeId || a.collegeId === sess.collegeId);
             if (relevant) playAlertTone(true);
           }
         }
@@ -337,6 +370,9 @@
       renderInstructorExamHistory();
     } else if (sess.role === 'STUDENT') {
       renderStudentExamGate();
+      if (typeof window.renderStudentGradesHistory === 'function') {
+        window.renderStudentGradesHistory();
+      }
     }
   }
 
@@ -1297,6 +1333,40 @@ Answer: D`;
   }
   window.closeActiveExam = closeActiveExam;
 
+  function getTargetStudentsRosterForExam(exam) {
+    let allStudents = [];
+    try {
+      if (typeof window.readErpDb === 'function') {
+        allStudents = window.readErpDb().students || [];
+      } else {
+        const raw = safeStore.getItem('cosmo_dental_college_erp_v3');
+        if (raw) allStudents = (JSON.parse(raw).students) || [];
+      }
+    } catch (e) {}
+
+    const collegeStudents = allStudents.filter(s => !exam.collegeId || s.collegeId === exam.collegeId);
+    const hasIdFilter = Array.isArray(exam.allowedStudentIds) && exam.allowedStudentIds.length > 0;
+    const hasUserFilter = Array.isArray(exam.allowedStudentUsernames) && exam.allowedStudentUsernames.length > 0;
+
+    if (hasIdFilter || hasUserFilter) {
+      const lowerUsers = (exam.allowedStudentUsernames || []).map(u => String(u).toLowerCase());
+      return collegeStudents.filter(s =>
+        (hasIdFilter && exam.allowedStudentIds.includes(s.id)) ||
+        (hasUserFilter && s.username && lowerUsers.includes(String(s.username).toLowerCase()))
+      );
+    }
+
+    const exStage = (exam.stage || 'ALL').trim().toLowerCase();
+    const exGroup = (exam.group || 'ALL').trim().toLowerCase();
+    return collegeStudents.filter(s => {
+      const st = (s.stage || '').trim().toLowerCase();
+      const gr = (s.group || '').trim().toLowerCase();
+      const stageOk = exStage === 'all' || !exStage || st === exStage;
+      const groupOk = exGroup === 'all' || !exGroup || gr === exGroup;
+      return stageOk && groupOk;
+    });
+  }
+
   function renderInstructorLiveMonitor() {
     const sess = getSession();
     const container = document.getElementById('mcq-live-monitor-container');
@@ -1311,7 +1381,7 @@ Answer: D`;
     if (activeExams.length === 0) {
       container.innerHTML = `
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-semibold text-center">
-          📡 لا يوجد امتحان قيد البث المباشر حالياً. عند تفعيل أي امتحان ستظهر هنا لوحة المراقبة الحية وتنبيهات خروج الهواتف فورياً.
+          📡 لا يوجد امتحان قيد البث المباشر حالياً. عند تفعيل أي امتحان ستظهر هنا لوحة المراقبة الحية (الحضور والغياب، حالات الخروج بالثواني، والدرجات الحية والتصحيح).
         </div>
       `;
       return;
@@ -1319,11 +1389,72 @@ Answer: D`;
 
     container.innerHTML = activeExams.map(exam => {
       const examSubs = mcqState.submissions.filter(s => s.examId === exam.id);
-      const examAlerts = mcqState.alerts.filter(a => a.examId === exam.id);
-      const avg = examSubs.length
-        ? (examSubs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / examSubs.length).toFixed(2)
-        : '0.00';
+      const examAllAlerts = mcqState.alerts.filter(a => a.examId === exam.id);
+      const presenceMap = new Map();
+      const exitLogs = [];
 
+      examAllAlerts.forEach(a => {
+        if (a.alertType === 'PRESENCE' && a.studentId) {
+          const prev = presenceMap.get(a.studentId);
+          if (!prev || new Date(a.updatedAt || a.createdAt || 0) >= new Date(prev.updatedAt || prev.createdAt || 0)) {
+            presenceMap.set(a.studentId, a);
+          }
+        } else {
+          exitLogs.push(a);
+        }
+      });
+
+      const subByStudentId = new Map();
+      examSubs.forEach(s => {
+        if (s.studentId) subByStudentId.set(s.studentId, s);
+      });
+
+      const targetRoster = getTargetStudentsRosterForExam(exam);
+      const presentNotSubmitted = [];
+      const absentStudents = [];
+
+      targetRoster.forEach(st => {
+        const sub = subByStudentId.get(st.id);
+        const pres = presenceMap.get(st.id);
+        if (!sub && pres) {
+          presentNotSubmitted.push({ student: st, pres });
+        } else if (!sub && !pres) {
+          absentStudents.push(st);
+        }
+      });
+
+      // Also include any live student not matched in local roster cache
+      presenceMap.forEach((pres, stId) => {
+        if (!subByStudentId.has(stId) && !presentNotSubmitted.some(x => x.student.id === stId)) {
+          presentNotSubmitted.push({
+            student: { id: stId, name: pres.studentName || 'طالب', username: pres.username || '', stage: pres.stage || '', group: pres.group || '' },
+            pres
+          });
+        }
+      });
+
+      // Build unified live Exit & Violation Monitor rows (students who left / returned within 5s / locked >5s)
+      const leaverStudents = [];
+      presenceMap.forEach((pres, stId) => {
+        const hasExit = (pres.totalExits && pres.totalExits > 0) ||
+          pres.liveState === 'LEFT_SCREEN' ||
+          pres.liveState === 'RETURNED_IN_TIME' ||
+          pres.liveState === 'LOCKED_VIOLATION';
+        if (hasExit) {
+          leaverStudents.push({ pres, sub: subByStudentId.get(stId) || null });
+        }
+      });
+      // Include submitted students with exit violations who may not have presence doc
+      examSubs.forEach(s => {
+        const hadExit = (s.exitEvents && s.exitEvents.length > 0) ||
+          s.terminationReason === 'CHEATING_TERMINATED' ||
+          s.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+        if (hadExit && !leaverStudents.some(x => (x.pres && x.pres.studentId === s.studentId) || (x.sub && x.sub.studentId === s.studentId))) {
+          leaverStudents.push({ pres: null, sub: s });
+        }
+      });
+
+      const pendingReviewCount = examSubs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
       const isolatedUsernames = Array.isArray(exam.allowedStudentUsernames) && exam.allowedStudentUsernames.length > 0
         ? exam.allowedStudentUsernames.map(u => `@${u}`).join(' ، ')
         : 'جميع طلاب المرحلة والكروب المحددين';
@@ -1335,87 +1466,203 @@ Answer: D`;
               <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
               <div>
                 <h4 class="text-sm sm:text-base font-black text-emerald-950">بث مباشر مفعّل: ${escapeHtml(exam.subject)} (${escapeHtml(exam.examType)})</h4>
-                <p class="text-xs font-bold text-teal-800">المستهدفون: المرحلة ${escapeHtml(exam.stage)} • جروب ${escapeHtml(exam.group)} • الدرجة الكلية: ${exam.totalScore}</p>
-                <p class="text-[11px] font-bold text-slate-600 mt-0.5">🔒 العزل الصارم للطلاب المشمولين: <span class="font-latin text-teal-900" dir="ltr">${escapeHtml(isolatedUsernames)}</span></p>
+                <p class="text-xs font-bold text-teal-800">المستهدفون: المرحلة ${escapeHtml(exam.stage)} • جروب ${escapeHtml(exam.group)} • ${exam.totalQuestions} سؤال • الدرجة الكلية: ${exam.totalScore}</p>
+                <p class="text-[11px] font-bold text-slate-600 mt-0.5">🔒 المشمولون بالامتحان: <span class="font-latin text-teal-900" dir="ltr">${escapeHtml(isolatedUsernames)}</span></p>
               </div>
             </div>
-            <button type="button" onclick="closeActiveExam('${exam.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer shrink-0">
-              ⏹️ إنهاء وإغلاق الامتحان
-            </button>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2.5 text-center">
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
-              <span class="text-[11px] font-bold text-slate-500 block">الطلبة المسلّمون</span>
-              <span class="text-lg font-black text-teal-800 font-latin">${examSubs.length}</span>
-            </div>
-            <div class="bg-white p-3 rounded-xl border border-slate-200">
-              <span class="text-[11px] font-bold text-slate-500 block">معدل الدرجات</span>
-              <span class="text-lg font-black text-emerald-700 font-latin">${avg} / ${exam.totalScore}</span>
-            </div>
-            <div class="bg-white p-3 rounded-xl border ${examAlerts.length > 0 ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}">
-              <span class="text-[11px] font-bold ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-500'} block">تنبيهات الخروج من الهاتف</span>
-              <span class="text-lg font-black ${examAlerts.length > 0 ? 'text-rose-700' : 'text-slate-700'} font-latin">${examAlerts.length}</span>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${pendingReviewCount > 0 ? `
+                <button type="button" onclick="approveAllPendingExamSubmissions('${exam.id}')" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer">
+                  ✅ اعتماد الكل (${pendingReviewCount})
+                </button>
+              ` : ''}
+              <button type="button" onclick="closeActiveExam('${exam.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer">
+                ⏹️ إنهاء وإغلاق الامتحان
+              </button>
             </div>
           </div>
 
+          <!-- 4 Live KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="bg-white p-3 rounded-xl border border-emerald-200">
+              <span class="text-[11px] font-bold text-emerald-700 block">الحاضرون الآن بالامتحان</span>
+              <span class="text-lg font-black text-emerald-800 font-latin">${presentNotSubmitted.length}</span>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-amber-200">
+              <span class="text-[11px] font-bold text-amber-700 block">الغائبون (المو حاضرين)</span>
+              <span class="text-lg font-black text-amber-800 font-latin">${absentStudents.length}</span>
+            </div>
+            <div class="bg-white p-3 rounded-xl border border-teal-200">
+              <span class="text-[11px] font-bold text-teal-700 block">المسلّمون (بانتظار التصحيح)</span>
+              <span class="text-lg font-black text-teal-900 font-latin">${examSubs.length} <span class="text-xs text-amber-600">(${pendingReviewCount})</span></span>
+            </div>
+            <div class="bg-white p-3 rounded-xl border ${leaverStudents.length > 0 ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}">
+              <span class="text-[11px] font-bold ${leaverStudents.length > 0 ? 'text-rose-700' : 'text-slate-500'} block">حالات الخروج والغش (5ث)</span>
+              <span class="text-lg font-black ${leaverStudents.length > 0 ? 'text-rose-700' : 'text-slate-700'} font-latin">${leaverStudents.length}</span>
+            </div>
+          </div>
+
+          <!-- SECTION 1: LIVE EXIT & 5-SECOND ANTI-CHEAT MONITOR -->
           <div class="space-y-2">
             <h5 class="text-xs font-black text-rose-800 flex items-center gap-1.5">
-              <span>📱🛡️ إشعارات المراقبة اللحظية المخصصة للهواتف (مع تنبيه صوتي فوري للتدريسي والطالب)</span>
+              <span>🚨 مراقبة الخروج المباشر (تطبق على جميع الأجهزة — مهلة 5 ثوانٍ)</span>
             </h5>
-            ${examAlerts.length === 0 ? `
-              <div class="p-3 rounded-xl bg-white/80 border border-slate-200 text-xs text-slate-500 font-semibold">
-                ✅ لم يتم رصد أي محاولة خروج من شاشة الامتحان عبر الهاتف حتى الآن.
+            ${leaverStudents.length === 0 ? `
+              <div class="p-3 rounded-xl bg-white/90 border border-slate-200 text-xs text-slate-500 font-semibold">
+                ✅ جميع الطلبة داخل شاشة الامتحان الكاملة — لم تُرصد أي محاولة خروج حتى الآن.
               </div>
             ` : `
-              <div class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
-                ${examAlerts.map(al => `
-                  <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 text-xs font-bold flex items-center justify-between gap-2">
-                    <span>🚨 ${escapeHtml(al.message)}</span>
-                    <span class="text-[10px] font-latin text-rose-700 shrink-0">${new Date(al.createdAt).toLocaleTimeString('ar-EG')}</span>
-                  </div>
-                `).join('')}
+              <div class="overflow-x-auto rounded-xl border border-rose-200 bg-white">
+                <table class="w-full text-right text-xs">
+                  <thead class="bg-rose-50 text-rose-900 font-black border-b border-rose-200">
+                    <tr>
+                      <th class="p-2.5">اسم الطالب</th>
+                      <th class="p-2.5 text-center">مدة الخروج</th>
+                      <th class="p-2.5 text-center">الحالة اللحظية</th>
+                      <th class="p-2.5 text-center">المجاب حالياً</th>
+                      <th class="p-2.5 text-center">الدرجة الحالية</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-rose-100">
+                    ${leaverStudents.map(({ pres, sub }) => {
+                      const name = pres?.studentName || sub?.studentName || 'طالب';
+                      const group = pres?.group || sub?.group || '';
+                      const state = sub ? 'SUBMITTED_AFTER_EXIT' : (pres?.liveState || 'LEFT_SCREEN');
+                      const exitSec = Number(pres?.lastExitSeconds ?? sub?.exitDurationSeconds ?? 0).toFixed(1);
+                      const exitsCount = pres?.totalExits || (sub?.exitEvents?.length) || 1;
+                      const ansCount = sub ? (sub.answeredCount ?? Object.keys(sub.answers || {}).length) : (pres?.answeredCount || 0);
+                      const curScore = sub ? sub.earnedScore : (pres?.currentAutoScore ?? 0);
+
+                      let badgeHtml = '';
+                      if (state === 'LEFT_SCREEN') {
+                        badgeHtml = '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black animate-pulse">🔴 خارج الشاشة الآن</span>';
+                      } else if (state === 'RETURNED_IN_TIME') {
+                        badgeHtml = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black">🟡 عاد خلال 5 ثوانٍ</span>';
+                      } else if (state === 'LOCKED_VIOLATION') {
+                        badgeHtml = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-400 text-[10px] font-black">⛔ تجاوز 5ث — موقوف بانتظار NFC</span>';
+                      } else {
+                        badgeHtml = '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300 text-[10px] font-black">🚨 تم الإرسال بـ NFC بعد المخالفة</span>';
+                      }
+
+                      return `
+                        <tr class="hover:bg-rose-50/40">
+                          <td class="p-2.5 font-bold text-slate-900">${escapeHtml(name)} <span class="text-[10px] text-slate-400">(${escapeHtml(group)})</span></td>
+                          <td class="p-2.5 text-center font-black text-rose-700 font-latin" dir="ltr">${exitSec}s <span class="text-[10px] text-slate-500">(${exitsCount}×)</span></td>
+                          <td class="p-2.5 text-center">${badgeHtml}</td>
+                          <td class="p-2.5 text-center font-bold font-latin" dir="ltr">${ansCount} / ${exam.totalQuestions}</td>
+                          <td class="p-2.5 text-center font-black text-teal-800 font-latin" dir="ltr">${curScore} / ${exam.totalScore}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
               </div>
             `}
           </div>
 
-          ${examSubs.length > 0 ? `
-            <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table class="w-full text-right text-xs">
-                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                  <tr>
-                    <th class="p-2.5">اسم الطالب</th>
-                    <th class="p-2.5 text-center">الدرجة</th>
-                    <th class="p-2.5 text-center">الإجابات الصحيحة</th>
-                    <th class="p-2.5 text-center">طريقة التسليم</th>
-                    <th class="p-2.5 text-center">إجراء</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${examSubs.map(s => `
-                    <tr>
-                      <td class="p-2.5 font-bold text-slate-900">
-                        ${escapeHtml(s.studentName)}
-                        <span class="text-[10px] text-slate-400">(${escapeHtml(s.group || '')})</span>
-                      </td>
-                      <td class="p-2.5 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore}</span></td>
-                      <td class="p-2.5 text-center"><span class="font-latin" dir="ltr">${s.correctCount} / ${s.totalQuestions}</span></td>
-                      <td class="p-2.5 text-center">
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
-                          ${s.terminationReason === 'CHEATING_TERMINATED' ? 'إغلاق قسري (مغادرة الهاتف) 🚨' : 'تسليم نظامي (موثق بـ NFC) ✅'}
-                        </span>
-                      </td>
-                      <td class="p-2.5 text-center">
-                        <button type="button" onclick="resetStudentExamAttempt('${s.id}')" class="px-2 py-1 bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-800 border border-sky-200 rounded-lg text-[10px] font-bold cursor-pointer">
-                          🔄 السماح بإعادة المحاولة
-                        </button>
-                      </td>
-                    </tr>
+          <!-- SECTION 2: LIVE PRESENT vs ABSENT STUDENTS ROSTER -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-emerald-200 bg-white p-3 space-y-2">
+              <div class="flex items-center justify-between border-b border-emerald-100 pb-1.5">
+                <h5 class="text-xs font-black text-emerald-900">🟢 الحاضرون في الامتحان الآن (${presentNotSubmitted.length})</h5>
+                <span class="text-[10px] font-bold text-emerald-600">تحديث لحظي</span>
+              </div>
+              ${presentNotSubmitted.length === 0 ? `
+                <p class="text-[11px] text-slate-400 font-semibold text-center py-2">لا يوجد طلاب قيد الحل حالياً.</p>
+              ` : `
+                <div class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar">
+                  ${presentNotSubmitted.map(({ student, pres }) => `
+                    <div class="p-2 rounded-lg bg-emerald-50/60 border border-emerald-100 flex items-center justify-between gap-2 text-xs">
+                      <span class="font-bold text-slate-900">${escapeHtml(student.name)}</span>
+                      <span class="font-latin text-[11px] font-black text-teal-800" dir="ltr">أجاب: ${pres.answeredCount || 0}/${exam.totalQuestions} • الدرجة: ${pres.currentAutoScore ?? 0}/${exam.totalScore}</span>
+                    </div>
                   `).join('')}
-                </tbody>
-              </table>
+                </div>
+              `}
             </div>
-          ` : ''}
+
+            <div class="rounded-xl border border-amber-200 bg-white p-3 space-y-2">
+              <div class="flex items-center justify-between border-b border-amber-100 pb-1.5">
+                <h5 class="text-xs font-black text-amber-900">🔴 الغائبون / المو حاضرين للامتحان (${absentStudents.length})</h5>
+                <span class="text-[10px] font-bold text-amber-600">لم يدخلوا بعد</span>
+              </div>
+              ${absentStudents.length === 0 ? `
+                <p class="text-[11px] text-emerald-600 font-bold text-center py-2">✅ جميع الطلبة المشمولين حضروا الامتحان.</p>
+              ` : `
+                <div class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto custom-scrollbar">
+                  ${absentStudents.map(st => `
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 text-[11px] font-bold">
+                      ${escapeHtml(st.name)} ${st.username ? `<span class="text-[10px] text-amber-700 font-latin">(@${escapeHtml(st.username)})</span>` : ''}
+                    </span>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- SECTION 3: SUBMITTED PAPERS FOR INSTRUCTOR REVIEW & GRADING -->
+          <div class="space-y-2">
+            <h5 class="text-xs font-black text-slate-800">📝 إجابات الطلبة المسلّمة (للمراجعة والتصحيح وإتمام الدرجة):</h5>
+            ${examSubs.length === 0 ? `
+              <div class="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-400 font-semibold text-center">
+                لم يسلّم أي طالب ورقته بعد.
+              </div>
+            ` : `
+              <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table class="w-full text-right text-xs">
+                  <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                    <tr>
+                      <th class="p-2.5">اسم الطالب</th>
+                      <th class="p-2.5 text-center">المجاب</th>
+                      <th class="p-2.5 text-center">الدرجة</th>
+                      <th class="p-2.5 text-center">طريقة التسليم</th>
+                      <th class="p-2.5 text-center">حالة التصحيح</th>
+                      <th class="p-2.5 text-center">إجراءات التدريسي</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${examSubs.map(s => {
+                      const isPending = s.gradingStatus === 'PENDING_REVIEW';
+                      const wasExit = s.terminationReason === 'CHEATING_TERMINATED' || s.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+                      const answeredCnt = s.answeredCount != null ? s.answeredCount : Object.keys(s.answers || {}).length;
+                      return `
+                        <tr class="${isPending ? 'bg-amber-50/40' : ''}">
+                          <td class="p-2.5 font-bold text-slate-900">
+                            ${escapeHtml(s.studentName)}
+                            <span class="text-[10px] text-slate-400 block">${escapeHtml(s.stage || '')} • ${escapeHtml(s.group || '')}</span>
+                          </td>
+                          <td class="p-2.5 text-center font-latin font-bold" dir="ltr">${answeredCnt} / ${s.totalQuestions}</td>
+                          <td class="p-2.5 text-center font-black ${isPending ? 'text-amber-700' : 'text-emerald-700'}">
+                            <span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore}</span>
+                          </td>
+                          <td class="p-2.5 text-center">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${wasExit ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
+                              ${wasExit ? `🚨 خروج > 5ث (${Number(s.exitDurationSeconds || 5).toFixed(0)}ث • NFC)` : '✅ تسليم مكتمل (NFC)'}
+                            </span>
+                          </td>
+                          <td class="p-2.5 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isPending ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
+                              ${isPending ? '⏳ بانتظار التصحيح' : '✅ تم الاعتماد للطالب'}
+                            </span>
+                          </td>
+                          <td class="p-2.5 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center gap-1.5">
+                              <button type="button" onclick="openInstructorGradingModal('${s.id}')" class="px-2.5 py-1.5 ${isPending ? 'bg-teal-700 hover:bg-teal-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300'} rounded-lg text-[10px] font-black cursor-pointer">
+                                ${isPending ? '✏️ مراجعة وتصحيح' : '👁️ عرض/تعديل'}
+                              </button>
+                              <button type="button" onclick="resetStudentExamAttempt('${s.id}')" class="px-2 py-1.5 bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-800 border border-sky-200 rounded-lg text-[10px] font-bold cursor-pointer" title="السماح بإعادة المحاولة">
+                                🔄
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
         </div>
       `;
     }).join('');
@@ -1481,20 +1728,39 @@ Answer: D`;
 
     const existingSub = mcqState.submissions.find(s => s.examId === activeExam.id && s.studentId === sess.id);
     if (existingSub) {
-      btn.disabled = true;
-      btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-emerald-100 text-emerald-900 border border-emerald-300 cursor-default flex items-center justify-center gap-2';
-      btn.innerHTML = `<span>✅</span><span>تم إكمال الامتحان • درجتك: ${existingSub.earnedScore} / ${existingSub.totalScore}</span>`;
-      if (statusBadge) {
-        statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
-        statusBadge.textContent = existingSub.terminationReason === 'CHEATING_TERMINATED' ? 'أُغلق قسرياً (مغادرة التبويب)' : 'تم التسليم والتصحيح';
-      }
-      if (metaText) {
-        metaText.textContent = `${activeExam.subject} (${activeExam.examType}) — الإجابات الصحيحة: ${existingSub.correctCount} من ${existingSub.totalQuestions}`;
+      const isPending = existingSub.gradingStatus === 'PENDING_REVIEW';
+      const wasExit = existingSub.terminationReason === 'CHEATING_TERMINATED' || existingSub.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+
+      if (isPending) {
+        btn.disabled = true;
+        btn.onclick = null;
+        btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-amber-100 text-amber-900 border border-amber-300 cursor-default flex items-center justify-center gap-2';
+        btn.innerHTML = `<span>⏳</span><span>تم التسليم بـ NFC — بانتظار تصحيح التدريسي</span>`;
+        if (statusBadge) {
+          statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
+          statusBadge.textContent = wasExit ? 'تم الإرسال بعد مخالفة الخروج — قيد التصحيح' : 'قيد مراجعة وتصحيح التدريسي';
+        }
+        if (metaText) {
+          metaText.textContent = `${activeExam.subject} (${activeExam.examType}) — ستظهر لك درجتك النهائية وتفاصيل الأخطاء فور اعتماد التدريسي للتصحيح.`;
+        }
+      } else {
+        btn.disabled = false;
+        btn.onclick = () => openStudentExamReviewModal(existingSub.id);
+        btn.className = 'w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 cursor-pointer flex items-center justify-center gap-2 transition-all';
+        btn.innerHTML = `<span>✅</span><span>تم اعتماد الدرجة: ${existingSub.earnedScore} / ${existingSub.totalScore} • عرض الأخطاء 🔍</span>`;
+        if (statusBadge) {
+          statusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+          statusBadge.textContent = wasExit ? 'تم التصحيح (خروج > 5ث)' : 'تم اعتماد الدرجة النهائية';
+        }
+        if (metaText) {
+          metaText.textContent = `${activeExam.subject} (${activeExam.examType}) — اضغط على الزر أعلاه لعرض ورقتك الامتحانية ومعرفة الأخطاء والإجابات الصحيحة.`;
+        }
       }
       return;
     }
 
     btn.disabled = false;
+    btn.onclick = startStudentInteractiveExam;
     btn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-600/30 ring-2 ring-emerald-400/50 cursor-pointer flex items-center justify-center gap-2 transition-all';
     btn.innerHTML = `<span>🚀</span><span>إجراء الامتحان الآن: ${escapeHtml(activeExam.subject)}</span>`;
     if (statusBadge) {
@@ -1516,10 +1782,17 @@ Answer: D`;
     }
     const m = document.getElementById('modal-student-exam-nfc-verify');
     if (m) m.classList.add('hidden');
+    if (mcqState.studentExamSession) {
+      mcqState.studentExamSession.isVerifyingNfc = false;
+      mcqState.studentExamSession.armedAt = Date.now() + 800;
+    }
   }
   window.closeStudentExamNfcModal = closeStudentExamNfcModal;
 
   function verifyStudentNfcCard(purpose = 'START', sess, exam, onVerifiedCallback) {
+    if (mcqState.studentExamSession) {
+      mcqState.studentExamSession.isVerifyingNfc = true;
+    }
     let db = { students: [] };
     try {
       if (typeof window.readErpDb === 'function') db = window.readErpDb();
@@ -1549,28 +1822,34 @@ Answer: D`;
 
     const hasWebNfc = typeof window !== 'undefined' && 'NDEFReader' in window;
     const isSubmit = (purpose === 'SUBMIT');
+    const isViolation = (purpose === 'VIOLATION_SUBMIT');
+    const modalHeading = isViolation
+      ? 'توثيق الهوية بالبطاقة الذكية (إرسال إجابات الخروج)'
+      : isSubmit
+        ? 'تسليم الامتحان بالبطاقة الذكية'
+        : 'بدء الامتحان بالبطاقة الذكية';
 
     modal.innerHTML = `
       <div class="bg-white rounded-t-[32px] sm:rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-0 sm:my-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 sm:hidden"></div>
 
         <div class="py-2 relative flex items-center justify-center">
-          <div id="exam-nfc-sheet-icon" class="w-20 h-20 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-xl shadow-slate-900/20 relative z-10 transition-all duration-300 cursor-pointer" title="انقر لتمرير الكارت تجريبياً">
-            <svg class="w-10 h-10 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <div id="exam-nfc-sheet-icon" class="w-20 h-20 rounded-full ${isViolation ? 'bg-rose-700' : 'bg-slate-900'} text-white flex items-center justify-center shadow-xl shadow-slate-900/20 relative z-10 transition-all duration-300 cursor-pointer" title="انقر لتمرير الكارت تجريبياً">
+            <svg class="w-10 h-10 ${isViolation ? 'text-rose-200' : 'text-teal-400'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
               <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
               <path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"/>
               <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
             </svg>
           </div>
-          <div class="absolute w-24 h-24 rounded-full border-2 border-teal-500/30 animate-ping pointer-events-none"></div>
+          <div class="absolute w-24 h-24 rounded-full border-2 ${isViolation ? 'border-rose-500/40' : 'border-teal-500/30'} animate-ping pointer-events-none"></div>
           <div class="absolute w-32 h-32 rounded-full border border-teal-500/15 pointer-events-none"></div>
         </div>
 
         <div class="space-y-1">
-          <h3 id="exam-nfc-sheet-title" class="text-base sm:text-lg font-black text-slate-900">${isSubmit ? 'تسليم الامتحان بالبطاقة الذكية' : 'بدء الامتحان بالبطاقة الذكية'}</h3>
-          <p id="exam-nfc-sheet-subtitle" class="text-xs font-semibold text-slate-500 leading-relaxed max-w-[260px] mx-auto">
-            ضع بطاقة (${escapeHtml(sess.name)}) خلف الهاتف
+          <h3 id="exam-nfc-sheet-title" class="text-base sm:text-lg font-black text-slate-900">${modalHeading}</h3>
+          <p id="exam-nfc-sheet-subtitle" class="text-xs font-semibold text-slate-500 leading-relaxed max-w-[270px] mx-auto">
+            ضع بطاقة (${escapeHtml(sess.name)}) خلف الهاتف لتأكيد هويتك وإرسال الإجابات للتدريسي
           </p>
         </div>
 
@@ -1639,10 +1918,10 @@ Answer: D`;
         icon.className = 'w-20 h-20 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xl shadow-emerald-600/30 relative z-10 transition-all duration-300 scale-105';
         icon.innerHTML = `<svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
       }
-      if (title) title.textContent = isSubmit ? 'تم توثيق التسليم' : 'تم التحقق من الهوية';
+      if (title) title.textContent = (isSubmit || isViolation) ? 'تم توثيق الهوية بنجاح' : 'تم التحقق من الهوية';
       if (msg) {
         msg.className = 'text-xs font-bold text-center text-emerald-600';
-        msg.textContent = isSubmit ? 'جاري رصد الدرجة...' : 'جاري فتح الامتحان...';
+        msg.textContent = (isSubmit || isViolation) ? 'جاري إرسال إجاباتك إلى التدريسي للمراجعة...' : 'جاري فتح الامتحان...';
       }
 
       setTimeout(() => {
@@ -1728,13 +2007,104 @@ Answer: D`;
 
     const existingSub = mcqState.submissions.find(s => s.examId === exam.id && s.studentId === sess.id);
     if (existingSub) {
-      return alert(`لقد قمت بأداء هذا الامتحان مسبقاً. درجتك المسجلة هي: ${existingSub.earnedScore} / ${existingSub.totalScore}`);
+      if (existingSub.gradingStatus === 'PENDING_REVIEW') {
+        return alert('لقد قمت بتسليم هذا الامتحان مسبقاً بانتظار تصحيح واعتماد الدرجة من قبل التدريسي.');
+      }
+      openStudentExamReviewModal(existingSub.id);
+      return;
     }
+
+    // Request notification permission softly if available so OS can alert student on exit attempt
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    } catch (e) {}
 
     // Mandatory NFC Student ID Card verification before opening exam questions
     verifyStudentNfcCardBeforeExam(sess, exam, function (verifiedNfcUid) {
       launchVerifiedStudentExamSession(sess, exam, verifiedNfcUid);
     });
+  }
+
+  function computeStudentCurrentScore(exam, answers) {
+    if (!exam || !Array.isArray(exam.questions)) {
+      return { answeredCount: 0, correctCount: 0, currentAutoScore: 0 };
+    }
+    const ansObj = answers || {};
+    let answeredCount = 0;
+    let correctCount = 0;
+    exam.questions.forEach((q, idx) => {
+      if (ansObj[idx] !== undefined && ansObj[idx] !== null) {
+        answeredCount += 1;
+        if (ansObj[idx] === q.correctIndex) correctCount += 1;
+      }
+    });
+    const currentAutoScore = Number((correctCount * (exam.pointsPerQuestion || 0)).toFixed(2));
+    return { answeredCount, correctCount, currentAutoScore };
+  }
+
+  function pushStudentLivePresence(liveState, extra = {}, keepalive = false) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam) return;
+    const sess = getSession();
+    if (!sess) return;
+    const exam = sExam.exam;
+    const stats = computeStudentCurrentScore(exam, sExam.answers);
+
+    const presenceRecord = {
+      id: 'presence_' + exam.id + '_' + sess.id,
+      examId: exam.id,
+      collegeId: exam.collegeId,
+      instructorId: exam.instructorId,
+      studentId: sess.id,
+      studentName: sess.name || 'طالب',
+      username: sess.username || '',
+      stage: sess.stage || exam.stage || '',
+      group: sess.group || exam.group || '',
+      alertType: 'PRESENCE',
+      liveState: liveState || 'IN_EXAM',
+      answeredCount: stats.answeredCount,
+      correctCount: stats.correctCount,
+      totalQuestions: exam.totalQuestions,
+      currentAutoScore: stats.currentAutoScore,
+      totalScore: exam.totalScore,
+      totalExits: sExam.warningCount || 0,
+      lastExitSeconds: extra.lastExitSeconds != null ? extra.lastExitSeconds : (sExam.lastExitSeconds || 0),
+      message: extra.message || '',
+      createdAt: sExam.startedAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      _pendingSync: true
+    };
+
+    mcqState.alerts = mergeById(mcqState.alerts, [presenceRecord]);
+    saveLocalMcqData();
+    broadcastRealtimeEvent('CHEAT_ALERT', presenceRecord);
+    cloudPushItem('exam_alerts', presenceRecord, { keepalive }).then(() => {
+      presenceRecord._pendingSync = false;
+      saveLocalMcqData();
+    });
+  }
+
+  function enterExamFullscreenMode() {
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else if (el.msRequestFullscreen) el.msRequestFullscreen();
+    } catch (e) {}
+    try { document.body.style.overflow = 'hidden'; } catch (e) {}
+  }
+
+  function exitExamFullscreenMode() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch (e) {}
+    try { document.body.style.overflow = ''; } catch (e) {}
   }
 
   function launchVerifiedStudentExamSession(sess, exam, verifiedNfcUid) {
@@ -1751,10 +2121,16 @@ Answer: D`;
       startedAt: new Date().toISOString(),
       armedAt: Date.now() + 1500,
       isSubmitted: false,
+      isLockedByCheat: false,
+      isVerifyingNfc: false,
       visibilityTimerId: null,
       timerIntervalId: null,
+      presenceDebounceId: null,
       leaveTimestamp: null,
       warningCount: 0,
+      exitEvents: [],
+      lastExitSeconds: 0,
+      initialWindowWidth: window.innerWidth || screen.availWidth || 0,
       isOutsideTab: false,
       nfcVerified: true,
       nfcUid: verifiedNfcUid || ''
@@ -1781,11 +2157,13 @@ Answer: D`;
     }
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const lockOverlay = document.getElementById('stu-exam-violation-lock');
     const resultBox = document.getElementById('stu-exam-result-card');
     const bodyBox = document.getElementById('stu-exam-questions-body');
     const footerBox = document.getElementById('stu-exam-footer-actions');
 
     if (warnBanner) warnBanner.classList.add('hidden');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
     if (resultBox) resultBox.classList.add('hidden');
     if (bodyBox) bodyBox.classList.remove('hidden');
     if (footerBox) footerBox.classList.remove('hidden');
@@ -1795,7 +2173,9 @@ Answer: D`;
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
 
+    enterExamFullscreenMode();
     attachVisibilityAntiCheatListeners();
+    pushStudentLivePresence('IN_EXAM', { message: 'دخل الامتحان الآن' });
 
     // Start Live Exam Countdown Timer
     function updateCountdownTimer() {
@@ -1870,9 +2250,14 @@ Answer: D`;
   }
 
   window.selectStudentAnswer = function (qIdx, oIdx) {
-    if (mcqState.studentExamSession.isSubmitted) return;
-    mcqState.studentExamSession.answers[qIdx] = oIdx;
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || sExam.isSubmitted || sExam.isLockedByCheat) return;
+    sExam.answers[qIdx] = oIdx;
     renderStudentExamQuestions();
+    if (sExam.presenceDebounceId) clearTimeout(sExam.presenceDebounceId);
+    sExam.presenceDebounceId = setTimeout(() => {
+      pushStudentLivePresence(sExam.isOutsideTab ? 'LEFT_SCREEN' : 'IN_EXAM');
+    }, 1200);
   };
 
   function updateStudentAnsweredCounter() {
@@ -1883,16 +2268,25 @@ Answer: D`;
     el.textContent = `تمت الإجابة على ${answeredCount} من أصل ${sExam.exam.totalQuestions} سؤال`;
   }
 
-  function sendImmediateAttemptAlert(reasonText) {
-    // Strictly enforce Phone-ONLY exit alerts (Never trigger on Laptop!)
-    if (!isStrictlyMobilePhone()) return;
+  function triggerDeviceExitWarningNotification(titleText, bodyText) {
+    playAlertTone(true);
+    try { if (navigator.vibrate) navigator.vibrate([400, 120, 400, 120, 400]); } catch (e) {}
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification(titleText, { body: bodyText, requireInteraction: true });
+      }
+    } catch (e) {}
+  }
+
+  function sendImmediateAttemptAlert(reasonText, alertType = 'ATTEMPT_EXIT') {
     const sExam = mcqState.studentExamSession;
     if (!sExam.exam || sExam.isSubmitted) return;
     const sess = getSession();
     const exam = sExam.exam;
+    const stats = computeStudentCurrentScore(exam, sExam.answers);
 
     const alertObj = {
-      id: 'alert_attempt_' + Date.now(),
+      id: 'alert_ev_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       examId: exam.id,
       collegeId: exam.collegeId,
       instructorId: exam.instructorId,
@@ -1900,127 +2294,292 @@ Answer: D`;
       studentName: sess?.name || 'طالب',
       stage: sess?.stage || '',
       group: sess?.group || '',
-      alertType: 'ATTEMPT_EXIT',
-      message: `📱 هاتف • الطالب (${sess?.name || 'طالب'} - @${sess?.username || ''}): ${reasonText}`,
+      alertType,
+      answeredCount: stats.answeredCount,
+      currentAutoScore: stats.currentAutoScore,
+      message: `الطالب (${sess?.name || 'طالب'} - @${sess?.username || ''}): ${reasonText}`,
       createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       _pendingSync: true
     };
     mcqState.alerts.unshift(alertObj);
     saveLocalMcqData();
     broadcastRealtimeEvent('CHEAT_ALERT', alertObj);
-    cloudPushItem('exam_alerts', alertObj).then(() => {
+    cloudPushItem('exam_alerts', alertObj, { keepalive: true }).then(() => {
       alertObj._pendingSync = false;
       saveLocalMcqData();
     });
   }
 
-  function handleVisibilityOrBlurLeave() {
-    // Strictly Phone-ONLY: Leaving tab on a Laptop does NOT affect the exam!
-    if (!isStrictlyMobilePhone()) return;
+  function lockExamDueToCheatViolation(elapsedSeconds) {
     const sExam = mcqState.studentExamSession;
-    if (!sExam.exam || sExam.isSubmitted || sExam.isOutsideTab) return;
-    if (!document.hidden) return;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat) return;
+
+    sExam.isLockedByCheat = true;
+    sExam.isOutsideTab = false;
+    const secNum = Number(Math.max(5.1, elapsedSeconds || 5.1).toFixed(1));
+    sExam.lastExitSeconds = secNum;
+    sExam.exitEvents = sExam.exitEvents || [];
+    sExam.exitEvents.push({
+      at: new Date().toISOString(),
+      durationSeconds: secNum,
+      exceededGrace: true
+    });
+
+    if (sExam.visibilityTimerId) {
+      clearInterval(sExam.visibilityTimerId);
+      sExam.visibilityTimerId = null;
+    }
+
+    const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);
+    triggerDeviceExitWarningNotification(
+      '⛔ تم إيقاف الامتحان!',
+      `تجاوزت مهلة الخروج المسموحة (${secNum} ثانية). عد للتطبيق ومرّر بطاقة الـ NFC لإرسال إجاباتك المجمدة للتدريسي.`
+    );
+
+    pushStudentLivePresence('LOCKED_VIOLATION', {
+      lastExitSeconds: secNum,
+      message: `تجاوز 5 ثوانٍ (${secNum}ث) — تم إيقاف الإجابات بانتظار توثيق NFC`
+    }, true);
+
+    sendImmediateAttemptAlert(
+      `غادر شاشة الامتحان لمدة ${secNum} ثانية (> 5 ثوانٍ) وتم إيقاف الإجابات وتجميدها بانتظار توثيق NFC — جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions} (الدرجة الحالية: ${stats.currentAutoScore}/${sExam.exam.totalScore})`,
+      'VIOLATION_LOCKED'
+    );
+
+    // Freeze UI & Show Mandatory NFC Verification Lock Screen
+    const bodyBox = document.getElementById('stu-exam-questions-body');
+    const footerBox = document.getElementById('stu-exam-footer-actions');
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const lockOverlay = document.getElementById('stu-exam-violation-lock');
+    const lockDetails = document.getElementById('stu-exam-violation-lock-details');
+
+    if (bodyBox) bodyBox.classList.add('hidden');
+    if (footerBox) footerBox.classList.add('hidden');
+    if (warnBanner) warnBanner.classList.add('hidden');
+    if (lockDetails) {
+      lockDetails.textContent = `تم رصد مغادرتك للامتحان لمدة (${secNum} ثانية) متجاوزاً مهلة الـ 5 ثوانٍ. تم إيقاف جميع الأسئلة وتجميد إجاباتك الحالية فقط (${stats.answeredCount} من ${sExam.exam.totalQuestions} سؤال) وإبلاغ التدريسي مباشرة.`;
+    }
+    if (lockOverlay) {
+      lockOverlay.classList.remove('hidden');
+    }
+  }
+
+  window.verifyViolationExitWithNfc = function () {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted) return;
+    const sess = getSession();
+    verifyStudentNfcCard('VIOLATION_SUBMIT', sess, sExam.exam, function (verifiedNfcUid) {
+      finalizeAndProcessStudentSubmission(true, 'CHEATING_LOCKED_NFC_VERIFIED', verifiedNfcUid);
+    });
+  };
+
+  function handleVisibilityOrBlurLeave(triggerSource = 'مغادرة شاشة الامتحان') {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc || sExam.isOutsideTab) return;
     if (sExam.armedAt && Date.now() < sExam.armedAt) return;
 
     sExam.isOutsideTab = true;
     sExam.leaveTimestamp = Date.now();
     sExam.warningCount += 1;
 
-    playAlertTone(true);
-    try { if (navigator.vibrate) navigator.vibrate([300, 100, 300]); } catch (e) {}
+    triggerDeviceExitWarningNotification(
+      '⚠️ تنبيه هام: ممنوع الخروج من الامتحان!',
+      'دير بالك! عد إلى تطبيق امتحاناتي خلال 5 ثوانٍ وإلا سيتوقف الامتحان وتتجمد إجاباتك فوراً!'
+    );
 
-    sendImmediateAttemptAlert(`حاول الخروج من شاشة الامتحان على الهاتف (تحذير #${sExam.warningCount}) — بدأ عداد المهلة 3 ثوانٍ`);
+    const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);
+    pushStudentLivePresence('LEFT_SCREEN', {
+      lastExitSeconds: 0,
+      message: `${triggerSource} (محاولة #${sExam.warningCount})`
+    }, true);
+
+    sendImmediateAttemptAlert(
+      `${triggerSource} (تحذير #${sExam.warningCount}) — بدأ عداد المهلة 5 ثوانٍ • جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions} (الدرجة الحالية: ${stats.currentAutoScore}/${sExam.exam.totalScore})`,
+      'ATTEMPT_EXIT'
+    );
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
     const warnText = document.getElementById('stu-exam-cheat-warning-text');
     if (warnBanner && warnText) {
       warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
       warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
-      warnText.textContent = '🚨 تحذير أمني (خاص بالهاتف): غادرت شاشة الامتحان وتم إرسال تنبيه صوتي فوري إلى التدريسي! عد خلال 3 ثوانٍ وإلا سيُغلق الامتحان قسرياً!';
+      warnText.textContent = '🚨 تحذير أمني صارم: ممنوع الخروج من التطبيق أو فتح نوافذ خارجية! تم إبلاغ التدريسي مباشرة — عد خلال 5 ثوانٍ وإلا سيتوقف الامتحان فوراً!';
     }
 
-    if (sExam.visibilityTimerId) clearTimeout(sExam.visibilityTimerId);
-    sExam.visibilityTimerId = setTimeout(() => {
-      if (isStrictlyMobilePhone() && document.hidden && sExam.isOutsideTab && !sExam.isSubmitted) {
-        triggerCheatForcedTermination();
-      } else {
-        sExam.isOutsideTab = false;
+    if (sExam.visibilityTimerId) clearInterval(sExam.visibilityTimerId);
+    // Wall-clock checker every 250ms (resilient against iOS/Android background timer throttling)
+    sExam.visibilityTimerId = setInterval(() => {
+      if (!sExam.isOutsideTab || sExam.isSubmitted || sExam.isLockedByCheat) {
+        clearInterval(sExam.visibilityTimerId);
+        sExam.visibilityTimerId = null;
+        return;
       }
-    }, 3000);
+      const elapsedMs = Date.now() - (sExam.leaveTimestamp || Date.now());
+      if (elapsedMs >= ANTI_CHEAT_GRACE_MS) {
+        lockExamDueToCheatViolation(elapsedMs / 1000);
+      }
+    }, 250);
   }
 
   function onExamPopStateBlock() {
-    // Strictly Phone-ONLY
-    if (!isStrictlyMobilePhone()) return;
     const sExam = mcqState.studentExamSession;
-    if (!sExam.exam || sExam.isSubmitted) return;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat) return;
     try {
       window.history.pushState({ examLocked: true }, document.title, window.location.href);
     } catch (e) {}
     sExam.warningCount += 1;
-    playAlertTone(true);
-    try { if (navigator.vibrate) navigator.vibrate([300, 100, 300]); } catch (e) {}
-    sendImmediateAttemptAlert(`حاول الضغط على زر الرجوع للخروج من الامتحان عبر الهاتف وتم منعه (تحذير #${sExam.warningCount})`);
+    triggerDeviceExitWarningNotification(
+      '⛔ ممنوع الخروج من الامتحان!',
+      'لا يمكنك الرجوع أو مغادرة شاشة الامتحان قبل التسليم!'
+    );
+    pushStudentLivePresence('RETURNED_IN_TIME', {
+      lastExitSeconds: 0.5,
+      message: `حاول الضغط على زر الرجوع (تحذير #${sExam.warningCount})`
+    });
+    sendImmediateAttemptAlert(`حاول الضغط على زر الرجوع للخروج من الامتحان وتم منعه (تحذير #${sExam.warningCount})`);
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
     const warnText = document.getElementById('stu-exam-cheat-warning-text');
     if (warnBanner && warnText) {
       warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
       warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
-      warnText.textContent = `⛔ يمنع الخروج من شاشة الامتحان على الهاتف! تم منع زر الرجوع وإرسال تنبيه صوتي لأستاذ المادة فوراً (تحذير #${sExam.warningCount}).`;
+      warnText.textContent = `⛔ دير بالك! يمنع الخروج من الامتحان أو الرجوع للخلف — تم منع المحاولة وإبلاغ التدريسي فوراً (تحذير #${sExam.warningCount}).`;
     }
   }
 
   function handleVisibilityOrFocusReturn() {
-    if (!isStrictlyMobilePhone()) return;
     const sExam = mcqState.studentExamSession;
-    if (!sExam.exam || sExam.isSubmitted || !sExam.isOutsideTab) return;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || !sExam.isOutsideTab) return;
 
     const elapsedMs = Date.now() - (sExam.leaveTimestamp || Date.now());
-    if (elapsedMs < 3000) {
-      clearTimeout(sExam.visibilityTimerId);
-      sExam.visibilityTimerId = null;
-      sExam.isOutsideTab = false;
+    const elapsedSec = Number((elapsedMs / 1000).toFixed(1));
 
-      const warnBanner = document.getElementById('stu-exam-cheat-warning');
-      const warnText = document.getElementById('stu-exam-cheat-warning-text');
-      if (warnBanner && warnText) {
-        warnBanner.classList.remove('hidden', 'bg-rose-50', 'border-rose-400', 'text-rose-950');
-        warnBanner.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-950');
-        warnText.textContent = `⚠️ تنبيه (${sExam.warningCount}): تم رصد مغادرتك للامتحان من الهاتف وعودتك خلال ${(elapsedMs / 1000).toFixed(1)} ثانية. البقاء خارج التبويب لـ 3 ثوانٍ يغلق الامتحان قسرياً!`;
-      }
+    if (sExam.visibilityTimerId) {
+      clearInterval(sExam.visibilityTimerId);
+      sExam.visibilityTimerId = null;
+    }
+
+    // If student was away > 5 seconds (even if mobile OS paused JS timers while backgrounded!) -> LOCK IMMEDIATELY!
+    if (elapsedMs >= ANTI_CHEAT_GRACE_MS) {
+      lockExamDueToCheatViolation(elapsedSec);
+      return;
+    }
+
+    // Returned within the 5-second grace window -> record exact seconds & alert instructor
+    sExam.isOutsideTab = false;
+    sExam.lastExitSeconds = elapsedSec;
+    sExam.exitEvents = sExam.exitEvents || [];
+    sExam.exitEvents.push({
+      at: new Date().toISOString(),
+      durationSeconds: elapsedSec,
+      exceededGrace: false
+    });
+
+    pushStudentLivePresence('RETURNED_IN_TIME', {
+      lastExitSeconds: elapsedSec,
+      message: `عاد للامتحان خلال ${elapsedSec} ثانية (ضمن مهلة 5 ثوانٍ)`
+    });
+
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const warnText = document.getElementById('stu-exam-cheat-warning-text');
+    if (warnBanner && warnText) {
+      warnBanner.classList.remove('hidden', 'bg-rose-50', 'border-rose-400', 'text-rose-950');
+      warnBanner.classList.add('bg-amber-50', 'border-amber-400', 'text-amber-950');
+      warnText.textContent = `⚠️ تحذير (${sExam.warningCount}): خرجت من الامتحان لمدة ${elapsedSec} ثانية وعدت قبل انتهاء الـ 5 ثوانٍ — تم إبلاغ التدريسي بهذه المحاولة! الخروج لأكثر من 5 ثوانٍ يوقف الامتحان نهائياً.`;
     }
   }
 
   function onDocumentVisibilityChange() {
-    if (!isStrictlyMobilePhone()) return;
     if (document.hidden) {
-      handleVisibilityOrBlurLeave();
+      handleVisibilityOrBlurLeave('مغادرة التطبيق / تبديل الشاشة');
     } else {
       handleVisibilityOrFocusReturn();
     }
   }
 
+  function onWindowBlur() {
+    // Catches split-screen, floating notes, Slide Over on iPad, multi-window overlays!
+    handleVisibilityOrBlurLeave('فقدان التركيز / فتح نافذة خارجية أو ملاحظات');
+  }
+
+  function onWindowFocus() {
+    if (!document.hidden) {
+      handleVisibilityOrFocusReturn();
+    }
+  }
+
+  function onWindowPageHide() {
+    handleVisibilityOrBlurLeave('إخفاء أو تصغير التطبيق');
+  }
+
+  function onExamSplitScreenResize() {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    if (sExam.armedAt && Date.now() < sExam.armedAt) return;
+    const initW = sExam.initialWindowWidth || 0;
+    const curW = window.innerWidth || 0;
+    if (initW > 320 && curW > 0 && curW < initW * 0.72) {
+      handleVisibilityOrBlurLeave('محاولة تقسيم الشاشة / فتح نافذة جانبية');
+    }
+  }
+
+  function onExamBeforeUnload(e) {
+    const sExam = mcqState.studentExamSession;
+    if (sExam && sExam.exam && !sExam.isSubmitted) {
+      e.preventDefault();
+      e.returnValue = 'تنبيه: ممنوع الخروج من الامتحان قبل التسليم!';
+      return e.returnValue;
+    }
+  }
+
+  function onBlockExamCopyContext(e) {
+    const sExam = mcqState.studentExamSession;
+    if (sExam && sExam.exam && !sExam.isSubmitted) {
+      e.preventDefault();
+    }
+  }
+
   function attachVisibilityAntiCheatListeners() {
     detachVisibilityAntiCheatListeners();
-    // Anti-cheat on exit runs EXCLUSIVELY on Mobile Phones (NOT on Laptops!)
-    if (!isStrictlyMobilePhone()) return;
     try {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 5; i++) {
         window.history.pushState({ examLocked: true }, document.title, window.location.href);
       }
     } catch (e) {}
     document.addEventListener('visibilitychange', onDocumentVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
+    window.addEventListener('pagehide', onWindowPageHide);
+    window.addEventListener('resize', onExamSplitScreenResize);
     window.addEventListener('popstate', onExamPopStateBlock);
+    window.addEventListener('beforeunload', onExamBeforeUnload);
+    document.addEventListener('contextmenu', onBlockExamCopyContext);
+    document.addEventListener('copy', onBlockExamCopyContext);
+    document.addEventListener('cut', onBlockExamCopyContext);
+    document.addEventListener('paste', onBlockExamCopyContext);
   }
 
   function detachVisibilityAntiCheatListeners() {
     document.removeEventListener('visibilitychange', onDocumentVisibilityChange);
+    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('focus', onWindowFocus);
+    window.removeEventListener('pagehide', onWindowPageHide);
+    window.removeEventListener('resize', onExamSplitScreenResize);
     window.removeEventListener('popstate', onExamPopStateBlock);
+    window.removeEventListener('beforeunload', onExamBeforeUnload);
+    document.removeEventListener('contextmenu', onBlockExamCopyContext);
+    document.removeEventListener('copy', onBlockExamCopyContext);
+    document.removeEventListener('cut', onBlockExamCopyContext);
+    document.removeEventListener('paste', onBlockExamCopyContext);
     const sExam = mcqState.studentExamSession;
     if (sExam.visibilityTimerId) {
-      clearTimeout(sExam.visibilityTimerId);
+      clearInterval(sExam.visibilityTimerId);
       sExam.visibilityTimerId = null;
+    }
+    if (sExam.presenceDebounceId) {
+      clearTimeout(sExam.presenceDebounceId);
+      sExam.presenceDebounceId = null;
     }
   }
 
@@ -2051,40 +2610,17 @@ Answer: D`;
   window.resetStudentExamAttempt = resetStudentExamAttempt;
 
   async function triggerCheatForcedTermination() {
-    const sExam = mcqState.studentExamSession;
-    if (!sExam.exam || sExam.isSubmitted) return;
-
-    const sess = getSession();
-    const exam = sExam.exam;
-
-    const alertObj = {
-      id: 'alert_' + Date.now(),
-      examId: exam.id,
-      collegeId: exam.collegeId,
-      instructorId: exam.instructorId,
-      studentId: sess?.id || '',
-      studentName: sess?.name || 'طالب',
-      stage: sess?.stage || '',
-      group: sess?.group || '',
-      message: `الطالب (${sess?.name || 'طالب'}) غادر الامتحان ولم يعد ضمن المهلة`,
-      createdAt: new Date().toISOString(),
-      _pendingSync: true
-    };
-
-    mcqState.alerts.unshift(alertObj);
-    saveLocalMcqData();
-    broadcastRealtimeEvent('CHEAT_ALERT', alertObj);
-    cloudPushItem('exam_alerts', alertObj).then(() => {
-      alertObj._pendingSync = false;
-      saveLocalMcqData();
-    });
-
-    await submitStudentMcqExam(true, 'CHEATING_TERMINATED');
+    lockExamDueToCheatViolation(5.1);
   }
 
   async function submitStudentMcqExam(isForced = false, terminationReason = 'NORMAL_SUBMIT') {
     const sExam = mcqState.studentExamSession;
     if (!sExam.exam || sExam.isSubmitted) return;
+
+    if (sExam.isLockedByCheat) {
+      window.verifyViolationExitWithNfc();
+      return;
+    }
 
     if (!isForced) {
       const answeredCount = Object.keys(sExam.answers).length;
@@ -2102,8 +2638,8 @@ Answer: D`;
       return;
     }
 
-    // Forced submission (anti-cheat timeout or emergency close)
-    await finalizeAndProcessStudentSubmission(true, terminationReason, 'FORCED_TERMINATION');
+    // Forced submission (e.g., exam time expired)
+    await finalizeAndProcessStudentSubmission(true, terminationReason, 'TIME_EXPIRED_AUTO');
   }
 
   async function finalizeAndProcessStudentSubmission(isForced, terminationReason, verifiedNfcUid) {
@@ -2117,19 +2653,30 @@ Answer: D`;
 
     sExam.isSubmitted = true;
     detachVisibilityAntiCheatListeners();
+    exitExamFullscreenMode();
 
     const sess = getSession();
     const exam = sExam.exam;
 
     let correctCount = 0;
+    let answeredCount = 0;
+    const questionGrades = {};
     exam.questions.forEach((q, idx) => {
-      if (sExam.answers[idx] === q.correctIndex) {
-        correctCount += 1;
-      }
+      const selected = sExam.answers[idx];
+      const hasAnswer = selected !== undefined && selected !== null;
+      if (hasAnswer) answeredCount += 1;
+      const isCorrect = hasAnswer && selected === q.correctIndex;
+      if (isCorrect) correctCount += 1;
+      questionGrades[idx] = {
+        selectedOption: hasAnswer ? selected : null,
+        correctOption: q.correctIndex,
+        isCorrect,
+        pointsAwarded: isCorrect ? Number(exam.pointsPerQuestion || 0) : 0
+      };
     });
 
-    const earnedScore = Number((correctCount * exam.pointsPerQuestion).toFixed(2));
-    const percentage = exam.totalScore > 0 ? Math.round((earnedScore / exam.totalScore) * 100) : 0;
+    const autoEarnedScore = Number((correctCount * exam.pointsPerQuestion).toFixed(2));
+    const percentage = exam.totalScore > 0 ? Math.round((autoEarnedScore / exam.totalScore) * 100) : 0;
 
     const submission = {
       id: 'sub_' + exam.id + '_' + (sess?.id || Date.now()),
@@ -2140,15 +2687,24 @@ Answer: D`;
       examType: exam.examType,
       studentId: sess?.id || 'unknown',
       studentName: sess?.name || 'طالب',
+      studentUsername: sess?.username || '',
       stage: sess?.stage || exam.stage,
       group: sess?.group || exam.group,
       answers: { ...sExam.answers },
+      questionGrades,
+      answeredCount,
       correctCount,
       totalQuestions: exam.totalQuestions,
-      earnedScore,
+      autoEarnedScore,
+      earnedScore: autoEarnedScore,
       totalScore: exam.totalScore,
       percentage,
+      gradingStatus: 'PENDING_REVIEW', // Hidden from student until instructor reviews & approves!
+      instructorNote: '',
       terminationReason,
+      exitDurationSeconds: sExam.lastExitSeconds || 0,
+      exitEvents: Array.isArray(sExam.exitEvents) ? sExam.exitEvents : [],
+      warningCount: sExam.warningCount || 0,
       nfcSubmissionUid: verifiedNfcUid || 'VERIFIED',
       submittedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -2158,6 +2714,12 @@ Answer: D`;
     saveLocalMcqData();
     broadcastRealtimeEvent('EXAM_SUBMITTED', submission);
 
+    // Update live presence to SUBMITTED
+    pushStudentLivePresence('SUBMITTED', {
+      lastExitSeconds: sExam.lastExitSeconds || 0,
+      message: terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED' ? 'سُلّم بـ NFC بعد تجاوز 5ث' : 'تم التسليم بـ NFC بنجاح'
+    });
+
     await cloudPushItem('exam_submissions', submission);
     mcqState.submissions = mergeById(mcqState.submissions, [submission]);
     saveLocalMcqData();
@@ -2166,61 +2728,59 @@ Answer: D`;
     const footerBox = document.getElementById('stu-exam-footer-actions');
     const resultBox = document.getElementById('stu-exam-result-card');
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const lockOverlay = document.getElementById('stu-exam-violation-lock');
 
     if (bodyBox) bodyBox.classList.add('hidden');
     if (footerBox) footerBox.classList.add('hidden');
     if (warnBanner) warnBanner.classList.add('hidden');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
 
     if (resultBox) {
       resultBox.classList.remove('hidden');
-      const wasCheat = terminationReason === 'CHEATING_TERMINATED';
+      const wasCheat = terminationReason === 'CHEATING_TERMINATED' || terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
       const wasTimeExpired = terminationReason === 'TIME_EXPIRED';
 
-      let headline = 'تم تسليم الامتحان وتوثيقه بنجاح!';
-      let subline = 'تم احتساب درجتك وحفظها رسمياً وإرسالها للأستاذ وسجل الكلية.';
-      let icon = '🎓';
-      let iconBg = 'bg-emerald-100 text-emerald-700';
+      let headline = 'تم توثيق وتسليم إجاباتك ببطاقة الـ NFC بنجاح!';
+      let subline = 'تم إرسال ورقتك الامتحانية إلى التدريسي للمراجعة والتصحيح. ستظهر درجتك النهائية وتفاصيل الأخطاء في سجل الامتحانات فور إتمام التدريسي للتصحيح واعتماد الدرجة.';
+      let icon = '📡';
+      let iconBg = 'bg-teal-100 text-teal-700';
 
       if (wasTimeExpired) {
-        headline = 'انتهى وقت الامتحان وتم تسليم إجاباتك تلقائياً';
-        subline = 'تم رصد درجتك النهائية وحفظها في سجل الكلية وإرسالها للأستاذ.';
+        headline = 'انتهى وقت الامتحان وتم إرسال إجاباتك للتدريسي';
+        subline = 'ستظهر درجتك النهائية وتفاصيل الأخطاء في سجل الامتحانات فور مراجعة واعتماد التدريسي.';
         icon = '⏰';
         iconBg = 'bg-amber-100 text-amber-800';
       } else if (wasCheat) {
-        headline = 'تم إغلاق الامتحان (مغادرة الشاشة)';
-        subline = 'تم تسليم الإجابات الحالية وإرسال إشعار فوري للأستاذ.';
-        icon = '⚠️';
+        headline = 'تم توثيق هويتك بـ NFC وإرسال الإجابات المجمدة للتدريسي';
+        subline = 'تم إرسال الأسئلة التي أجبت عليها قبل خروجك من الامتحان فقط إلى التدريسي لمراجعتها وتقييمها، وستظهر نتيجتك بعد اعتماد التدريسي.';
+        icon = '🛡️';
         iconBg = 'bg-rose-100 text-rose-700';
       }
 
       resultBox.innerHTML = `
-        <div class="text-center space-y-4 p-4 sm:p-6">
-          <div class="w-16 h-16 rounded-2xl ${iconBg} flex items-center justify-center mx-auto text-3xl shadow-xs">
+        <div class="text-center space-y-5 p-6 sm:p-10 max-w-xl mx-auto">
+          <div class="w-20 h-20 rounded-3xl ${iconBg} flex items-center justify-center mx-auto text-4xl shadow-sm">
             ${icon}
           </div>
-          <div>
-            <h4 class="text-lg sm:text-xl font-black text-slate-900">
+          <div class="space-y-2">
+            <h4 class="text-lg sm:text-2xl font-black text-slate-900">
               ${headline}
             </h4>
-            <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-1">
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
               ${subline}
             </p>
           </div>
-          <div class="max-w-md mx-auto grid grid-cols-3 gap-3">
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-[11px] font-bold text-slate-500 block">الدرجة النهائية</span>
-              <span class="text-xl font-black font-latin text-teal-800">${earnedScore} / ${exam.totalScore}</span>
+          <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <span class="text-[11px] font-bold text-slate-500 block">الأسئلة المجابة</span>
+              <span class="text-xl font-black font-latin text-slate-900">${answeredCount} / ${exam.totalQuestions}</span>
             </div>
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-[11px] font-bold text-slate-500 block">الإجابات الصحيحة</span>
-              <span class="text-xl font-black font-latin text-emerald-700">${correctCount} / ${exam.totalQuestions}</span>
-            </div>
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-[11px] font-bold text-slate-500 block">النسبة المئوية</span>
-              <span class="text-xl font-black font-latin text-sky-700">${percentage}%</span>
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+              <span class="text-[11px] font-bold text-amber-700 block">حالة الدرجة</span>
+              <span class="text-sm font-black text-amber-900 mt-1 block">⏳ بانتظار تصحيح التدريسي</span>
             </div>
           </div>
-          <button type="button" onclick="closeStudentMcqExamModal()" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs sm:text-sm cursor-pointer shadow-md">
+          <button type="button" onclick="closeStudentMcqExamModal()" class="px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs sm:text-sm cursor-pointer shadow-md">
             إغلاق والعودة للبوابة
           </button>
         </div>
@@ -2228,28 +2788,40 @@ Answer: D`;
     }
 
     renderStudentExamGate();
+    if (typeof window.renderStudentGradesHistory === 'function') {
+      window.renderStudentGradesHistory();
+    }
   }
   window.submitStudentMcqExam = submitStudentMcqExam;
   window.finalizeAndProcessStudentSubmission = finalizeAndProcessStudentSubmission;
 
   function closeStudentMcqExamModal() {
     const sExam = mcqState.studentExamSession;
+    if (sExam.exam && !sExam.isSubmitted) {
+      if (sExam.isLockedByCheat) {
+        alert('⛔ يجب تمرير بطاقة الـ NFC أولاً لتوثيق هويتك وإرسال إجاباتك المجمدة إلى التدريسي.');
+        window.verifyViolationExitWithNfc();
+        return;
+      }
+      if (!confirm('⚠️ الامتحان لم يُسلّم بعد! لتسليم الامتحان يجب التوثيق ببطاقة الـ NFC. هل تريد تسليم إجاباتك الآن؟')) return;
+      submitStudentMcqExam(false, 'NORMAL_SUBMIT');
+      return;
+    }
     if (sExam.timerIntervalId) {
       clearInterval(sExam.timerIntervalId);
       sExam.timerIntervalId = null;
     }
-    if (sExam.exam && !sExam.isSubmitted) {
-      if (!confirm('⚠️ الامتحان لم يُسلّم بعد! هل تريد تسليم إجاباتك الحالية وإغلاق النافذة؟')) return;
-      submitStudentMcqExam(true, 'NORMAL_SUBMIT');
-      return;
-    }
     detachVisibilityAntiCheatListeners();
+    exitExamFullscreenMode();
     const modal = document.getElementById('modal-student-mcq-exam');
     if (modal) {
       modal.classList.add('hidden');
       modal.style.display = 'none';
     }
     renderStudentExamGate();
+    if (typeof window.renderStudentGradesHistory === 'function') {
+      window.renderStudentGradesHistory();
+    }
   }
   window.closeStudentMcqExamModal = closeStudentMcqExamModal;
 
@@ -2333,11 +2905,18 @@ Answer: D`;
       return;
     }
 
-    tbody.innerHTML = enriched.map(({ exam, count, avgScore, avgPct }) => `
+    tbody.innerHTML = enriched.map(({ exam, subs, count, avgScore, avgPct }) => {
+      const pendingCnt = subs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
+      const isLive = exam.status === 'ACTIVE';
+      return `
       <tr class="hover:bg-slate-50/80 transition-colors">
         <td data-label="المادة ونوع الامتحان" class="p-3">
           <strong class="font-bold text-slate-900 block">${escapeHtml(exam.subject)}</strong>
-          <span class="text-[11px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
+          <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+            <span class="text-[11px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
+            ${isLive ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">🟢 مباشر</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">مؤرشف</span>'}
+            ${pendingCnt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black">⏳ ${pendingCnt} بانتظار التصحيح</span>` : ''}
+          </div>
         </td>
         <td data-label="تاريخ الإجراء" class="p-3 text-xs text-slate-600 whitespace-nowrap"><span class="font-latin" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</span></td>
         <td data-label="الفئة المستهدفة" class="p-3 whitespace-nowrap">
@@ -2345,18 +2924,38 @@ Answer: D`;
             مرحلة ${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}
           </span>
         </td>
-        <td data-label="الدرجة الكلية" class="p-3 text-center font-bold text-slate-800"><span class="font-latin" dir="ltr">${exam.totalScore}</span> <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} أسئلة)</span></td>
+        <td data-label="الدرجة الكلية" class="p-3 text-center font-bold text-slate-800"><span class="font-latin" dir="ltr">${exam.totalScore}</span> <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} سؤال)</span></td>
         <td data-label="الطلبة المشاركون" class="p-3 text-center font-black text-teal-800"><span class="font-latin" dir="ltr">${count}</span></td>
         <td data-label="معدل درجات الطلبة" class="p-3 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${avgScore}</span> <span class="text-[10px] text-slate-500 font-latin" dir="ltr">(${avgPct}%)</span></td>
         <td data-label="التفاصيل وكشف الدرجات" class="p-3 text-center no-print whitespace-nowrap">
-          <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-2 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-xl font-bold text-xs transition-all cursor-pointer w-full sm:w-auto">
-            الدرجات والتفاصيل 📄
-          </button>
+          <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-2 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-xl font-bold text-xs transition-all cursor-pointer">
+              الدرجات والأسئلة 📄
+            </button>
+            <button type="button" onclick="deleteExamPermanently('${exam.id}')" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition-all cursor-pointer" title="حذف الامتحان نهائياً">
+              🗑️
+            </button>
+          </div>
         </td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
   window.renderInstructorExamHistory = renderInstructorExamHistory;
+
+  async function deleteExamPermanently(examId) {
+    const exam = mcqState.exams.find(e => e.id === examId);
+    if (!exam) return;
+    if (!confirm(`⚠️ هل أنت متأكد من حذف امتحان (${exam.subject} - ${exam.examType}) نهائياً؟\nملاحظة: لا يُحذف أي امتحان من المنظومة إلا بهذا الأمر.`)) return;
+
+    mcqState.exams = mcqState.exams.filter(e => e.id !== examId);
+    saveLocalMcqData();
+    await cloudDeleteItem('exams', examId);
+    renderInstructorLiveMonitor();
+    renderInstructorExamHistory();
+    alert('✅ تم حذف الامتحان بنجاح.');
+  }
+  window.deleteExamPermanently = deleteExamPermanently;
 
   let activeDetailsContext = null;
 
@@ -2614,6 +3213,16 @@ Answer: D`;
       </div>
     `;
 
+    const pendingSubsCount = subs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
+    const bulkApproveHtml = pendingSubsCount > 0 ? `
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2 no-print">
+        <span class="text-xs font-black text-amber-950">⏳ يوجد ${pendingSubsCount} ورقة طالب بانتظار المراجعة واعتماد الدرجة قبل ظهورها للطالب.</span>
+        <button type="button" onclick="approveAllPendingExamSubmissions('${exam.id}')" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black cursor-pointer">
+          ✅ اعتماد الكل بالدرجة المحسوبة
+        </button>
+      </div>
+    ` : '';
+
     const tableHtml = subs.length === 0
       ? `<p class="text-center p-6 text-slate-500 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50">لم يشارك أي طالب في هذا الامتحان حتى الآن.</p>`
       : `
@@ -2623,31 +3232,73 @@ Answer: D`;
               <tr>
                 <th class="p-3 text-center w-10">#</th>
                 <th class="p-3">اسم الطالب</th>
-                <th class="p-3 text-center">المرحلة والكروب</th>
-                <th class="p-3 text-center">الإجابات الصحيحة</th>
+                <th class="p-3 text-center">المجاب / الصحيح</th>
                 <th class="p-3 text-center">الدرجة المستحقة</th>
-                <th class="p-3 text-center">الحالة الأمنية (Visibility API)</th>
+                <th class="p-3 text-center">الحالة الأمنية (5ث)</th>
+                <th class="p-3 text-center">حالة التصحيح</th>
+                <th class="p-3 text-center no-print">التصحيح والمراجعة</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200 bg-white">
-              ${subs.map((s, idx) => `
-                <tr class="hover:bg-slate-50/70">
+              ${subs.map((s, idx) => {
+                const isPending = s.gradingStatus === 'PENDING_REVIEW';
+                const wasExit = s.terminationReason === 'CHEATING_TERMINATED' || s.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+                const answeredCnt = s.answeredCount != null ? s.answeredCount : Object.keys(s.answers || {}).length;
+                return `
+                <tr class="hover:bg-slate-50/70 ${isPending ? 'bg-amber-50/35' : ''}">
                   <td class="p-3 text-center font-bold text-slate-500"><span class="font-latin" dir="ltr">${idx + 1}</span></td>
-                  <td class="p-3 font-bold text-slate-900 select-all">${escapeHtml(s.studentName)}</td>
-                  <td class="p-3 text-center"><span class="font-latin" dir="ltr">${escapeHtml(s.stage)} • ${escapeHtml(s.group)}</span></td>
-                  <td class="p-3 text-center"><span class="font-latin" dir="ltr">${s.correctCount} / ${s.totalQuestions}</span></td>
-                  <td class="p-3 text-center font-black text-emerald-700 select-all"><span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore} (${s.percentage}%)</span></td>
+                  <td class="p-3 font-bold text-slate-900 select-all">
+                    ${escapeHtml(s.studentName)}
+                    <span class="text-[10px] text-slate-400 block">${escapeHtml(s.stage || '')} • ${escapeHtml(s.group || '')}</span>
+                  </td>
+                  <td class="p-3 text-center"><span class="font-latin" dir="ltr">أجاب ${answeredCnt} • صح ${s.correctCount}/${s.totalQuestions}</span></td>
+                  <td class="p-3 text-center font-black ${isPending ? 'text-amber-700' : 'text-emerald-700'} select-all"><span class="font-latin" dir="ltr">${s.earnedScore} / ${s.totalScore} (${s.percentage}%)</span></td>
                   <td class="p-3 text-center whitespace-nowrap">
-                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.terminationReason === 'CHEATING_TERMINATED' ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
-                      ${s.terminationReason === 'CHEATING_TERMINATED' ? '🚨 مغادرة > 3 ثوانٍ (إغلاق قسري)' : '✅ نظامي'}
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold ${wasExit ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800'}">
+                      ${wasExit ? `🚨 خروج > 5ث (${Number(s.exitDurationSeconds || 5).toFixed(0)}ث • NFC)` : '✅ تسليم مكتمل (NFC)'}
                     </span>
                   </td>
+                  <td class="p-3 text-center whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isPending ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
+                      ${isPending ? '⏳ بانتظار الاعتماد' : '✅ معتمد للطالب'}
+                    </span>
+                  </td>
+                  <td class="p-3 text-center whitespace-nowrap no-print">
+                    <button type="button" onclick="openInstructorGradingModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black cursor-pointer ${isPending ? 'bg-teal-700 hover:bg-teal-800 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300'}">
+                      ${isPending ? '✏️ مراجعة وتصحيح' : '👁️ عرض/تعديل'}
+                    </button>
+                  </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>
       `;
+
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+    const questionsArchiveHtml = `
+      <details class="rounded-2xl border border-slate-200 bg-white overflow-hidden no-print">
+        <summary class="p-3.5 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-black text-slate-800 flex items-center justify-between">
+          <span>📚 عرض جميع أسئلة الامتحان والإجابات النموذجية (${(exam.questions || []).length} سؤال)</span>
+          <span class="text-teal-700">اضغط للفتح ▾</span>
+        </summary>
+        <div class="p-4 space-y-3 max-h-80 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+          ${(exam.questions || []).map((q, qIdx) => `
+            <div class="pt-2.5 first:pt-0 space-y-1.5 text-xs">
+              <p class="font-black text-slate-900" dir="auto">${qIdx + 1}. ${escapeHtml(q.text)}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 pr-3">
+                ${(q.options || []).map((opt, oIdx) => {
+                  if (!opt && oIdx >= 4) return '';
+                  const isAns = oIdx === q.correctIndex;
+                  return `<div class="px-2.5 py-1 rounded-lg ${isAns ? 'bg-emerald-50 border border-emerald-300 text-emerald-900 font-black' : 'text-slate-600 font-semibold'}" dir="auto">${letters[oIdx]}) ${escapeHtml(opt)} ${isAns ? '✅' : ''}</div>`;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </details>
+    `;
 
     const copyAndSendBoxHtml = `
       <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 no-print">
@@ -2680,10 +3331,313 @@ Answer: D`;
       </div>
     `;
 
-    bodyEl.innerHTML = summaryBarHtml + tableHtml + copyAndSendBoxHtml;
+    bodyEl.innerHTML = summaryBarHtml + bulkApproveHtml + tableHtml + questionsArchiveHtml + copyAndSendBoxHtml;
     showDetailsActionToast('');
     modal.classList.remove('hidden');
   };
+
+  // ============================================================================
+  // 6B. INSTRUCTOR GRADING REVIEW MODAL & STUDENT MISTAKES REVIEW MODAL
+  // ============================================================================
+  let activeGradingDraft = null;
+
+  function openInstructorGradingModal(submissionId) {
+    const sub = mcqState.submissions.find(s => s.id === submissionId);
+    if (!sub) return alert('⚠️ لم يتم العثور على ورقة الطالب.');
+    const exam = mcqState.exams.find(e => e.id === sub.examId);
+    if (!exam) return alert('⚠️ لم يتم العثور على أسئلة الامتحان المرتبط بهذه الورقة.');
+
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+    const pointsPerQ = Number(exam.pointsPerQuestion || (exam.totalQuestions ? (exam.totalScore / exam.totalQuestions) : 1));
+    const qGrades = {};
+    (exam.questions || []).forEach((q, idx) => {
+      const prev = sub.questionGrades && sub.questionGrades[idx];
+      const sel = sub.answers && sub.answers[idx] !== undefined && sub.answers[idx] !== null ? sub.answers[idx] : null;
+      const isCorrect = prev ? Boolean(prev.isCorrect) : (sel !== null && sel === q.correctIndex);
+      qGrades[idx] = {
+        selectedOption: sel,
+        correctOption: q.correctIndex,
+        isCorrect,
+        pointsAwarded: prev && prev.pointsAwarded != null ? Number(prev.pointsAwarded) : (isCorrect ? pointsPerQ : 0)
+      };
+    });
+
+    activeGradingDraft = {
+      submissionId: sub.id,
+      examId: exam.id,
+      pointsPerQ,
+      totalScore: Number(exam.totalScore || 0),
+      questionGrades: qGrades
+    };
+
+    let modal = document.getElementById('modal-instructor-grade-review');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-instructor-grade-review';
+      modal.className = 'fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      document.body.appendChild(modal);
+    }
+
+    const wasExit = sub.terminationReason === 'CHEATING_TERMINATED' || sub.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+    const answeredCnt = sub.answeredCount != null ? sub.answeredCount : Object.keys(sub.answers || {}).length;
+
+    const renderModalBody = () => {
+      const correctNow = Object.values(activeGradingDraft.questionGrades).filter(g => g.isCorrect).length;
+      const calcScore = Number(Math.min(activeGradingDraft.totalScore, correctNow * activeGradingDraft.pointsPerQ).toFixed(2));
+
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] my-auto">
+          <div class="bg-gradient-to-r from-slate-900 via-teal-950 to-sky-950 text-white p-4 sm:p-5 flex items-start justify-between gap-3 shrink-0">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black ${wasExit ? 'bg-rose-500/30 text-rose-100 border border-rose-400/40' : 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'}">
+                ${wasExit ? `🚨 خروج من الامتحان > 5ث (${Number(sub.exitDurationSeconds || 5).toFixed(1)} ثانية • موثق بـ NFC)` : '✅ تسليم مكتمل نظامي (موثق بـ NFC)'}
+              </span>
+              <h3 class="text-base sm:text-lg font-black mt-1.5">مراجعة وتصحيح ورقة الطالب: ${escapeHtml(sub.studentName)}</h3>
+              <p class="text-xs text-slate-300 font-semibold">${escapeHtml(exam.subject)} (${escapeHtml(exam.examType)}) • أجاب على ${answeredCnt} من ${exam.totalQuestions} سؤال</p>
+            </div>
+            <button type="button" onclick="closeInstructorGradingModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none cursor-pointer">&times;</button>
+          </div>
+
+          <div class="p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-3 flex-1 bg-slate-50">
+            ${(exam.questions || []).map((q, qIdx) => {
+              const g = activeGradingDraft.questionGrades[qIdx];
+              const sel = g.selectedOption;
+              const stuOptText = sel !== null && q.options[sel] !== undefined ? `${letters[sel]}) ${q.options[sel]}` : 'لم يُجب الطالب على هذا السؤال (متروك)';
+              const corOptText = q.options[q.correctIndex] !== undefined ? `${letters[q.correctIndex]}) ${q.options[q.correctIndex]}` : '-';
+              return `
+                <div class="p-4 rounded-2xl bg-white border-2 ${g.isCorrect ? 'border-emerald-300' : 'border-rose-200'} space-y-2.5 shadow-2xs">
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                    <p class="text-xs sm:text-sm font-black text-slate-900 flex-1" dir="auto">${qIdx + 1}. ${escapeHtml(q.text)}</p>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="setInstructorQuestionMark(${qIdx}, true)" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${g.isCorrect ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'}">
+                        ✅ صح
+                      </button>
+                      <button type="button" onclick="setInstructorQuestionMark(${qIdx}, false)" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${!g.isCorrect ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-rose-50'}">
+                        ❌ غلط
+                      </button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="p-2.5 rounded-xl ${sel === null ? 'bg-amber-50 border border-amber-200 text-amber-900' : g.isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
+                      <span class="text-[10px] font-bold opacity-75 block">إجابة الطالب المختارة:</span>
+                      <strong dir="auto">${escapeHtml(stuOptText)}</strong>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
+                      <span class="text-[10px] font-bold text-sky-700 block">الإجابة النموذجية الصحيحة:</span>
+                      <strong dir="auto">${escapeHtml(corOptText)}</strong>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="p-4 bg-white border-t border-slate-200 space-y-3 shrink-0">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-black text-slate-700 mb-1">الدرجة النهائية للطالب (من ${exam.totalScore}):</label>
+                <input type="number" step="0.25" min="0" max="${exam.totalScore}" id="instructor-final-grade-input" value="${calcScore}" class="w-full p-2.5 rounded-xl border-2 border-teal-500 bg-teal-50/40 font-latin font-black text-base text-teal-900 text-center focus:outline-none">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-black text-slate-700 mb-1">ملاحظة التدريسي للطالب (اختياري):</label>
+                <input type="text" id="instructor-grade-note-input" value="${escapeHtml(sub.instructorNote || '')}" placeholder="مثال: أحسنت، راجع موضوع التخدير الموضعي..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-500">
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-bold text-slate-500">الإجابات الصحيحة المعتمدة: <strong class="font-latin text-emerald-700">${correctNow} / ${exam.totalQuestions}</strong></span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="closeInstructorGradingModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                  إغلاق
+                </button>
+                <button type="button" onclick="finalizeAndApproveStudentGrade()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+                  ✅ إتمام التصحيح واعتماد الدرجة وإرسالها للطالب
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    window._rerenderInstructorGradingModal = renderModalBody;
+    renderModalBody();
+    modal.classList.remove('hidden');
+  }
+  window.openInstructorGradingModal = openInstructorGradingModal;
+
+  window.setInstructorQuestionMark = function (qIdx, isCorrect) {
+    if (!activeGradingDraft || !activeGradingDraft.questionGrades[qIdx]) return;
+    activeGradingDraft.questionGrades[qIdx].isCorrect = Boolean(isCorrect);
+    activeGradingDraft.questionGrades[qIdx].pointsAwarded = isCorrect ? activeGradingDraft.pointsPerQ : 0;
+    if (typeof window._rerenderInstructorGradingModal === 'function') {
+      window._rerenderInstructorGradingModal();
+    }
+  };
+
+  window.closeInstructorGradingModal = function () {
+    const m = document.getElementById('modal-instructor-grade-review');
+    if (m) m.classList.add('hidden');
+    activeGradingDraft = null;
+  };
+
+  async function finalizeAndApproveStudentGrade() {
+    if (!activeGradingDraft) return;
+    const sub = mcqState.submissions.find(s => s.id === activeGradingDraft.submissionId);
+    if (!sub) return;
+
+    const gradeInput = document.getElementById('instructor-final-grade-input');
+    const noteInput = document.getElementById('instructor-grade-note-input');
+    const finalScore = Math.max(0, Math.min(Number(sub.totalScore || 100), Number(gradeInput?.value ?? sub.earnedScore)));
+    const correctCount = Object.values(activeGradingDraft.questionGrades).filter(g => g.isCorrect).length;
+    const percentage = sub.totalScore > 0 ? Math.round((finalScore / sub.totalScore) * 100) : 0;
+    const sess = getSession();
+
+    const updatedSub = {
+      ...sub,
+      questionGrades: { ...activeGradingDraft.questionGrades },
+      correctCount,
+      earnedScore: Number(finalScore.toFixed(2)),
+      percentage,
+      gradingStatus: 'APPROVED',
+      instructorNote: (noteInput?.value || '').trim(),
+      approvedBy: sess?.name || 'التدريسي',
+      approvedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    mcqState.submissions = mergeById(mcqState.submissions, [{ ...updatedSub, _pendingSync: true }]);
+    saveLocalMcqData();
+    broadcastRealtimeEvent('EXAM_SUBMITTED', updatedSub);
+
+    await cloudPushItem('exam_submissions', updatedSub);
+    mcqState.submissions = mergeById(mcqState.submissions, [updatedSub]);
+    saveLocalMcqData();
+
+    closeInstructorGradingModal();
+    renderInstructorLiveMonitor();
+    renderInstructorExamHistory();
+    if (activeDetailsContext && activeDetailsContext.exam && activeDetailsContext.exam.id === updatedSub.examId) {
+      openExamHistoryDetailsModal(updatedSub.examId);
+    }
+    alert(`✅ تم إتمام التصحيح واعتماد الدرجة (${updatedSub.earnedScore} / ${updatedSub.totalScore}) وإرسالها للطالب ${updatedSub.studentName} بنجاح!`);
+  }
+  window.finalizeAndApproveStudentGrade = finalizeAndApproveStudentGrade;
+
+  async function approveAllPendingExamSubmissions(examId) {
+    const pending = mcqState.submissions.filter(s => s.examId === examId && s.gradingStatus === 'PENDING_REVIEW');
+    if (pending.length === 0) return alert('جميع أوراق هذا الامتحان معتمدة مسبقاً.');
+    if (!confirm(`هل تريد اعتماد وإرسال الدرجات المحسوبة لجميع الأوراق المعلقة (${pending.length} طالب) دفعة واحدة؟`)) return;
+
+    const sess = getSession();
+    const nowIso = new Date().toISOString();
+    const updatedList = pending.map(s => ({
+      ...s,
+      gradingStatus: 'APPROVED',
+      approvedBy: sess?.name || 'التدريسي',
+      approvedAt: nowIso,
+      updatedAt: nowIso
+    }));
+
+    mcqState.submissions = mergeById(mcqState.submissions, updatedList);
+    saveLocalMcqData();
+
+    await Promise.all(updatedList.map(u => cloudPushItem('exam_submissions', u)));
+
+    renderInstructorLiveMonitor();
+    renderInstructorExamHistory();
+    if (activeDetailsContext && activeDetailsContext.exam && activeDetailsContext.exam.id === examId) {
+      openExamHistoryDetailsModal(examId);
+    }
+    alert(`✅ تم اعتماد وإرسال درجات (${updatedList.length}) طالب بنجاح!`);
+  }
+  window.approveAllPendingExamSubmissions = approveAllPendingExamSubmissions;
+
+  function openStudentExamReviewModal(submissionId) {
+    const sub = mcqState.submissions.find(s => s.id === submissionId);
+    if (!sub) return alert('⚠️ لم يتم العثور على تفاصيل هذا الامتحان.');
+    if (sub.gradingStatus === 'PENDING_REVIEW') {
+      return alert('⏳ ورقتك الامتحانية لا تزال قيد المراجعة والتصحيح من قبل التدريسي.');
+    }
+    const exam = mcqState.exams.find(e => e.id === sub.examId);
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+
+    let modal = document.getElementById('modal-student-exam-review');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-student-exam-review';
+      modal.className = 'fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      document.body.appendChild(modal);
+    }
+
+    const questionsList = exam && Array.isArray(exam.questions) ? exam.questions : [];
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] my-auto">
+        <div class="bg-gradient-to-r from-slate-900 via-teal-900 to-emerald-900 text-white p-4 sm:p-5 flex items-start justify-between gap-3 shrink-0">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-[11px] font-black">✅ نتيجة معتمدة من التدريسي</span>
+            <h3 class="text-base sm:text-lg font-black mt-1.5">${escapeHtml(sub.subject || exam?.subject || 'الامتحان')} (${escapeHtml(sub.examType || exam?.examType || '')})</h3>
+            <p class="text-xs text-slate-200 font-semibold mt-0.5">الدرجة النهائية المعتمدة: <strong class="font-latin text-emerald-300 text-sm">${sub.earnedScore} / ${sub.totalScore} (${sub.percentage}%)</strong> • الإجابات الصحيحة: ${sub.correctCount} من ${sub.totalQuestions}</p>
+          </div>
+          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden')" class="text-slate-200 hover:text-white text-2xl font-bold leading-none cursor-pointer">&times;</button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-3 flex-1 bg-slate-50">
+          ${sub.instructorNote ? `
+            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-300 text-sky-950 text-xs font-bold">
+              💬 ملاحظة التدريسي: ${escapeHtml(sub.instructorNote)}
+            </div>
+          ` : ''}
+
+          ${questionsList.length === 0 ? `
+            <div class="p-6 rounded-2xl bg-white border border-slate-200 text-center text-xs font-bold text-slate-500">
+              تم تسجيل درجتك المعتمدة (${sub.earnedScore} / ${sub.totalScore}) في سجلك بنجاح.
+            </div>
+          ` : questionsList.map((q, qIdx) => {
+            const g = sub.questionGrades && sub.questionGrades[qIdx];
+            const sel = sub.answers && sub.answers[qIdx] !== undefined && sub.answers[qIdx] !== null ? sub.answers[qIdx] : null;
+            const isCorrect = g ? Boolean(g.isCorrect) : (sel !== null && sel === q.correctIndex);
+            const stuText = sel !== null && q.options[sel] !== undefined ? `${letters[sel]}) ${q.options[sel]}` : 'لم تُجب على هذا السؤال';
+            const corText = q.options[q.correctIndex] !== undefined ? `${letters[q.correctIndex]}) ${q.options[q.correctIndex]}` : '-';
+
+            return `
+              <div class="p-4 rounded-2xl bg-white border-2 ${isCorrect ? 'border-emerald-200' : 'border-rose-300'} space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-xs sm:text-sm font-black text-slate-900" dir="auto">${qIdx + 1}. ${escapeHtml(q.text)}</p>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black shrink-0 ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                    ${isCorrect ? '✅ إجابة صحيحة' : '❌ خطأ'}
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div class="p-2.5 rounded-xl ${isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
+                    <span class="text-[10px] font-bold opacity-75 block">إجابتك:</span>
+                    <strong dir="auto">${escapeHtml(stuText)}</strong>
+                  </div>
+                  ${!isCorrect ? `
+                    <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
+                      <span class="text-[10px] font-bold text-teal-700 block">الإجابة الصحيحة:</span>
+                      <strong dir="auto">${escapeHtml(corText)}</strong>
+                    </div>
+                  ` : `
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex items-center">
+                      <span>✓ إجابتك مطابقة للإجابة النموذجية.</span>
+                    </div>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="p-3.5 bg-white border-t border-slate-200 text-center shrink-0">
+          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden')" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer">
+            إغلاق المراجعة
+          </button>
+        </div>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+  }
+  window.openStudentExamReviewModal = openStudentExamReviewModal;
 
   window.closeExamHistoryDetailsModal = function () {
     document.getElementById('modal-mcq-history-details')?.classList.add('hidden');

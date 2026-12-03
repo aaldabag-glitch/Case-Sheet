@@ -41,6 +41,137 @@ function getAppStore() {
   });
 }
 
+const ATOMIC_PREFIXES = {
+  registered_exams: 'exam_item:',
+  exam_submissions: 'sub_item:',
+  exam_alerts: 'alert_item:'
+};
+
+function sanitizeBlobId(id) {
+  return String(id || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180);
+}
+
+async function getAtomicCollection(blobKey) {
+  const prefix = ATOMIC_PREFIXES[blobKey];
+  if (!prefix) return getCloudApplications(blobKey);
+
+  try {
+    const store = getAppStore();
+    const map = new Map();
+
+    // 1. Read legacy single-array blob first (preserves all historical exams/submissions)
+    try {
+      const legacy = await store.get(blobKey, { type: 'json' });
+      if (Array.isArray(legacy)) {
+        for (const item of legacy) {
+          if (item && item.id) map.set(item.id, item);
+        }
+      }
+    } catch (e) {}
+
+    // 2. List all atomic per-record keys (supports hundreds/thousands of concurrent students)
+    const keys = [];
+    let cursor;
+    do {
+      const page = await store.list({ prefix, cursor });
+      if (page && Array.isArray(page.blobs)) {
+        for (const b of page.blobs) {
+          if (b && b.key) keys.push(b.key);
+        }
+      }
+      cursor = page && page.next_cursor ? page.next_cursor : undefined;
+    } while (cursor);
+
+    // 3. Fetch all atomic records in parallel batches of 40
+    const BATCH = 40;
+    for (let i = 0; i < keys.length; i += BATCH) {
+      const slice = keys.slice(i, i + BATCH);
+      const docs = await Promise.all(
+        slice.map(k => store.get(k, { type: 'json' }).catch(() => null))
+      );
+      for (const doc of docs) {
+        if (doc && doc.id) {
+          if (doc._deleted) {
+            map.delete(doc.id);
+          } else {
+            const prev = map.get(doc.id);
+            map.set(doc.id, prev ? { ...prev, ...doc } : doc);
+          }
+        }
+      }
+    }
+
+    const result = Array.from(map.values()).sort((a, b) => {
+      const ta = new Date(a.updatedAt || a.submittedAt || a.createdAt || a.activatedAt || 0).getTime();
+      const tb = new Date(b.updatedAt || b.submittedAt || b.createdAt || b.activatedAt || 0).getTime();
+      return tb - ta;
+    });
+    return result;
+  } catch (err) {
+    console.warn(`Atomic Netlify Blobs list for ${blobKey} failed, using fallback:`, err.message);
+    return readLocalApplications(blobKey);
+  }
+}
+
+async function upsertAtomicItem(blobKey, item) {
+  const prefix = ATOMIC_PREFIXES[blobKey];
+  const safeId = sanitizeBlobId(item.id);
+  const fullKey = prefix + safeId;
+
+  // Update local fallback safely
+  try {
+    const localList = readLocalApplications(blobKey);
+    const idx = localList.findIndex(x => x && x.id === item.id);
+    const mergedLocal = idx > -1 ? { ...localList[idx], ...item } : item;
+    if (idx > -1) localList[idx] = mergedLocal;
+    else localList.unshift(mergedLocal);
+    writeLocalApplications(localList, blobKey);
+  } catch (e) {}
+
+  try {
+    const store = getAppStore();
+    let existing = null;
+    try {
+      existing = await store.get(fullKey, { type: 'json' });
+    } catch (e) {}
+    const merged = existing && !existing._deleted ? { ...existing, ...item } : { ...item };
+    delete merged._deleted;
+    await store.setJSON(fullKey, merged);
+    return merged;
+  } catch (err) {
+    console.warn(`Atomic upsert failed for ${fullKey}:`, err.message);
+    return item;
+  }
+}
+
+async function deleteAtomicItem(blobKey, itemId) {
+  const prefix = ATOMIC_PREFIXES[blobKey];
+  const safeId = sanitizeBlobId(itemId);
+  const fullKey = prefix + safeId;
+
+  try {
+    const localList = readLocalApplications(blobKey).filter(x => x && x.id !== itemId);
+    writeLocalApplications(localList, blobKey);
+  } catch (e) {}
+
+  try {
+    const store = getAppStore();
+    await store.delete(fullKey).catch(() => {});
+    // Also purge from legacy array blob if it existed there
+    try {
+      const legacy = await store.get(blobKey, { type: 'json' });
+      if (Array.isArray(legacy) && legacy.some(x => x && x.id === itemId)) {
+        const filtered = legacy.filter(x => x && x.id !== itemId);
+        await store.setJSON(blobKey, filtered);
+      }
+    } catch (e) {}
+    return true;
+  } catch (err) {
+    console.warn(`Atomic delete failed for ${fullKey}:`, err.message);
+    return false;
+  }
+}
+
 async function getCloudApplications(blobKey = 'applications') {
   try {
     const store = getAppStore();
@@ -100,7 +231,8 @@ exports.handler = async function (event, context) {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS'
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Cache-Control': 'no-store, no-cache, must-revalidate'
   };
 
   if (event.httpMethod === 'OPTIONS') {
@@ -141,9 +273,14 @@ exports.handler = async function (event, context) {
     const isColleges = blobKey === 'registered_colleges';
     const isStudent = blobKey === 'student_applications';
     const isPendingCollegeApp = blobKey === 'applications';
+    const isAtomic = Boolean(ATOMIC_PREFIXES[blobKey]);
 
     if (event.httpMethod === 'GET') {
-      const items = await getCloudApplications(blobKey);
+      let items = isAtomic ? await getAtomicCollection(blobKey) : await getCloudApplications(blobKey);
+      const filterExamId = event.queryStringParameters?.examId;
+      if (filterExamId && Array.isArray(items)) {
+        items = items.filter(x => x && (x.examId === filterExamId || x.id === filterExamId));
+      }
       return {
         statusCode: 200,
         headers,
@@ -166,6 +303,48 @@ exports.handler = async function (event, context) {
 
     if (event.httpMethod === 'POST') {
       const action = parsedBody.action || 'upsert';
+
+      // High-concurrency lock-free atomic path for Exams, Submissions, and Live Alerts (supports 100s+ simultaneous students)
+      if (isAtomic) {
+        if (action === 'delete') {
+          const itemId = parsedBody.id;
+          if (itemId) await deleteAtomicItem(blobKey, itemId);
+          return {
+            statusCode: 200,
+            headers,
+            body: JSON.stringify({ success: true, type: blobKey, deletedId: itemId })
+          };
+        }
+
+        const batchList = parsedBody.items || parsedBody.exams || parsedBody.submissions || parsedBody.alerts;
+        if (Array.isArray(batchList)) {
+          const saved = await Promise.all(
+            batchList.filter(o => o && o.id).map(o => upsertAtomicItem(blobKey, o))
+          );
+          return {
+            statusCode: 200,
+            headers,
+            body: JSON.stringify({ success: true, type: blobKey, count: saved.length })
+          };
+        }
+
+        const singleItem = parsedBody.item || parsedBody.exam || parsedBody.submission || parsedBody.alert;
+        if (!singleItem || !singleItem.id) {
+          return {
+            statusCode: 400,
+            headers,
+            body: JSON.stringify({ success: false, error: 'بيانات العنصر غير مكتملة' })
+          };
+        }
+
+        const savedItem = await upsertAtomicItem(blobKey, singleItem);
+        return {
+          statusCode: 200,
+          headers,
+          body: JSON.stringify({ success: true, type: blobKey, item: savedItem })
+        };
+      }
+
       let currentItems = await getCloudApplications(blobKey);
       if (!Array.isArray(currentItems)) currentItems = [];
 
@@ -262,6 +441,14 @@ exports.handler = async function (event, context) {
 
     if (event.httpMethod === 'DELETE') {
       const itemId = event.queryStringParameters?.id;
+      if (isAtomic) {
+        if (itemId) await deleteAtomicItem(blobKey, itemId);
+        return {
+          statusCode: 200,
+          headers,
+          body: JSON.stringify({ success: true, type: blobKey, deletedId: itemId })
+        };
+      }
       let currentItems = await getCloudApplications(blobKey);
       if (!Array.isArray(currentItems)) currentItems = [];
 
