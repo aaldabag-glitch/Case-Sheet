@@ -1842,12 +1842,12 @@ function renderApp() {
   if (!user) {
     // Show login
     if (navbarBrandTitle) {
-      navbarBrandTitle.textContent = 'منظومة كلية طب الأسنان لإدارة العيادات التعليمية للطلاب';
+      navbarBrandTitle.textContent = 'امتحاناتي';
     }
     viewLogin?.classList.remove('hidden');
     if (roleBadge) {
       roleBadge.textContent = 'بوابة الدخول';
-      roleBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-200';
+      roleBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200';
     }
     if (authBox) authBox.innerHTML = '';
     renderSavedAccountsList();
@@ -1857,24 +1857,24 @@ function renderApp() {
   // Populate Header Profile & Logout
   if (authBox) {
     authBox.innerHTML = `
-      <div class="flex items-center gap-1 sm:gap-2 bg-slate-100 hover:bg-slate-200 px-2 sm:px-3 py-1 rounded-xl border border-slate-300 shrink-0">
-        <span class="text-[11px] sm:text-xs font-bold text-slate-800 max-w-[75px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
-        <button onclick="handleLogout()" class="text-rose-600 hover:text-rose-800 text-[10px] sm:text-xs font-black border-r border-slate-300 pr-1 sm:pr-2 mr-0.5 sm:mr-1 cursor-pointer py-0.5" title="تسجيل الخروج">
+      <div class="flex items-center gap-1 sm:gap-2 bg-sky-50 hover:bg-sky-100 px-2 sm:px-3 py-1 rounded-xl border border-sky-200 shrink-0">
+        <span class="text-[11px] sm:text-xs font-bold text-sky-950 max-w-[75px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
+        <button onclick="handleLogout()" class="text-rose-600 hover:text-rose-800 text-[10px] sm:text-xs font-black border-r border-sky-200 pr-1 sm:pr-2 mr-0.5 sm:mr-1 cursor-pointer py-0.5" title="تسجيل الخروج">
           خروج 🚪
         </button>
       </div>
     `;
   }
 
-  // Update navbar title dynamically with the specific university/college
+  // Keep unified brand name "امتحاناتي" with college context
   if (navbarBrandTitle) {
     const isMobile = window.innerWidth <= 640;
     if (user.role === 'SUPER_ADMIN') {
-      navbarBrandTitle.textContent = isMobile ? 'منظومة كليات طب الأسنان' : 'منظومة كليات طب الأسنان لإدارة العيادات التعليمية للطلاب';
+      navbarBrandTitle.textContent = isMobile ? 'امتحاناتي' : 'امتحاناتي • الإدارة المركزية';
     } else if (user.collegeName) {
-      navbarBrandTitle.textContent = isMobile ? `منظومة ${user.collegeName}` : `منظومة ${user.collegeName} لإدارة العيادات التعليمية للطلاب`;
+      navbarBrandTitle.textContent = isMobile ? 'امتحاناتي' : `امتحاناتي • ${user.collegeName}`;
     } else {
-      navbarBrandTitle.textContent = isMobile ? 'منظومة طب الأسنان' : 'منظومة كلية طب الأسنان لإدارة العيادات التعليمية للطلاب';
+      navbarBrandTitle.textContent = 'امتحاناتي';
     }
   }
 

@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E-Dental CaseSheet • الطبلة الإلكترونية السريرية</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta name="theme-color" content="#0284c7">
+  <title>امتحاناتي • بوابة الطالب للامتحانات والعيادات السريرية</title>
   
   <!-- Academic Session Guard: Case Sheet only accessible via portal with an active accredited college -->
   <script>
@@ -97,60 +99,69 @@
     }
     body {
       font-family: 'Cairo', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-      background-color: #f5f7fa;
+      background-color: #eef8ff;
       background-image:
-        radial-gradient(at 85% 0%, rgba(13, 148, 136, 0.07) 0px, transparent 48%),
-        radial-gradient(at 10% 10%, rgba(2, 132, 199, 0.05) 0px, transparent 42%);
+        radial-gradient(at 88% 0%, rgba(56, 189, 248, 0.22) 0px, transparent 52%),
+        radial-gradient(at 10% 15%, rgba(16, 185, 129, 0.16) 0px, transparent 48%),
+        radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.12) 0px, transparent 50%);
       background-attachment: fixed;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(15, 23, 42, 0.07);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.06), 0 14px 32px -12px rgba(2, 132, 199, 0.14);
+    }
+    /* Harmonize accents into Sky-Blue & Green palette */
+    .bg-slate-900 {
+      background-color: #0369a1 !important;
+    }
+    .hover\:bg-slate-800:hover {
+      background-color: #075985 !important;
     }
   </style>
 </head>
-<body class="text-slate-900 min-h-screen flex flex-col selection:bg-teal-100 selection:text-teal-900 overflow-x-hidden">
+<body class="text-slate-900 min-h-screen flex flex-col selection:bg-sky-100 selection:text-sky-900 overflow-x-hidden">
 
   <!-- TOP NAVIGATION -->
-  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
+  <header class="sticky top-0 z-40 bg-gradient-to-l from-sky-50/95 via-white/95 to-emerald-50/95 backdrop-blur-xl border-b border-sky-200/80 shadow-xs shadow-sky-500/5">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-15 sm:h-[4.25rem] gap-2">
         
         <!-- Platform Logo & Identity (Right in RTL) -->
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 shadow-md shadow-teal-600/20 flex items-center justify-center text-white shrink-0">
-            <i data-lucide="stethoscope" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-          </div>
+          <img src="assets/emtihanati-logo.png" alt="شعار امتحاناتي" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full shadow-md shadow-sky-500/25 ring-2 ring-sky-300/70 bg-white object-cover shrink-0">
           <div class="min-w-0">
-            <h1 class="text-xs sm:text-base md:text-lg font-black text-slate-900 tracking-tight leading-tight truncate">بوابة الطالب السريرية</h1>
-            <p class="hidden sm:block text-xs text-slate-500 font-bold" id="header-college-name">كلية طب الأسنان</p>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm sm:text-lg md:text-xl font-black bg-gradient-to-l from-sky-600 to-emerald-600 bg-clip-text text-transparent tracking-tight leading-tight truncate">امتحاناتي</h1>
+              <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">بوابة الطالب</span>
+            </div>
+            <p class="hidden sm:block text-xs text-sky-800/75 font-bold" id="header-college-name">كلية طب الأسنان</p>
           </div>
         </div>
 
         <!-- Student Profile Card & Logout (Left in RTL) -->
         <div class="flex items-center gap-2 shrink-0">
           <!-- Current Session Date -->
-          <div class="hidden lg:flex items-center gap-1.5 text-xs font-bold text-slate-600 pl-3 border-l border-slate-200">
+          <div class="hidden lg:flex items-center gap-1.5 text-xs font-bold text-sky-800 pl-3 border-l border-sky-200">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span id="session-date">اليوم</span>
           </div>
 
           <!-- Student Info Badge -->
-          <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100/90 hover:bg-slate-100 py-1 px-2 sm:py-1.5 sm:px-3 rounded-2xl border border-slate-200/80 transition-all">
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-900 flex items-center justify-center text-teal-400 shrink-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 bg-sky-50/90 hover:bg-sky-100/80 py-1 px-2 sm:py-1.5 sm:px-3 rounded-2xl border border-sky-200/80 transition-all">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center text-white shrink-0 shadow-xs">
               <i data-lucide="graduation-cap" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
             </div>
             <div class="text-right min-w-0">
               <div class="flex items-center gap-1">
                 <p class="text-[11px] sm:text-xs font-black text-slate-900 leading-tight max-w-[85px] sm:max-w-[140px] truncate" id="student-name-display">الطالب</p>
-                <span class="hidden sm:inline-block text-[9px] font-bold text-teal-700 bg-teal-100/70 px-1.5 py-0.5 rounded-full" id="student-stage-badge">المرحلة السريرية</span>
+                <span class="hidden sm:inline-block text-[9px] font-bold text-emerald-800 bg-emerald-100/90 px-1.5 py-0.5 rounded-full" id="student-stage-badge">المرحلة السريرية</span>
               </div>
               <div class="flex items-center gap-1 justify-end">
-                <span class="sm:hidden text-[9px] font-bold text-teal-700 font-latin" id="student-stage-badge-mob">4th Year</span>
-                <button type="button" onclick="handleStudentLogout()" class="text-[10px] sm:text-[11px] text-rose-600 hover:text-rose-800 font-bold border-r border-slate-300 pr-1 mr-0.5 cursor-pointer flex items-center gap-0.5 transition-colors" title="تسجيل الخروج">
+                <span class="sm:hidden text-[9px] font-bold text-sky-700 font-latin" id="student-stage-badge-mob">4th Year</span>
+                <button type="button" onclick="handleStudentLogout()" class="text-[10px] sm:text-[11px] text-rose-600 hover:text-rose-800 font-bold border-r border-sky-200 pr-1 mr-0.5 cursor-pointer flex items-center gap-0.5 transition-colors" title="تسجيل الخروج">
                   <i data-lucide="log-out" class="w-2.5 h-2.5 sm:w-3 sm:h-3"></i>
                   <span>خروج</span>
                 </button>
@@ -173,15 +184,15 @@
   <!-- Main Container -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-6 overflow-hidden sm:overflow-visible">
 
-    <!-- MAIN NAVIGATION TABS (Apple Segmented Bar) -->
-    <div class="bg-slate-200/75 p-1 rounded-2xl flex items-center gap-1 max-w-2xl mx-auto shadow-inner border border-slate-300/40 backdrop-blur-sm">
+    <!-- MAIN NAVIGATION TABS (Sky-Blue & Green Segmented Bar) -->
+    <div class="bg-gradient-to-l from-sky-100/90 to-emerald-100/80 p-1 rounded-2xl flex items-center gap-1 max-w-2xl mx-auto shadow-inner border border-sky-200/80 backdrop-blur-sm">
       <button 
         type="button" 
         id="tab-btn-casesheet" 
         onclick="switchStudentTab('casesheet')" 
-        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-black transition-all flex items-center justify-center gap-1 bg-white text-teal-900 shadow-sm cursor-pointer whitespace-nowrap"
+        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-black transition-all flex items-center justify-center gap-1 bg-white text-sky-900 shadow-sm cursor-pointer whitespace-nowrap"
       >
-        <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-600 shrink-0"></i>
+        <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-600 shrink-0"></i>
         <span>الكيس شيت</span>
       </button>
 
@@ -189,9 +200,9 @@
         type="button" 
         id="tab-btn-clinical" 
         onclick="switchStudentTab('clinical')" 
-        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-white/50 cursor-pointer whitespace-nowrap"
+        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 text-sky-800/80 hover:text-sky-950 hover:bg-white/60 cursor-pointer whitespace-nowrap"
       >
-        <i data-lucide="activity" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0"></i>
+        <i data-lucide="activity" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0"></i>
         <span>العمل السريري</span>
       </button>
 
@@ -199,9 +210,9 @@
         type="button" 
         id="tab-btn-exams" 
         onclick="switchStudentTab('exams')" 
-        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-white/50 cursor-pointer whitespace-nowrap"
+        class="student-nav-tab flex-1 py-2 sm:py-2.5 px-1 sm:px-3 rounded-xl text-[10.5px] sm:text-sm font-bold transition-all flex items-center justify-center gap-1 text-sky-800/80 hover:text-sky-950 hover:bg-white/60 cursor-pointer whitespace-nowrap"
       >
-        <i data-lucide="award" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0"></i>
+        <i data-lucide="award" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-600 shrink-0"></i>
         <span>الامتحانات والدرجات</span>
       </button>
     </div>
@@ -255,7 +266,7 @@
           <button 
             id="open-sheet-btn" 
             disabled 
-            class="w-full sm:w-auto sm:min-w-[280px] py-3 sm:py-3.5 px-6 sm:px-8 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-teal-600/20 transition-all flex items-center justify-center gap-2 opacity-50 cursor-not-allowed active:scale-[0.98]"
+            class="w-full sm:w-auto sm:min-w-[280px] py-3 sm:py-3.5 px-6 sm:px-8 bg-gradient-to-l from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-sky-500/25 transition-all flex items-center justify-center gap-2 opacity-50 cursor-not-allowed active:scale-[0.98]"
           >
             <span>فتح الاستمارة</span>
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -2276,21 +2287,19 @@
   <!-- ========================================================================
        FOOTER
        ======================================================================== -->
-  <footer class="mt-auto bg-white border-t border-slate-200/90 py-5 text-slate-500 text-xs overflow-hidden">
+  <footer class="mt-auto bg-gradient-to-l from-sky-50/90 via-white to-emerald-50/90 border-t border-sky-200/80 py-5 text-sky-900/75 text-xs overflow-hidden">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
       <div class="flex items-center gap-2.5">
-        <div class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
-          <i data-lucide="shield-check" class="w-4 h-4"></i>
-        </div>
+        <img src="assets/emtihanati-logo.png" alt="امتحاناتي" class="w-8 h-8 rounded-full shadow-xs ring-1 ring-sky-300 bg-white shrink-0">
         <div class="min-w-0">
-          <p class="font-bold text-slate-700 leading-tight">منظومة الطبلة السريرية الإلكترونية • كلية طب الأسنان</p>
-          <p class="text-[10px] text-slate-400 font-latin leading-tight">E-Dental CaseSheet • Clinical Information System 2026–2027</p>
+          <p class="font-black text-sky-900 leading-tight">تطبيق امتحاناتي • منظومة الامتحانات والعيادات التعليمية لطب الأسنان</p>
+          <p class="text-[10px] text-sky-700/70 font-latin leading-tight">Emtihanati • Clinical &amp; Exams Information System 2026–2027</p>
         </div>
       </div>
 
-      <div class="text-center sm:text-left text-[10px] text-slate-400 min-w-0">
+      <div class="text-center sm:text-left text-[10px] text-sky-800/65 min-w-0">
         <p class="leading-tight">تنبيه سريري: لا يتم اعتماد أي تداخل علاجي إلا بعد التوقيع السريري المباشر للطبيب المشرف.</p>
-        <p class="font-latin mt-0.5 leading-tight">Secure Medical Data Protocol • HIPAA & Academic Compliant</p>
+        <p class="font-latin mt-0.5 leading-tight">Secure Medical Data Protocol • HIPAA &amp; Academic Compliant</p>
       </div>
     </div>
   </footer>
