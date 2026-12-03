@@ -1,0 +1,20 @@
+{
+  "appId": "iq.dental.emtihanati",
+  "appName": "امتحاناتي",
+  "webDir": "www-shell",
+  "server": {
+    "url": "https://dental-casesheet-erp.netlify.app",
+    "cleartext": false,
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "dental-casesheet-erp.netlify.app",
+      "*.netlify.app"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#0b2c5e"
+  }
+}
