@@ -367,6 +367,7 @@
     if (sess.role === 'INSTRUCTOR') {
       renderInstructorTargetStudentsChecklist();
       renderInstructorLiveMonitor();
+      renderInstructorGradingPanel();
       renderInstructorExamHistory();
     } else if (sess.role === 'STUDENT') {
       renderStudentExamGate();
@@ -387,6 +388,7 @@
     const tabs = [
       { id: 'clinical', btnId: 'inst-tab-btn-clinical', panelId: 'inst-panel-clinical' },
       { id: 'mcq_builder', btnId: 'inst-tab-btn-mcq', panelId: 'inst-panel-mcq' },
+      { id: 'grading', btnId: 'inst-tab-btn-grading', panelId: 'inst-panel-grading' },
       { id: 'exam_history', btnId: 'inst-tab-btn-history', panelId: 'inst-panel-history' }
     ];
 
@@ -397,9 +399,9 @@
       if (panel) panel.classList.toggle('hidden', !isActive);
       if (btn) {
         if (isActive) {
-          btn.className = 'px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-teal-700 text-white shadow-md shadow-teal-700/20 flex items-center gap-2 transition-all cursor-pointer shrink-0';
+          btn.className = 'px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-l from-sky-600 to-emerald-600 text-white shadow-md shadow-sky-600/20 flex items-center gap-2 transition-all cursor-pointer shrink-0';
         } else {
-          btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-2 transition-all cursor-pointer shrink-0';
+          btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/80 hover:bg-white text-sky-900 flex items-center gap-2 transition-all cursor-pointer shrink-0';
         }
       }
     });
@@ -409,6 +411,8 @@
       recalculateMcqScores();
       renderInstructorTargetStudentsChecklist();
       renderInstructorLiveMonitor();
+    } else if (tabName === 'grading') {
+      renderInstructorGradingPanel();
     } else if (tabName === 'exam_history') {
       renderInstructorExamHistory();
     }
@@ -1309,9 +1313,31 @@ Answer: D`;
       if (window.lucide) window.lucide.createIcons();
     }
 
+    // IMMEDIATELY close & reset the questions builder panel so the broadcast exam replaces the draft cleanly
+    mcqState.parsedQuestions = [];
+    mcqState.draftMeta = null;
+    const rawTextEl = document.getElementById('mcq-raw-text');
+    const previewListEl = document.getElementById('mcq-parsed-preview-list');
+    const summaryBarEl = document.getElementById('mcq-parsed-summary-bar');
+    const activateWrapEl = document.getElementById('mcq-activate-wrapper');
+    const step2SectionEl = document.getElementById('mcq-step2-parser-section');
+    const pdfUploadEl = document.getElementById('mcq-pdf-upload');
+    if (rawTextEl) rawTextEl.value = '';
+    if (previewListEl) previewListEl.innerHTML = '';
+    if (summaryBarEl) { summaryBarEl.innerHTML = ''; summaryBarEl.classList.add('hidden'); }
+    if (activateWrapEl) activateWrapEl.classList.add('hidden');
+    if (step2SectionEl) step2SectionEl.classList.add('hidden');
+    if (pdfUploadEl) pdfUploadEl.value = '';
+
     renderInstructorLiveMonitor();
+    renderInstructorGradingPanel();
     renderInstructorExamHistory();
-    alert(`✅ تم تفعيل الامتحان وبثه بنجاح!\nالمادة: ${newExam.subject}\nالمدة: ${durationMinutes} دقيقة\nعدد الطلاب: ${newExam.allowedStudentIds.length || 'جميع طلاب الفئة'}`);
+
+    const monitorEl = document.getElementById('mcq-live-monitor-container');
+    if (monitorEl) {
+      monitorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    alert(`✅ تم تفعيل الامتحان وبثه للطلبة وإغلاق لوحة إعداد الأسئلة بنجاح!\nالمادة: ${newExam.subject}\nالمدة: ${durationMinutes} دقيقة\nعدد الأسئلة: ${actualCount} سؤال`);
   }
   window.activateAndBroadcastExam = activateAndBroadcastExam;
 
@@ -1472,8 +1498,8 @@ Answer: D`;
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               ${pendingReviewCount > 0 ? `
-                <button type="button" onclick="approveAllPendingExamSubmissions('${exam.id}')" class="px-3.5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer">
-                  ✅ اعتماد الكل (${pendingReviewCount})
+                <button type="button" onclick="switchInstructorTab('grading')" class="px-3.5 py-2 bg-gradient-to-l from-sky-600 to-emerald-600 hover:from-sky-700 hover:to-emerald-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer">
+                  ✏️ تصحيح الأسئلة (${pendingReviewCount} بانتظار التصحيح)
                 </button>
               ` : ''}
               <button type="button" onclick="closeActiveExam('${exam.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-sm cursor-pointer">
@@ -3216,9 +3242,9 @@ Answer: D`;
     const pendingSubsCount = subs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
     const bulkApproveHtml = pendingSubsCount > 0 ? `
       <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2 no-print">
-        <span class="text-xs font-black text-amber-950">⏳ يوجد ${pendingSubsCount} ورقة طالب بانتظار المراجعة واعتماد الدرجة قبل ظهورها للطالب.</span>
-        <button type="button" onclick="approveAllPendingExamSubmissions('${exam.id}')" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black cursor-pointer">
-          ✅ اعتماد الكل بالدرجة المحسوبة
+        <span class="text-xs font-black text-amber-950">⏳ يوجد ${pendingSubsCount} ورقة طالب بانتظار التصحيح الفردي وإرسال الدرجة لكل طالب على حدة.</span>
+        <button type="button" onclick="closeExamHistoryDetailsModal(); switchInstructorTab('grading');" class="px-3.5 py-2 rounded-xl bg-gradient-to-l from-sky-600 to-emerald-600 text-white text-xs font-black cursor-pointer">
+          ✏️ فتح صفحة تصحيح الأسئلة
         </button>
       </div>
     ` : '';
@@ -3337,8 +3363,160 @@ Answer: D`;
   };
 
   // ============================================================================
-  // 6B. INSTRUCTOR GRADING REVIEW MODAL & STUDENT MISTAKES REVIEW MODAL
+  // 6B. DEDICATED INSTRUCTOR "تصحيح الأسئلة" PANEL & PER-STUDENT GRADING MODAL
   // ============================================================================
+  let instructorGradingStatusFilter = 'PENDING'; // 'PENDING' | 'APPROVED' | 'ALL'
+
+  function setInstructorGradingStatusFilter(filter) {
+    instructorGradingStatusFilter = filter || 'PENDING';
+    ['PENDING', 'APPROVED', 'ALL'].forEach(f => {
+      const btn = document.getElementById('grading-filter-btn-' + f.toLowerCase());
+      if (!btn) return;
+      if (f === instructorGradingStatusFilter) {
+        btn.className = 'px-3 py-1.5 rounded-lg text-[11px] font-black bg-sky-600 text-white cursor-pointer transition-all';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-lg text-[11px] font-bold text-sky-800 hover:bg-white cursor-pointer transition-all';
+      }
+    });
+    renderInstructorGradingPanel();
+  }
+  window.setInstructorGradingStatusFilter = setInstructorGradingStatusFilter;
+
+  function getInstructorOwnSubmissions() {
+    const sess = getSession();
+    if (!sess || sess.role !== 'INSTRUCTOR') return [];
+    const myExamIds = new Set(
+      mcqState.exams
+        .filter(e => e.collegeId === sess.collegeId && e.instructorId === sess.id)
+        .map(e => e.id)
+    );
+    return mcqState.submissions
+      .filter(s => myExamIds.has(s.examId) || (s.collegeId === sess.collegeId && s.instructorId === sess.id))
+      .sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
+  }
+
+  function renderInstructorGradingPanel() {
+    const sess = getSession();
+    if (!sess || sess.role !== 'INSTRUCTOR') return;
+
+    const allMySubs = getInstructorOwnSubmissions();
+    const pendingAll = allMySubs.filter(s => s.gradingStatus === 'PENDING_REVIEW');
+    const approvedAll = allMySubs.filter(s => s.gradingStatus !== 'PENDING_REVIEW');
+
+    // Update pending badge on top "تصحيح الأسئلة" tab button
+    const tabBadge = document.getElementById('inst-grading-pending-badge');
+    if (tabBadge) {
+      if (pendingAll.length > 0) {
+        tabBadge.textContent = String(pendingAll.length);
+        tabBadge.classList.remove('hidden');
+      } else {
+        tabBadge.classList.add('hidden');
+      }
+    }
+
+    const listEl = document.getElementById('inst-grading-papers-list');
+    const summaryEl = document.getElementById('inst-grading-summary-bar');
+    const examSelect = document.getElementById('inst-grading-exam-filter');
+    if (!listEl) return;
+
+    // Populate exam dropdown without losing current selection
+    const myExams = mcqState.exams.filter(e => e.collegeId === sess.collegeId && e.instructorId === sess.id);
+    const currentExamFilter = examSelect ? examSelect.value : 'ALL';
+    if (examSelect) {
+      const opts = ['<option value="ALL">جميع الامتحانات (' + allMySubs.length + ' ورقة)</option>'].concat(
+        myExams.map(ex => {
+          const exSubs = allMySubs.filter(s => s.examId === ex.id);
+          const exPend = exSubs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
+          return `<option value="${ex.id}" ${currentExamFilter === ex.id ? 'selected' : ''}>${escapeHtml(ex.subject)} (${escapeHtml(ex.examType)}) — ${exPend} بانتظار / ${exSubs.length} إجمالي</option>`;
+        })
+      );
+      examSelect.innerHTML = opts.join('');
+    }
+
+    let filtered = currentExamFilter && currentExamFilter !== 'ALL'
+      ? allMySubs.filter(s => s.examId === currentExamFilter)
+      : allMySubs;
+
+    const scopedPending = filtered.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
+    const scopedApproved = filtered.length - scopedPending;
+
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+          <span class="text-[11px] font-bold text-amber-800 block">بانتظار التصحيح والإرسال</span>
+          <strong class="text-xl font-black font-latin text-amber-900">${scopedPending}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <span class="text-[11px] font-bold text-emerald-800 block">تم تصحيحها وإرسالها للطلبة</span>
+          <strong class="text-xl font-black font-latin text-emerald-800">${scopedApproved}</strong>
+        </div>
+        <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+          <span class="text-[11px] font-bold text-sky-800 block">إجمالي أوراق الطلبة</span>
+          <strong class="text-xl font-black font-latin text-sky-900">${filtered.length}</strong>
+        </div>
+      `;
+    }
+
+    if (instructorGradingStatusFilter === 'PENDING') {
+      filtered = filtered.filter(s => s.gradingStatus === 'PENDING_REVIEW');
+    } else if (instructorGradingStatusFilter === 'APPROVED') {
+      filtered = filtered.filter(s => s.gradingStatus !== 'PENDING_REVIEW');
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="p-8 rounded-2xl bg-sky-50/50 border border-sky-200/70 text-center space-y-1.5">
+          <p class="text-sm font-black text-sky-900">
+            ${instructorGradingStatusFilter === 'PENDING' ? '✅ لا توجد أوراق بانتظار التصحيح حالياً' : 'لا توجد أوراق طلبة ضمن هذا الفلتر'}
+          </p>
+          <p class="text-xs font-semibold text-slate-500">
+            عند قيام أي طالب بتسليم الامتحان وتوثيقه ببطاقة NFC ستظهر ورقته هنا مباشرة لتصحيحها وإرسال الدرجة وعرض الأخطاء له.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(s => {
+      const isPending = s.gradingStatus === 'PENDING_REVIEW';
+      const wasExit = s.terminationReason === 'CHEATING_TERMINATED' || s.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
+      const answeredCnt = s.answeredCount != null ? s.answeredCount : Object.keys(s.answers || {}).length;
+      const dateStr = s.submittedAt ? new Date(s.submittedAt).toLocaleString('ar-IQ', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+
+      return `
+        <div class="p-4 rounded-2xl bg-white border-2 ${isPending ? 'border-amber-300 shadow-sm shadow-amber-500/10' : 'border-emerald-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hover:border-sky-400">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm sm:text-base font-black text-slate-900">${escapeHtml(s.studentName)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                مرحلة ${escapeHtml(s.stage || '-')} • ${escapeHtml(s.group || '-')}
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${wasExit ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                ${wasExit ? `🚨 خروج > 5ث (${Number(s.exitDurationSeconds || 5).toFixed(1)}ث • NFC)` : '✅ تسليم مكتمل (NFC)'}
+              </span>
+            </div>
+            <p class="text-xs font-bold text-slate-600">
+              ${escapeHtml(s.subject || 'امتحان')} (${escapeHtml(s.examType || '')}) • أجاب على <strong class="font-latin text-sky-800">${answeredCnt} / ${s.totalQuestions}</strong> سؤال • <span class="font-latin text-slate-400">${dateStr}</span>
+            </p>
+            <div class="flex items-center gap-2 flex-wrap pt-0.5">
+              ${isPending
+                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300">⏳ بانتظار التصحيح (لم تُرسل للطالب بعد)</span>`
+                : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">✅ أُرسلت للطالب — الدرجة المعتمدة: <span class="font-latin">${s.earnedScore} / ${s.totalScore} (${s.percentage}%)</span></span>`
+              }
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openInstructorGradingModal('${s.id}')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl font-black text-xs cursor-pointer transition-all shadow-sm flex items-center justify-center gap-1.5 ${isPending ? 'bg-gradient-to-l from-sky-600 to-emerald-600 hover:from-sky-700 hover:to-emerald-700 text-white' : 'bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200'}">
+              <span>${isPending ? '✏️ تصحيح الأسئلة وإرسال الدرجة للطالب' : '👁️ عرض / تعديل درجة هذا الطالب'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  window.renderInstructorGradingPanel = renderInstructorGradingPanel;
+
   let activeGradingDraft = null;
 
   function openInstructorGradingModal(submissionId) {
@@ -3445,13 +3623,18 @@ Answer: D`;
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span class="text-xs font-bold text-slate-500">الإجابات الصحيحة المعتمدة: <strong class="font-latin text-emerald-700">${correctNow} / ${exam.totalQuestions}</strong></span>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="closeInstructorGradingModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
                   إغلاق
                 </button>
-                <button type="button" onclick="finalizeAndApproveStudentGrade()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
-                  ✅ إتمام التصحيح واعتماد الدرجة وإرسالها للطالب
+                <button type="button" onclick="finalizeAndApproveStudentGrade(false)" class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-sky-600 to-emerald-600 hover:from-sky-700 hover:to-emerald-700 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+                  📤 إرسال الدرجة وعرض الأخطاء لهذا الطالب
                 </button>
+                ${getInstructorOwnSubmissions().some(x => x.gradingStatus === 'PENDING_REVIEW' && x.id !== sub.id) ? `
+                  <button type="button" onclick="finalizeAndApproveStudentGrade(true)" class="px-5 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+                    📤 إرسال لهذا الطالب والانتقال للتالي ⬅️
+                  </button>
+                ` : ''}
               </div>
             </div>
           </div>
@@ -3480,7 +3663,7 @@ Answer: D`;
     activeGradingDraft = null;
   };
 
-  async function finalizeAndApproveStudentGrade() {
+  async function finalizeAndApproveStudentGrade(moveToNext = false) {
     if (!activeGradingDraft) return;
     const sub = mcqState.submissions.find(s => s.id === activeGradingDraft.submissionId);
     if (!sub) return;
@@ -3515,11 +3698,20 @@ Answer: D`;
 
     closeInstructorGradingModal();
     renderInstructorLiveMonitor();
+    renderInstructorGradingPanel();
     renderInstructorExamHistory();
     if (activeDetailsContext && activeDetailsContext.exam && activeDetailsContext.exam.id === updatedSub.examId) {
       openExamHistoryDetailsModal(updatedSub.examId);
     }
-    alert(`✅ تم إتمام التصحيح واعتماد الدرجة (${updatedSub.earnedScore} / ${updatedSub.totalScore}) وإرسالها للطالب ${updatedSub.studentName} بنجاح!`);
+
+    if (moveToNext) {
+      const nextPending = getInstructorOwnSubmissions().find(x => x.gradingStatus === 'PENDING_REVIEW');
+      if (nextPending) {
+        openInstructorGradingModal(nextPending.id);
+        return;
+      }
+    }
+    alert(`✅ تم تصحيح ورقة الطالب (${updatedSub.studentName}) وإرسال الدرجة (${updatedSub.earnedScore} / ${updatedSub.totalScore}) مع عرض أخطائه بنجاح!`);
   }
   window.finalizeAndApproveStudentGrade = finalizeAndApproveStudentGrade;
 
