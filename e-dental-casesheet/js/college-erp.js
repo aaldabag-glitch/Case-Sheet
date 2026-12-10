@@ -3165,11 +3165,12 @@ function openCaseEvaluationSheetModal(caseId, readOnlyMode = false) {
       </div>
 
       <!-- Patient Biography -->
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
         ${infoField('اسم المريض', c.patientName)}
         ${infoField('العمر / الجنس', [sd.patientAge, sd.patientSex].filter(Boolean).join(' • ') || '-')}
         ${infoField('رقم الهاتف', sd.patientPhone || '-')}
         ${infoField('العنوان / المهنة', [sd.patientAddress, sd.patientOccupation].filter(Boolean).join(' • ') || '-')}
+        ${infoField('رقم الكرسي (Chair No)', sd.chairNumber ? 'Chair ' + sd.chairNumber : '-')}
         ${infoField('ضغط الدم (BP)', sd.bloodPressure || '-')}
       </div>
 

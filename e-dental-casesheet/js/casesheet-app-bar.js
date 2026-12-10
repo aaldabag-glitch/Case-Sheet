@@ -61,11 +61,6 @@
               </div>
             </div>
           </div>
-
-          <button type="button" onclick="window.print()" class="emt-print-primary-btn" style="padding:8px 13px;font-size:12px;border-radius:12px;flex-shrink:0;">
-            <span>🖨️</span>
-            <span>طباعة / PDF</span>
-          </button>
         </div>
 
         <nav class="emt-app-pills-bar" dir="ltr" aria-label="Case Sheet Navigation">

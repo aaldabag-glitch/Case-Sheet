@@ -703,13 +703,44 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.value = val;
       };
 
-      // Populate Modal Header
-      setElemText('modal-dept-title', dept.nameAr);
-      setElemText('modal-sheet-title', sheet.titleAr);
+      // Compute real sequential Case Sheet # for this student
+      let studentCaseCount = 0;
+      try {
+        const erpSessRaw = sessionStorage.getItem('cosmo_dental_college_session') || localStorage.getItem('cosmo_dental_college_session');
+        const erpSess = erpSessRaw ? JSON.parse(erpSessRaw) : null;
+        const erpDbRaw = localStorage.getItem('cosmo_dental_college_erp_v3');
+        const erpDb = erpDbRaw ? JSON.parse(erpDbRaw) : null;
+        if (erpSess && erpDb && Array.isArray(erpDb.cases)) {
+          studentCaseCount = erpDb.cases.filter(c => c.studentId === erpSess.id).length;
+        } else if (Array.isArray(state.savedCases)) {
+          studentCaseCount = state.savedCases.length;
+        }
+        if (erpSess && erpSess.group) {
+          setElemVal('p2-group', erpSess.group);
+        }
+      } catch (e) {}
+      const realCaseNumber = studentCaseCount + 1;
+      const caseNumLabel = `Case Sheet #${realCaseNumber}`;
+
+      // Populate Modal Header (Clean English-only for OMFS)
+      if (sheetId === 'omfs-ext-01') {
+        setElemText('modal-sheet-title', 'Oral and Maxillofacial Surgery Department');
+        const enSub = document.getElementById('modal-sheet-en');
+        if (enSub) enSub.classList.add('hidden');
+      } else {
+        setElemText('modal-sheet-title', dept.nameEn || sheet.titleEn || sheet.titleAr);
+        const enSub = document.getElementById('modal-sheet-en');
+        if (enSub) {
+          enSub.textContent = sheet.titleEn || '';
+          enSub.classList.remove('hidden');
+        }
+      }
       setElemText('modal-sheet-code', sheet.code);
-      setElemText('modal-sheet-en', `${sheet.titleEn} • ${dept.nameEn}`);
       setElemText('modal-case-id', caseId);
-      setElemText('modal-req-badge', sheet.requirement);
+      setElemText('modal-req-badge', caseNumLabel);
+      setElemText('aq-case-number-display', caseNumLabel);
+      setElemVal('aq-date', new Date().toLocaleDateString('en-GB'));
+      setElemVal('p2-date', new Date().toLocaleDateString('en-GB'));
 
       // Reset admission fields with intelligent defaults
       setElemVal('patient-name', '');
@@ -1408,6 +1439,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         filledSnapshot = {
           template: 'OMFS',
+          caseNumber: document.getElementById('aq-case-number-display')?.textContent?.trim() || '',
+          chairNumber: document.getElementById('aq-chair-no')?.value?.trim() || '',
+          studentGroup: document.getElementById('p2-group')?.value?.trim() || '',
           patientAge: document.getElementById('aq-age')?.value || '',
           patientSex: document.getElementById('aq-sex')?.value || '',
           patientPhone: document.getElementById('aq-phone')?.value || '',
@@ -2051,6 +2085,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <div><span class="text-slate-400 block text-[10px]">Age / Sex</span><strong>${valOr(d.patientAge)} ${d.patientSex ? '/ ' + escapeHtml(d.patientSex) : ''}</strong></div>
               <div><span class="text-slate-400 block text-[10px]">Phone</span><strong>${valOr(d.patientPhone)}</strong></div>
               <div><span class="text-slate-400 block text-[10px]">Address / Occupation</span><strong>${valOr(d.patientAddress || d.patientOccupation)}</strong></div>
+              ${d.chairNumber ? `<div><span class="text-slate-400 block text-[10px]">Chair Number</span><strong class="text-teal-800">Chair ${escapeHtml(d.chairNumber)}</strong></div>` : ''}
             </div>
             <div class="pt-1 border-t border-slate-100 text-[11px] space-y-1">
               <div><span class="text-slate-500 font-bold">Chief Complaint:</span> <strong>${valOr(d.chiefComplaint || targetCase.chiefComplaint)}</strong></div>

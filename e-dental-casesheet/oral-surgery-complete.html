@@ -247,28 +247,27 @@
       
       <!-- Header -->
       <div class="grid grid-cols-12 items-center border-b-2 border-slate-800 pb-3 mb-3 gap-2">
-        <div class="col-span-4 text-right">
-          <h3 class="text-xs font-black text-slate-900 font-latin uppercase">AL-QABAS PRIVATE COLLEGE</h3>
-          <p class="text-[11px] font-bold text-slate-700 font-latin">Department of Dentistry</p>
-          <p class="text-[10px] font-semibold text-slate-500 font-latin">Oral & Maxillofacial Surgery Branch</p>
+        <div class="col-span-8 text-left space-y-0.5">
+          <h3 class="text-sm font-black text-slate-900 font-latin uppercase tracking-wide">AL-QABAS PRIVATE COLLEGE</h3>
+          <p class="text-xs font-extrabold text-[#0f2d59] font-latin">Department of Dentistry — Oral and Maxillofacial Surgery</p>
+          <div class="pt-0.5">
+            <span class="inline-block border-b-2 border-teal-600 pb-0.5 text-xs font-black text-teal-800 font-latin tracking-wider uppercase">
+              Clinical Examination Record
+            </span>
+          </div>
         </div>
-        <div class="col-span-5 text-center">
-          <h2 class="text-xs sm:text-sm font-black text-[#0f2d59] font-latin uppercase">ORAL SURGERY DEPARTMENT</h2>
-          <p class="text-[10px] font-bold text-slate-600 font-latin">Undergraduate Clinical Training (4th & 5th Year)</p>
-          <span class="inline-block border-b-2 border-red-600 px-2 py-0.5 text-xs font-black text-red-600 font-latin tracking-wider uppercase">
-            CASE DATA FORM (PAGE 1 OF 2)
-          </span>
-        </div>
-        <div class="col-span-3 text-left font-latin text-[10px] space-y-0.5">
-          <div><span class="font-bold">Academic Year:</span> 2026–2027</div>
-          <div><span class="font-bold">Patient File:</span> <span class="font-bold text-sky-700">AQ-2026-841</span></div>
-          <div class="flex items-center gap-1">
-            <span class="font-bold">Clinic No:</span>
-            <select class="p-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">
-              <option>Clinic 01</option>
-              <option selected>Clinic 02 (Chair 14)</option>
-              <option>Clinic 03</option>
-            </select>
+        <div class="col-span-4 text-left font-latin text-[10.5px] space-y-1 bg-slate-50 p-2 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-600">Academic Year:</span>
+            <span class="font-extrabold text-slate-900">2026–2027</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-600">Case Sheet #:</span>
+            <input type="text" class="w-20 p-0.5 bg-white border border-slate-300 rounded text-[10.5px] font-extrabold text-center text-teal-800" value="#1">
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-600">Chair Number:</span>
+            <input type="text" id="aq-chair-no" class="w-20 p-0.5 bg-white border border-teal-300 rounded text-[10.5px] font-extrabold text-center text-teal-950" placeholder="e.g., 14">
           </div>
         </div>
       </div>
@@ -997,6 +996,6 @@
       window.EmtihanatiRxEngine.mount('p2-prescription-mount');
     }
   </script>
-  <script src="js/casesheet-app-bar.js?v=20261210_mobprint"></script>
+  <script src="js/casesheet-app-bar.js?v=20261211_hdr1"></script>
 </body>
 </html>
