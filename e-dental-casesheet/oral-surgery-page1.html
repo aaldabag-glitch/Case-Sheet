@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -174,30 +174,30 @@
     <div class="flex items-center gap-3">
       <a href="index.html" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
         <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        <span>العودة للرئيسية (Back to Portal)</span>
+        <span>Back to Portal</span>
       </a>
       <span class="text-xs text-slate-400">|</span>
       <span class="text-xs font-bold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">
-        شعبة جراحة الفم وقلع الأسنان [OMFS-EXT-01]
+        Oral Surgery & Tooth Extraction [OMFS-EXT-01]
       </span>
     </div>
 
     <div class="flex items-center gap-2 flex-wrap">
       <a href="oral-surgery-page2.html" class="px-3.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs">
-        <span>الانتقال إلى الصفحة الثانية (Page 2)</span>
+        <span>Go to Page 2</span>
         <i data-lucide="arrow-left" class="w-4 h-4"></i>
       </a>
-      <a href="periodontics-page4.html" class="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs" title="استمارة عيادة اللثة والتقليح للمرحلة الرابعة">
+      <a href="periodontics-page4.html" class="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs" title="Periodontics & Scaling Clinic Sheet (4th Year)">
         <i data-lucide="shield-check" class="w-3.5 h-3.5 text-teal-600"></i>
-        <span>طبلة اللثة (صف رابع)</span>
+        <span>Periodontics Sheet (4th Year)</span>
       </a>
       <button onclick="saveFormData()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
         <i data-lucide="save" class="w-4 h-4"></i>
-        <span>حفظ الاستمارة (Save Data)</span>
+        <span>Save Case Sheet</span>
       </button>
       <button onclick="window.print()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
         <i data-lucide="printer" class="w-4 h-4"></i>
-        <span>طباعة الصفحة الأولى (Print A4)</span>
+        <span>Print Page 1 (A4)</span>
       </button>
     </div>
   </div>
@@ -252,17 +252,17 @@
         <tr>
           <td class="w-28 font-bold bg-slate-100">Patient Name:</td>
           <td>
-            <input type="text" id="bio-name" class="input-clean font-bold" placeholder="اسم المريض الرباعي (Full Patient Name)">
+            <input type="text" id="bio-name" class="input-clean font-bold" placeholder="Full Patient Name">
           </td>
           <td class="w-16 font-bold bg-slate-100 text-center">Age:</td>
           <td class="w-28">
-            <input type="number" id="bio-age" min="1" max="120" class="input-clean text-center font-bold font-latin" value="25" placeholder="العمر بالسنين">
+            <input type="number" id="bio-age" min="1" max="120" class="input-clean text-center font-bold font-latin" value="25" placeholder="Age (yrs)">
           </td>
           <td class="w-16 font-bold bg-slate-100 text-center">Sex:</td>
           <td class="w-28">
             <select id="bio-sex" class="select-clean font-bold">
-              <option value="M" selected>ذكر (Male [M])</option>
-              <option value="F">أنثى (Female [F])</option>
+              <option value="M" selected>Male (M)</option>
+              <option value="F">Female (F)</option>
             </select>
           </td>
         </tr>
@@ -270,13 +270,13 @@
           <td class="font-bold bg-slate-100">Occupation:</td>
           <td>
             <select id="bio-occ" class="select-clean">
-              <option selected>موظف حكومي (Government Employee)</option>
-              <option>كاسب / قطاع خاص (Private Sector / Self-Employed)</option>
-              <option>طالب جامعي / مدرسي (Student)</option>
-              <option>ربة منزل (Housewife)</option>
-              <option>متقاعد (Retired)</option>
-              <option>أعمال حرة (Freelancer / Merchant)</option>
-              <option>أخرى (Other)</option>
+              <option selected>Government Employee</option>
+              <option>Private Sector / Self-Employed</option>
+              <option>Student</option>
+              <option>Housewife</option>
+              <option>Retired</option>
+              <option>Freelancer / Merchant</option>
+              <option>Other</option>
             </select>
           </td>
           <td class="font-bold bg-slate-100 text-center">Phone No:</td>
@@ -288,22 +288,22 @@
           <td class="font-bold bg-slate-100">Address:</td>
           <td>
             <select id="bio-address" class="select-clean">
-              <option selected>بغداد (Baghdad)</option>
-              <option>النجف الأشرف (Najaf)</option>
-              <option>كربلاء المقدسة (Karbala)</option>
-              <option>البصرة (Basra)</option>
-              <option>بابل - الحلة (Babylon)</option>
-              <option>نينوى - الموصل (Nineveh)</option>
-              <option>أربيل (Erbil)</option>
-              <option>كركوك (Kirkuk)</option>
-              <option>الأنبار (Anbar)</option>
-              <option>ديالى (Diyala)</option>
-              <option>واسط - الكوت (Wasit)</option>
-              <option>ذي قار - الناصرية (Dhi Qar)</option>
-              <option>ميسان - العمارة (Maysan)</option>
-              <option>صلاح الدين (Saladin)</option>
-              <option>القادسية - الديوانية (Qadisiyyah)</option>
-              <option>المثنى - السماوة (Muthanna)</option>
+              <option selected>Baghdad</option>
+              <option>Najaf</option>
+              <option>Karbala</option>
+              <option>Basra</option>
+              <option>Babylon</option>
+              <option>Nineveh</option>
+              <option>Erbil</option>
+              <option>Kirkuk</option>
+              <option>Anbar</option>
+              <option>Diyala</option>
+              <option>Wasit</option>
+              <option>Dhi Qar</option>
+              <option>Maysan</option>
+              <option>Saladin</option>
+              <option>Qadisiyyah</option>
+              <option>Muthanna</option>
             </select>
           </td>
           <td class="font-bold bg-slate-100 text-center">Date:</td>
@@ -334,23 +334,23 @@
             <td>
               <div class="space-y-1.5">
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-[11px] text-slate-600">التصنيف السريري للشكوى:</span>
+                  <span class="font-bold text-[11px] text-slate-600">Chief Complaint Category:</span>
                   <select id="cc-dropdown" class="select-clean font-bold text-sky-900 max-w-md">
-                    <option selected>ألم سني حاد (Severe Toothache / Dental Pain)</option>
-                    <option>تورم وانتفاخ لثوي أو وجهي (Facial / Intraoral Swelling)</option>
-                    <option>سن مكسور أو جذر متبقي (Broken Tooth / Retained Root)</option>
-                    <option>طلب قلع سني اختياري (Elective Extraction Request)</option>
-                    <option>نزيف مستمر من اللثة أو موقع سن سابق (Persistent Bleeding)</option>
-                    <option>قلع موصى به لتقويم الأسنان (Orthodontic Extraction Recommendation)</option>
-                    <option>ألم ضرس عقل مطمور / التهاب تاجي (Pericoronitis / Impacted 3rd Molar)</option>
-                    <option>ألم أو طقطقة في مفصل الفك (TMJ Pain / Arthralgia)</option>
-                    <option>صعوبة وتحدد فتح الفم (Trismus / Limited Mouth Opening)</option>
-                    <option>قلع لتهيئة طقم تعويضي (Prosthetic Clearance for Denture)</option>
-                    <option>حركة سنية متقدمة وفقدان عظم (Severe Mobility / Periodontal Breakdown)</option>
+                    <option selected>Severe Toothache / Dental Pain</option>
+                    <option>Facial / Intraoral Swelling</option>
+                    <option>Broken Tooth / Retained Root</option>
+                    <option>Elective Extraction Request</option>
+                    <option>Persistent Bleeding</option>
+                    <option>Orthodontic Extraction Recommendation</option>
+                    <option>Pericoronitis / Impacted 3rd Molar</option>
+                    <option>TMJ Pain / Arthralgia</option>
+                    <option>Trismus / Limited Mouth Opening</option>
+                    <option>Prosthetic Clearance for Denture</option>
+                    <option>Severe Mobility / Periodontal Breakdown</option>
                   </select>
                 </div>
                 <div>
-                  <textarea id="cc-text" rows="1" class="input-clean text-xs leading-normal" placeholder="In patient's own words (اكتب شكوى المريض بكلماته الخاصة وتاريخ بدايتها)...">المريض يشكو من ألم متزايد في الضرس السفلي يمنعه من النوم والمضغ منذ يومين.</textarea>
+                  <textarea id="cc-text" rows="1" class="input-clean text-xs leading-normal" placeholder="In patient's own words...">Patient complains of severe throbbing pain in lower right molar preventing sleep for 2 days.</textarea>
                 </div>
               </div>
             </td>
@@ -362,10 +362,10 @@
               <div class="flex items-center justify-between">
                 <span>History of Present Illness (H.P.I - Pain & Symptom Analysis)</span>
                 <div class="flex items-center gap-1.5">
-                  <label for="page1-pain-status" class="text-[10px] font-bold text-slate-700">تقييم الألم:</label>
+                  <label for="page1-pain-status" class="text-[10px] font-bold text-slate-700">Pain Status:</label>
                   <select id="page1-pain-status" class="p-0.5 px-2 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800">
-                    <option value="pain" selected>🚨 يوجد ألم (Pain Present)</option>
-                    <option value="no-pain">🟢 لا يوجد ألم (No Pain - قلع اختياري)</option>
+                    <option value="pain" selected>🚨 Pain Present</option>
+                    <option value="no-pain">🟢 No Pain (Elective / Asymptomatic)</option>
                   </select>
                 </div>
               </div>
@@ -373,7 +373,7 @@
           </tr>
           <tr id="page1-no-pain-row" class="hidden">
             <td colspan="2" class="p-2 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs font-bold">
-              🟢 تم توثيق الحالة: <strong>بدون ألم (No Pain Recorded)</strong> — حقول تحليل نوبة الألم خاملة لحالات القلع الاختياري/التعويضي.
+              🟢 <strong>No Pain Recorded</strong> — H.P.I. pain analysis fields are disabled for elective / asymptomatic extraction.
             </td>
           </tr>
 
@@ -387,34 +387,34 @@
                     <td class="w-36 font-bold bg-slate-50 p-1.5">Site &amp; Radiation:</td>
                     <td class="p-1.5 border-l border-slate-300">
                       <select id="hpi-site" class="select-clean">
-                        <optgroup label="الموقع الموضعي (Localized — فوق / تحت / يمين / يسار)">
-                          <option>Localized — Upper Right (فوق - يمين / الفك العلوي الأيمن)</option>
-                          <option>Localized — Upper Left (فوق - يسار / الفك العلوي الأيسر)</option>
-                          <option selected>Localized — Lower Right (تحت - يمين / الفك السفلي الأيمن)</option>
-                          <option>Localized — Lower Left (تحت - يسار / الفك السفلي الأيسر)</option>
-                          <option>Localized — Upper Anterior (الفك العلوي الأمامي)</option>
-                          <option>Localized — Lower Anterior (الفك السفلي الأمامي)</option>
-                          <option>Localized to Specific Tooth — Non-radiating (موضعي في سن محدد فقط بدون انتشار)</option>
+                        <optgroup label="Localized Site (Upper / Lower / Right / Left)">
+                          <option>Localized — Upper Right</option>
+                          <option>Localized — Upper Left</option>
+                          <option selected>Localized — Lower Right</option>
+                          <option>Localized — Lower Left</option>
+                          <option>Localized — Upper Anterior</option>
+                          <option>Localized — Lower Anterior</option>
+                          <option>Localized to Specific Tooth — Non-radiating</option>
                         </optgroup>
-                        <optgroup label="الألم المنتشر / الممتد (Radiated / Diffuse)">
-                          <option>Radiated / Diffuse — Whole Side of Jaw (منتشر — المنطقة/الجهة كلها تؤلمني)</option>
-                          <option>Radiated — Upper &amp; Lower Jaws Same Side (ممتد للفكين العلوي والسفلي بنفس الجهة)</option>
-                          <option>Radiated to Ear &amp; TMJ (ممتد إلى الأذن والمفصل الصدغي)</option>
-                          <option>Radiated to Temporal Region &amp; Head (ممتد إلى الصدغ والرأس / صداع)</option>
-                          <option>Radiated to Neck &amp; Submandibular Area (ممتد إلى الرقبة وتحت الفك)</option>
-                          <option>Radiated to Eye, Cheek &amp; Maxillary Sinus (ممتد إلى العين والخد والجيوب الأنفية)</option>
-                          <option>Radiated Bilateral / Both Sides (منتشر في الجهتين يميناً ويساراً)</option>
+                        <optgroup label="Radiated / Diffuse Pain">
+                          <option>Radiated / Diffuse — Whole Side of Jaw</option>
+                          <option>Radiated — Upper &amp; Lower Jaws Same Side</option>
+                          <option>Radiated to Ear &amp; TMJ</option>
+                          <option>Radiated to Temporal Region &amp; Head</option>
+                          <option>Radiated to Neck &amp; Submandibular Area</option>
+                          <option>Radiated to Eye, Cheek &amp; Maxillary Sinus</option>
+                          <option>Radiated Bilateral / Both Sides</option>
                         </optgroup>
                       </select>
                     </td>
                     <td class="w-32 font-bold bg-slate-50 p-1.5">Severity (1 - 10):</td>
                     <td class="p-1.5">
                       <select id="hpi-severity" class="select-clean font-bold text-red-700">
-                        <option>Score 1-2/10: Very Mild (خفيف جداً)</option>
-                        <option>Score 3-4/10: Mild to Moderate (خفيف إلى معتدل)</option>
-                        <option>Score 5-6/10: Moderate Pain (معتدل يؤثر على الأكل والتركيز)</option>
-                        <option selected>Score 7-8/10: Severe Pain (شديد يمنع النوم والعمل)</option>
-                        <option>Score 9-10/10: Excruciating Emergency (ألم حاد لا يُطاق / طارئ)</option>
+                        <option>Score 1-2/10: Very Mild</option>
+                        <option>Score 3-4/10: Mild to Moderate</option>
+                        <option>Score 5-6/10: Moderate Pain</option>
+                        <option selected>Score 7-8/10: Severe Pain</option>
+                        <option>Score 9-10/10: Excruciating Emergency</option>
                       </select>
                     </td>
                   </tr>
@@ -424,31 +424,31 @@
                     <td class="font-bold bg-slate-50 p-1.5">Onset of Pain:</td>
                     <td class="p-1.5 border-l border-slate-300">
                       <select id="hpi-onset" class="select-clean">
-                        <option selected>Spontaneous (تلقائي بدون محفز خارجي)</option>
-                        <option>Provoked / Stimulated (محفّز بالبارد أو الساخن أو المضغ)</option>
-                        <option>Sudden / Acute Onset (مفاجئ وحاد — بدأ فجأة)</option>
-                        <option>Gradual / Insidious Onset (تدريجي يتزايد مع الأيام)</option>
-                        <option>Nocturnal / Night Onset (يبدأ ليلاً ويوقظ المريض من النوم)</option>
-                        <option>Post-Operative / Post-Extraction (بعد قلع أو إجراء سني سابق)</option>
-                        <option>Post-Traumatic (بعد ضربة أو رضّ على السن أو الفك)</option>
-                        <option>Intermittent / Recurrent Episodes (متقطع يأتي على شكل نوبات)</option>
+                        <option selected>Spontaneous</option>
+                        <option>Provoked / Stimulated</option>
+                        <option>Sudden / Acute Onset</option>
+                        <option>Gradual / Insidious Onset</option>
+                        <option>Nocturnal / Night Onset</option>
+                        <option>Post-Operative / Post-Extraction</option>
+                        <option>Post-Traumatic</option>
+                        <option>Intermittent / Recurrent Episodes</option>
                       </select>
                     </td>
                     <td class="font-bold bg-slate-50 p-1.5">Aggravating Factors:</td>
                     <td class="p-1.5">
                       <select id="hpi-aggravating" class="select-clean">
-                        <option selected>Hot Foods &amp; Drinks (الأطعمة والمشروبات الساخنة)</option>
-                        <option>Cold Foods, Drinks &amp; Cold Air (المشروبات الباردة والهواء البارد)</option>
-                        <option>Hot &amp; Cold Thermal Stimuli (الساخن والبارد معاً)</option>
-                        <option>Mastication / Biting / Pressure (المضغ والعض والضغط على السن)</option>
-                        <option>Sweet &amp; Sugary Foods (الحلويات والسكريات)</option>
-                        <option>Sour / Acidic Foods (الأطعمة الحامضة)</option>
-                        <option>Lying Down / Sleeping at Night (الاستلقاء والنوم ليلاً)</option>
-                        <option>Touching / Brushing / Air Movement (اللمس أو التفريش أو تيار الهواء)</option>
-                        <option>Jaw Opening / Movement / Swallowing (فتح الفم أو حركة الفك أو البلع)</option>
-                        <option>Physical Exertion / Bending Forward (المجهود البدني أو الانحناء للأمام)</option>
-                        <option>Food Impaction in Cavity (دخول وتجمع الطعام داخل التسوس)</option>
-                        <option>None — Continuous Regardless of Stimuli (لا يوجد محفز محدد — مستمر)</option>
+                        <option selected>Hot Foods &amp; Drinks</option>
+                        <option>Cold Foods, Drinks &amp; Cold Air</option>
+                        <option>Hot &amp; Cold Thermal Stimuli</option>
+                        <option>Mastication / Biting / Pressure</option>
+                        <option>Sweet &amp; Sugary Foods</option>
+                        <option>Sour / Acidic Foods</option>
+                        <option>Lying Down / Sleeping at Night</option>
+                        <option>Touching / Brushing / Air Movement</option>
+                        <option>Jaw Opening / Movement / Swallowing</option>
+                        <option>Physical Exertion / Bending Forward</option>
+                        <option>Food Impaction in Cavity</option>
+                        <option>None — Continuous Regardless of Stimuli</option>
                       </select>
                     </td>
                   </tr>
@@ -458,30 +458,30 @@
                     <td class="font-bold bg-slate-50 p-1.5">Duration:</td>
                     <td class="p-1.5 border-l border-slate-300">
                       <select id="hpi-duration" class="select-clean">
-                        <option>Fleeting / Few Seconds (ثوانٍ معدودة — يزول فور زوال المؤثر)</option>
-                        <option>1 – 5 Minutes (من دقيقة إلى 5 دقائق)</option>
-                        <option>10 – 15 Minutes / Quarter Hour (ربع ساعة — 10 إلى 15 دقيقة)</option>
-                        <option>30 Minutes / Half Hour (نصف ساعة تقريباً)</option>
-                        <option>1 Hour (ساعة واحدة تقريباً)</option>
-                        <option selected>Several Hours (عدة ساعات متواصلة)</option>
-                        <option>Constant / Continuous All Day (مستمر طوال اليوم دون انقطاع)</option>
-                        <option>Days (مستمر منذ عدة أيام)</option>
-                        <option>Weeks / Chronic (مزمن منذ أسابيع أو أكثر)</option>
+                        <option>Fleeting / Few Seconds</option>
+                        <option>1 – 5 Minutes</option>
+                        <option>10 – 15 Minutes / Quarter Hour</option>
+                        <option>30 Minutes / Half Hour</option>
+                        <option>1 Hour</option>
+                        <option selected>Several Hours</option>
+                        <option>Constant / Continuous All Day</option>
+                        <option>Days</option>
+                        <option>Weeks / Chronic</option>
                       </select>
                     </td>
                     <td class="font-bold bg-slate-50 p-1.5">Relieving Factors:</td>
                     <td class="p-1.5">
                       <select id="hpi-relieving" class="select-clean">
-                        <option selected>Analgesics / NSAIDs — Ibuprofen, Paracetamol (مسكنات الألم ومضادات الالتهاب)</option>
-                        <option>Cold Water / Ice Rinses (المضمضة بالماء البارد أو الثلج)</option>
-                        <option>Warm Saline Mouthwash (المضمضة بالماء الدافئ والملح)</option>
-                        <option>Removal of Stimulus / Stopping Eating (زوال المؤثر أو التوقف عن الأكل)</option>
-                        <option>Antibiotics + Analgesics (المضادات الحيوية مع المسكنات)</option>
-                        <option>Sitting Upright / Head Elevation (الجلوس عمودياً ورفع الرأس)</option>
-                        <option>Topical Clove Oil / Local Anesthetic Gel (زيت القرنفل أو مخدر موضعي)</option>
-                        <option>Rest &amp; Avoiding Chewing on Affected Side (الراحة وتجنب المضغ على الجهة المصابة)</option>
-                        <option>Drainage / Pus Discharge (خروج القيح أو تخفيف الضغط)</option>
-                        <option>None — Nothing Relieves the Pain (لا شيء يخفف الألم إطلاقاً)</option>
+                        <option selected>Analgesics / NSAIDs — Ibuprofen, Paracetamol</option>
+                        <option>Cold Water / Ice Rinses</option>
+                        <option>Warm Saline Mouthwash</option>
+                        <option>Removal of Stimulus / Stopping Eating</option>
+                        <option>Antibiotics + Analgesics</option>
+                        <option>Sitting Upright / Head Elevation</option>
+                        <option>Topical Clove Oil / Local Anesthetic Gel</option>
+                        <option>Rest &amp; Avoiding Chewing on Affected Side</option>
+                        <option>Drainage / Pus Discharge</option>
+                        <option>None — Nothing Relieves the Pain</option>
                       </select>
                     </td>
                   </tr>
@@ -491,21 +491,21 @@
                     <td class="font-bold bg-slate-50 p-1.5">Character / Nature:</td>
                     <td class="p-1.5 border-l border-slate-300">
                       <select id="hpi-character" class="select-clean">
-                        <option selected>Throbbing & Pulsating (نابض متزامن مع النبض)</option>
-                        <option>Sharp & Lancinating (حاد وثاقب)</option>
-                        <option>Dull Ache (كليل ومبهم ومستمر)</option>
-                        <option>Burning Sensation (حارق)</option>
-                        <option>Pressure / Fullness (شعور بالضغط والامتلاء)</option>
+                        <option selected>Throbbing & Pulsating</option>
+                        <option>Sharp & Lancinating</option>
+                        <option>Dull Ache</option>
+                        <option>Burning Sensation</option>
+                        <option>Pressure / Fullness</option>
                       </select>
                     </td>
                     <td class="font-bold bg-slate-50 p-1.5">Frequency / Timing:</td>
                     <td class="p-1.5">
                       <select id="hpi-frequency" class="select-clean">
-                        <option selected>Night Pain (ألم ليلي شديد يوقظ من النوم)</option>
-                        <option>Intermittent (نوبات متقطعة خلال اليوم)</option>
-                        <option>Continuous (مستمر دائماً)</option>
-                        <option>Post-prandial (بعد الوجبات مباشرة)</option>
-                        <option>Morning (صباحي عند الاستيقاظ)</option>
+                        <option selected>Night Pain</option>
+                        <option>Intermittent</option>
+                        <option>Continuous</option>
+                        <option>Post-prandial</option>
+                        <option>Morning</option>
                       </select>
                     </td>
                   </tr>
@@ -515,13 +515,13 @@
                     <td class="font-bold bg-slate-50 p-1.5">Associated Symptoms:</td>
                     <td colspan="3" class="p-1.5">
                       <select id="hpi-associated" class="select-clean">
-                        <option selected>None (لا توجد أعراض جهازية مرافقة)</option>
-                        <option>Fever & General Malaise (حمى وارتفاع حرارة مع توعك)</option>
-                        <option>Trismus / Difficulty Opening Mouth (تشنج وصعوبة فتح الفم)</option>
-                        <option>Paresthesia / Lip Numbness (خدر وتنميل في الشفة السفلية والذقن)</option>
-                        <option>Tender Lymphadenopathy (تضخم العقد اللمفاوية مع ألم)</option>
-                        <option>Bad Taste & Foul Odor (طعم كريه ورائحة قيح)</option>
-                        <option>Extraoral Visible Swelling (انتفاخ وتورم ظاهر بالوجه)</option>
+                        <option selected>None</option>
+                        <option>Fever & General Malaise</option>
+                        <option>Trismus / Difficulty Opening Mouth</option>
+                        <option>Paresthesia / Lip Numbness</option>
+                        <option>Tender Lymphadenopathy</option>
+                        <option>Bad Taste & Foul Odor</option>
+                        <option>Extraoral Visible Swelling</option>
                       </select>
                     </td>
                   </tr>
@@ -540,33 +540,33 @@
                 <div>
                   <span class="text-[10px] font-bold text-slate-500 block">Previous Extractions:</span>
                   <select id="pdh-prev-ext" class="select-clean font-semibold">
-                    <option selected>Yes - Previous Extractions (نعم - لديه تجارب قلع سابقة)</option>
-                    <option>No - First Extraction (كلا - هذه أول تجربة قلع للمريض)</option>
+                    <option selected>Yes - Previous Extractions</option>
+                    <option>No - First Extraction</option>
                   </select>
                 </div>
                 <div>
                   <span class="text-[10px] font-bold text-slate-500 block">Past Complications:</span>
                   <select id="pdh-comp" class="select-clean font-semibold">
-                    <option selected>None (طبيعي بدون أي مضاعفات سابقة)</option>
-                    <option>Excessive Bleeding (نزيف مطول ما بعد القلع)</option>
-                    <option>Delayed Healing / Dry Socket (سنخ جاف وألم متأخر)</option>
-                    <option>Syncope / Fainting (إغماء وهبوط ضغط)</option>
-                    <option>Allergy to Local Anesthesia (تحسس من البنج الموضعي)</option>
-                    <option>Trismus (تشنج وصعوبة فتح الفم بعد الحقن)</option>
+                    <option selected>None</option>
+                    <option>Excessive Bleeding</option>
+                    <option>Delayed Healing / Dry Socket</option>
+                    <option>Syncope / Fainting</option>
+                    <option>Allergy to Local Anesthesia</option>
+                    <option>Trismus</option>
                   </select>
                 </div>
                 <div>
                   <span class="text-[10px] font-bold text-slate-500 block">Past Dental Treatments:</span>
                   <select id="pdh-treatments" class="select-clean font-semibold">
-                    <option selected>Restorations / Fillings (حشوات ترميمية سابقة)</option>
-                    <option>Endodontic RCT (علاج جذور وأعصاب سابق)</option>
-                    <option>Scaling & Cleaning (تقليح وتنظيف دوري للثة)</option>
-                    <option>Fixed Crowns / Bridges (تيجان وجسور سابقة)</option>
-                    <option>No Previous Treatments (لم يتلقَ علاجات سابقة)</option>
+                    <option selected>Restorations / Fillings</option>
+                    <option>Endodontic RCT</option>
+                    <option>Scaling & Cleaning</option>
+                    <option>Fixed Crowns / Bridges</option>
+                    <option>No Previous Treatments</option>
                   </select>
                 </div>
               </div>
-              <input type="text" id="pdh-details" class="input-clean text-[11px]" placeholder="Details of Previous Treatments / Restorations (تفاصيل إضافية عن الزيارات السابقة)..." value="قلع سن طاحن سفلي سابق قبل سنتين بدون مضاعفات تذكر.">
+              <input type="text" id="pdh-details" class="input-clean text-[11px]" placeholder="Details of Previous Treatments / Restorations (Additional details of previous dental visits)..." value="Previous lower molar extraction 2 years ago with no complications.">
             </td>
           </tr>
         </tbody>
@@ -593,9 +593,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">1. Anemia / Iron Defic.:</span>
             <select class="select-clean med-check mt-0.5" id="med-1">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-mild">Yes - Mild Anemia (نعم - فقر دم طفيف)</option>
-              <option value="yes-severe">Yes - Severe / Under Rx (نعم - شديد يتلقى علاجاً)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-mild">Yes - Mild Anemia</option>
+              <option value="yes-severe">Yes - Severe / Under Rx</option>
             </select>
           </div>
 
@@ -603,9 +603,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-rose-700">2. Bleeding Disorders:</span>
             <select class="select-clean med-check mt-0.5 font-bold" id="med-2">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-coag">Yes - Coagulopathy / Hemophilia (نعم - اضطراب تخثر)</option>
-              <option value="yes-aspirin">Yes - On Antiplatelet/Aspirin (نعم - يتناول مسيلات دم)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-coag">Yes - Coagulopathy / Hemophilia</option>
+              <option value="yes-aspirin">Yes - On Antiplatelet/Aspirin</option>
             </select>
           </div>
 
@@ -613,9 +613,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">3. Kidney / Renal Disease:</span>
             <select class="select-clean med-check mt-0.5" id="med-3">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-impair">Yes - Renal Impairment (قصور كلوي)</option>
-              <option value="yes-dialysis">Yes - Hemodialysis (غسيل كلوي - حذر مع القلع)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-impair">Yes - Renal Impairment</option>
+              <option value="yes-dialysis">Yes - Hemodialysis</option>
             </select>
           </div>
 
@@ -623,9 +623,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-amber-800">4. Drug Intake / Steroids:</span>
             <select class="select-clean med-check mt-0.5" id="med-4">
-              <option selected value="no">No (لا يتناول كورتيزون)</option>
-              <option value="yes-corticosteroids">Yes - Long-term Steroids (كورتيزون طويل الأمد)</option>
-              <option value="yes-immunosuppressants">Yes - Immunosuppressants (مثبطات مناعية)</option>
+              <option selected value="no">No</option>
+              <option value="yes-corticosteroids">Yes - Long-term Steroids</option>
+              <option value="yes-immunosuppressants">Yes - Immunosuppressants</option>
             </select>
           </div>
 
@@ -633,9 +633,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-rose-700">5. Artificial Valve / Joint:</span>
             <select class="select-clean med-check mt-0.5 font-bold" id="med-5">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-valve">Yes - Prosthetic Heart Valve (صمام قلب اصطناعي - وقاية حيوية)</option>
-              <option value="yes-joint">Yes - Artificial Joint Prosthesis (مفصل اصطناعي)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-valve">Yes - Prosthetic Heart Valve</option>
+              <option value="yes-joint">Yes - Artificial Joint Prosthesis</option>
             </select>
           </div>
 
@@ -643,10 +643,10 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">6. Diabetes Mellitus:</span>
             <select class="select-clean med-check mt-0.5 font-semibold" id="med-6">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-controlled">Yes - Controlled (HbA1c < 7%) (مسيطر عليه)</option>
-              <option value="yes-uncontrolled">Yes - Uncontrolled (HbA1c > 8.5%) (غير مسيطر عليه)</option>
-              <option value="yes-insulin">Yes - Type 1 Insulin Dependent (معتمد على الأنسولين)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-controlled">Yes - Controlled (HbA1c < 7%)</option>
+              <option value="yes-uncontrolled">Yes - Uncontrolled (HbA1c > 8.5%)</option>
+              <option value="yes-insulin">Yes - Type 1 Insulin Dependent</option>
             </select>
           </div>
 
@@ -654,10 +654,10 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">7. Liver Disease / Hepatitis:</span>
             <select class="select-clean med-check mt-0.5" id="med-7">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-hep-b">Yes - Hepatitis B/C Carrier (حامل لالتهاب الكبد B/C)</option>
-              <option value="yes-cirrhosis">Yes - Cirrhosis / Liver Impairment (تليف كبدي)</option>
-              <option value="yes-fatty">Yes - Fatty Liver (كبد دهني)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-hep-b">Yes - Hepatitis B/C Carrier</option>
+              <option value="yes-cirrhosis">Yes - Cirrhosis / Liver Impairment</option>
+              <option value="yes-fatty">Yes - Fatty Liver</option>
             </select>
           </div>
 
@@ -665,9 +665,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">8. Past Hospitalization:</span>
             <select class="select-clean med-check mt-0.5" id="med-8">
-              <option selected value="no">No (لم يدخل مستشفى)</option>
-              <option value="yes-surgery">Yes - Major Surgery in Past (عملية جراحية كبرى سابقة)</option>
-              <option value="yes-icu">Yes - ICU Admission (عناية مركزة سابقة)</option>
+              <option selected value="no">No</option>
+              <option value="yes-surgery">Yes - Major Surgery in Past</option>
+              <option value="yes-icu">Yes - ICU Admission</option>
             </select>
           </div>
 
@@ -675,9 +675,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">9. Bronchial Asthma:</span>
             <select class="select-clean med-check mt-0.5" id="med-9">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-mild">Yes - Mild / Inhaler on Need (ربو خفيف مع بخاخ)</option>
-              <option value="yes-severe">Yes - Severe Chronic Asthma (ربو مزمن حاد)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-mild">Yes - Mild / Inhaler on Need</option>
+              <option value="yes-severe">Yes - Severe Chronic Asthma</option>
             </select>
           </div>
 
@@ -685,9 +685,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">10. Fainting / Syncope:</span>
             <select class="select-clean med-check mt-0.5" id="med-10">
-              <option selected value="no">No (لا يعاني من إغماء)</option>
-              <option value="yes-vasovagal">Yes - Vasovagal Syncope at Dental (إغماء عصبي بالعيادة)</option>
-              <option value="yes-orthostatic">Yes - Orthostatic Hypotension (هبوط ضغط انتصابي)</option>
+              <option selected value="no">No</option>
+              <option value="yes-vasovagal">Yes - Vasovagal Syncope at Dental</option>
+              <option value="yes-orthostatic">Yes - Orthostatic Hypotension</option>
             </select>
           </div>
 
@@ -695,9 +695,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-rose-700">11. Radiation / Chemo Rx:</span>
             <select class="select-clean med-check mt-0.5 font-bold" id="med-11">
-              <option selected value="no">No (لم يتلقَ إشعاع/كيماوي)</option>
-              <option value="yes-head-neck">Yes - Head & Neck Radiotherapy (إشعاعي للرأس والعنق - خطر ORN)</option>
-              <option value="yes-chemo">Yes - Chemotherapy within 6 months (علاج كيميائي حديث)</option>
+              <option selected value="no">No</option>
+              <option value="yes-head-neck">Yes - Head & Neck Radiotherapy</option>
+              <option value="yes-chemo">Yes - Chemotherapy within 6 months</option>
             </select>
           </div>
 
@@ -705,10 +705,10 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-rose-700">12. Allergies (Penicillin/LA):</span>
             <select class="select-clean med-check mt-0.5 font-bold text-red-700" id="med-12">
-              <option selected value="no">No Known Allergies (لا توجد حساسية)</option>
-              <option value="yes-penicillin">Yes - Penicillin Allergy (حساسية بنسلين مؤكدة)</option>
-              <option value="yes-la">Yes - Local Anesthesia / Sulfite (حساسية بنج أو كبريتات)</option>
-              <option value="yes-nsaids">Yes - Aspirin / NSAIDs Allergy (حساسية أسبرين ومسكنات)</option>
+              <option selected value="no">No Known Allergies</option>
+              <option value="yes-penicillin">Yes - Penicillin Allergy</option>
+              <option value="yes-la">Yes - Local Anesthesia / Sulfite</option>
+              <option value="yes-nsaids">Yes - Aspirin / NSAIDs Allergy</option>
             </select>
           </div>
 
@@ -716,10 +716,10 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">13. Blood Diseases / Leukemia:</span>
             <select class="select-clean med-check mt-0.5" id="med-13">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-leukemia">Yes - Leukemia / Lymphoma (لوكيميا / لمفوما)</option>
-              <option value="yes-thrombocytopenia">Yes - Thrombocytopenia (نقص صفائح دموية)</option>
-              <option value="yes-thalassemia">Yes - Thalassemia / Sickle Cell (ثلاسيميا / منجلي)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-leukemia">Yes - Leukemia / Lymphoma</option>
+              <option value="yes-thrombocytopenia">Yes - Thrombocytopenia</option>
+              <option value="yes-thalassemia">Yes - Thalassemia / Sickle Cell</option>
             </select>
           </div>
 
@@ -727,11 +727,11 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-rose-700">14. Heart Disease / Angina:</span>
             <select class="select-clean med-check mt-0.5 font-bold" id="med-14">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-stable-angina">Yes - Stable Angina (ذبحة صدرية مستقرة)</option>
-              <option value="yes-unstable-angina">Yes - Unstable Angina (غير مستقرة - تأجيل فوري)</option>
-              <option value="yes-mi">Yes - Previous MI (> 6 months) (جلطة قلبية سابقة)</option>
-              <option value="yes-heart-failure">Yes - Heart Failure (قصور القلب)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-stable-angina">Yes - Stable Angina</option>
+              <option value="yes-unstable-angina">Yes - Unstable Angina</option>
+              <option value="yes-mi">Yes - Previous MI (> 6 months)</option>
+              <option value="yes-heart-failure">Yes - Heart Failure</option>
             </select>
           </div>
 
@@ -739,9 +739,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">15. Respiratory / COPD:</span>
             <select class="select-clean med-check mt-0.5" id="med-15">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-copd">Yes - COPD / Chronic Bronchitis (انسداد رئوي مزمن)</option>
-              <option value="yes-apnea">Yes - Sleep Apnea (انقطاع التنفس النومي)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-copd">Yes - COPD / Chronic Bronchitis</option>
+              <option value="yes-apnea">Yes - Sleep Apnea</option>
             </select>
           </div>
 
@@ -749,11 +749,11 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-amber-800">16. Pregnancy / Trimester:</span>
             <select class="select-clean med-check mt-0.5 font-semibold" id="med-16">
-              <option selected value="not-pregnant">Not Pregnant / Male (غير حامل / ذكر)</option>
-              <option value="second-trimester">Yes - 2nd Trimester (الثلث الثاني - الأنسب للقلع)</option>
-              <option value="first-trimester">Yes - 1st Trimester (الثلث الأول - للحالات الطارئة فقط)</option>
-              <option value="third-trimester">Yes - 3rd Trimester (الثلث الثالث - حذر واستشارة)</option>
-              <option value="lactating">Yes - Lactating / Nursing (مرضعة)</option>
+              <option selected value="not-pregnant">Not Pregnant / Male</option>
+              <option value="second-trimester">Yes - 2nd Trimester</option>
+              <option value="first-trimester">Yes - 1st Trimester</option>
+              <option value="third-trimester">Yes - 3rd Trimester</option>
+              <option value="lactating">Yes - Lactating / Nursing</option>
             </select>
           </div>
 
@@ -761,9 +761,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">17. Cancer / Malignancy:</span>
             <select class="select-clean med-check mt-0.5" id="med-17">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-remission">Yes - In Remission (ورم معالج ومتعافى)</option>
-              <option value="yes-active">Yes - Active Cancer Under Treatment (ورم نشط يتلقى علاجاً)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-remission">Yes - In Remission</option>
+              <option value="yes-active">Yes - Active Cancer Under Treatment</option>
             </select>
           </div>
 
@@ -771,9 +771,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">18. Hypertension (BP):</span>
             <select class="select-clean med-check mt-0.5 font-semibold" id="med-18">
-              <option selected value="no">No (طبيعي)</option>
-              <option value="yes-controlled">Yes - Controlled with Medication (مسيطر عليه بالأدوية)</option>
-              <option value="yes-uncontrolled">Yes - Uncontrolled (> 140/90) (غير مسيطر عليه)</option>
+              <option selected value="no">No</option>
+              <option value="yes-controlled">Yes - Controlled with Medication</option>
+              <option value="yes-uncontrolled">Yes - Uncontrolled (> 140/90)</option>
             </select>
           </div>
 
@@ -781,9 +781,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">19. Rheumatic Fever:</span>
             <select class="select-clean med-check mt-0.5" id="med-19">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-valve-damage">Yes - With Valvular Involvement (مع اعتلال صمامات القلب)</option>
-              <option value="yes-no-damage">Yes - History Without Valvular Defect (تاريخ سابق بدون إصابة صمام)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-valve-damage">Yes - With Valvular Involvement</option>
+              <option value="yes-no-damage">Yes - History Without Valvular Defect</option>
             </select>
           </div>
 
@@ -791,9 +791,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">20. Gastric Ulcer / GERD:</span>
             <select class="select-clean med-check mt-0.5" id="med-20">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-ulcer">Yes - Active Peptic Ulcer (قرحة نشطة - تجنب الـ NSAIDs)</option>
-              <option value="yes-gerd">Yes - GERD / Reflux (ارتجاع مريئي)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-ulcer">Yes - Active Peptic Ulcer</option>
+              <option value="yes-gerd">Yes - GERD / Reflux</option>
             </select>
           </div>
 
@@ -801,9 +801,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">21. Epilepsy / Convulsions:</span>
             <select class="select-clean med-check mt-0.5" id="med-21">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-controlled">Yes - Controlled with Anticonvulsants (مسيطر عليه بالعلاج)</option>
-              <option value="yes-frequent">Yes - Frequent Seizures (نوبات صرع متكررة)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-controlled">Yes - Controlled with Anticonvulsants</option>
+              <option value="yes-frequent">Yes - Frequent Seizures</option>
             </select>
           </div>
 
@@ -811,10 +811,10 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-rose-700">22. Stroke / CVA / TIA:</span>
             <select class="select-clean med-check mt-0.5 font-bold" id="med-22">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-past">Yes - Past CVA (> 6 months ago) (جلطة دماغية سابقة مستقرة)</option>
-              <option value="yes-recent">Yes - Recent Stroke (< 6 months) (جلطة حديثة - تأجيل واستشارة)</option>
-              <option value="yes-tia">Yes - Transient Ischemic Attack (نوبات نقص تروية مؤقتة)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-past">Yes - Past CVA (> 6 months ago)</option>
+              <option value="yes-recent">Yes - Recent Stroke (< 6 months)</option>
+              <option value="yes-tia">Yes - Transient Ischemic Attack</option>
             </select>
           </div>
 
@@ -822,9 +822,9 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">23. Thyroid Disorder:</span>
             <select class="select-clean med-check mt-0.5" id="med-23">
-              <option selected value="no">No (سليم)</option>
-              <option value="yes-hypo">Yes - Hypothyroidism Controlled (خمول الغدة الدرقية منتظم)</option>
-              <option value="yes-hyper">Yes - Hyperthyroidism (فرط نشاط الدرقية - حذر من الأدرينالين)</option>
+              <option selected value="no">No (Sound)</option>
+              <option value="yes-hypo">Yes - Hypothyroidism Controlled</option>
+              <option value="yes-hyper">Yes - Hyperthyroidism</option>
             </select>
           </div>
 
@@ -832,11 +832,11 @@
           <div class="bg-white p-1.5 rounded border border-slate-300">
             <span class="font-bold text-[11px] block text-slate-800">24. Smoking / Alcohol:</span>
             <select class="select-clean med-check mt-0.5" id="med-24">
-              <option selected value="no">No (غير مدخن / لا يشرب كحول)</option>
-              <option value="yes-smoker-mild">Yes - Cigarette Smoker (< 10 cig/day) (مدخن خفيف)</option>
-              <option value="yes-smoker-heavy">Yes - Heavy Smoker (> 20 cig/day) (مدخن شره)</option>
-              <option value="yes-hookah">Yes - Shisha / Hookah Smoker (مدخن أرجيلة)</option>
-              <option value="yes-alcohol">Yes - Alcohol Consumer (مستهلك للكحول)</option>
+              <option selected value="no">No</option>
+              <option value="yes-smoker-mild">Yes - Cigarette Smoker (< 10 cig/day)</option>
+              <option value="yes-smoker-heavy">Yes - Heavy Smoker (> 20 cig/day)</option>
+              <option value="yes-hookah">Yes - Shisha / Hookah Smoker</option>
+              <option value="yes-alcohol">Yes - Alcohol Consumer</option>
             </select>
           </div>
 
@@ -851,27 +851,27 @@
             <td class="w-36 font-bold bg-slate-100">Current Medications:</td>
             <td>
               <select id="meds-dropdown" class="select-clean font-bold text-slate-800 mb-1">
-                <option selected>لا يتناول أي عقاقير حالياً (None - No Current Medications)</option>
-                <option>مسيلات الدم والوارفارين (Anticoagulants / Warfarin / Plavix / Aspirin)</option>
-                <option>أدوية خافضة لضغط الدم (Antihypertensives: Beta-Blockers / ACEi / Amlodipine)</option>
-                <option>أدوية السكري والأنسولين (Antidiabetics: Metformin / Glimepiride / Insulin)</option>
-                <option>الكورتيزون ومثبطات المناعة (Corticosteroids: Prednisolone)</option>
-                <option>أدوية هشاشة العظام (Bisphosphonates / Prolia - خطر نخر العظم الفكي MRONJ)</option>
-                <option>مضادات حيوية حالية (Current Antibiotic Course)</option>
-                <option>أدوية الصرع والتشنج (Antiepileptics: Carbamazepine / Sodium Valproate)</option>
-                <option>أدوية متعددة للأمراض المزمنة (Multiple Polypharmacy Regimen)</option>
+                <option selected>None - No Current Medications</option>
+                <option>Anticoagulants / Warfarin / Plavix / Aspirin</option>
+                <option>Antihypertensives: Beta-Blockers / ACEi / Amlodipine</option>
+                <option>Antidiabetics: Metformin / Glimepiride / Insulin</option>
+                <option>Corticosteroids: Prednisolone</option>
+                <option>Bisphosphonates Prolia MRONJ</option>
+                <option>Current Antibiotic Course</option>
+                <option>Antiepileptics: Carbamazepine / Sodium Valproate</option>
+                <option>Multiple Polypharmacy Regimen</option>
               </select>
-              <input type="text" id="meds-notes" class="input-clean text-[11px]" placeholder="Specific drug names, dosages, and frequency (مثال: Aspirin 81mg OD, Metformin 500mg BD)...">
+              <input type="text" id="meds-notes" class="input-clean text-[11px]" placeholder="Specific drug names, dosages, and frequency (: Aspirin mg OD, Metformin mg BD)...">
             </td>
             <td class="w-28 font-bold bg-slate-100 text-center">Blood Pressure:</td>
             <td class="w-64">
               <div class="space-y-1">
                 <select id="bp-category" class="select-clean font-bold text-sky-900">
-                  <option selected>Normal (< 120 / < 80 mmHg) - طبيعي</option>
-                  <option>Elevated (120-129 / < 80 mmHg) - مرتفع طفيف</option>
-                  <option>Stage 1 Hypertension (130-139 / 80-89 mmHg) - مرحلة 1</option>
-                  <option>Stage 2 Hypertension (≥ 140 / ≥ 90 mmHg) - مرحلة 2</option>
-                  <option class="text-red-700 font-black">Hypertensive Crisis (> 180 / > 120 mmHg) - طارئ</option>
+                  <option selected>Normal (< 120 / < 80 mmHg)</option>
+                  <option>Elevated (120–129 / < 80 mmHg)</option>
+                  <option>Stage 1 Hypertension (130-139 / 80-89 mmHg)</option>
+                  <option>Stage 2 Hypertension (≥ 140 / ≥ 90 mmHg)</option>
+                  <option class="text-red-700 font-black">Hypertensive Crisis (> 180 / > 120 mmHg — Emergency)</option>
                 </select>
                 <div class="flex items-center gap-1.5 font-latin text-xs">
                   <input type="number" id="bp-systolic" class="input-clean w-16 text-center font-bold" value="120">
@@ -887,23 +887,23 @@
             <td class="font-bold bg-slate-100">Family History:</td>
             <td>
               <select id="family-history" class="select-clean">
-                <option selected>Non-contributory (تاريخ عائلي سليم بدون أمراض وراثية بارزة)</option>
-                <option>Family History of Hypertension & Stroke (أمراض ضغط وجلطات دماغية عائلية)</option>
-                <option>Family History of Diabetes Mellitus (داء السكري وراثي)</option>
-                <option>Family History of Bleeding Disorders / Hemophilia (أمراض سيولة ونزف وراثية)</option>
-                <option>Family History of Premature Cardiac Disease (أمراض قلب مبكرة في العائلة)</option>
-                <option>Family History of Malignancy (أورام سرطانية في العائلة)</option>
+                <option selected>Non-contributory</option>
+                <option>Family History of Hypertension & Stroke</option>
+                <option>Family History of Diabetes Mellitus</option>
+                <option>Family History of Bleeding Disorders / Hemophilia</option>
+                <option>Family History of Premature Cardiac Disease</option>
+                <option>Family History of Malignancy</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 text-center">Social History:</td>
             <td>
               <select id="social-history" class="select-clean">
-                <option selected>Non-smoker / No alcohol (غير مدخن ولا يتناول كحول)</option>
-                <option>Light Cigarette Smoker (مدخن خفيف أقل من 10 سجائر يومياً)</option>
-                <option>Moderate to Heavy Smoker (مدخن معتدل إلى شره > علبة يومياً)</option>
-                <option>Shisha / Hookah Smoker (مدخن أرجيلة منتظم)</option>
-                <option>Ex-smoker (Quit > 1 year) (مدخن سابق أقلع عن التدخين)</option>
-                <option>Occasional Alcohol Consumer (مستهلك للكحول في المناسبات)</option>
+                <option selected>Non-smoker / No alcohol</option>
+                <option>Light Cigarette Smoker</option>
+                <option>Moderate to Heavy Smoker</option>
+                <option>Shisha / Hookah Smoker</option>
+                <option>Ex-smoker (Quit > 1 year)</option>
+                <option>Occasional Alcohol Consumer</option>
               </select>
             </td>
           </tr>
@@ -927,19 +927,19 @@
             <td class="w-36 font-bold bg-slate-100">Facial Symmetry:</td>
             <td class="w-1/2">
               <select id="exam-symmetry" class="select-clean font-semibold">
-                <option selected>Normal & Symmetrical (وجه متناظر وطبيعي بدون تورم)</option>
-                <option>Asymmetry: Right Facial Swelling (عدم تناظر - انتفاخ وتورم في الخد/الفك الأيمن)</option>
-                <option>Asymmetry: Left Facial Swelling (عدم تناظر - انتفاخ وتورم في الخد/الفك الأيسر)</option>
-                <option>Asymmetry: Mandibular Deviation / Hemifacial (عدم تناظر فكي أو ضمور نصفي)</option>
-                <option>Facial Nerve Weakness / Palsy (ضعف أو شلل العصب الوجهي السابع)</option>
+                <option selected>Normal & Symmetrical</option>
+                <option>Asymmetry: Right Facial Swelling</option>
+                <option>Asymmetry: Left Facial Swelling</option>
+                <option>Asymmetry: Mandibular Deviation / Hemifacial</option>
+                <option>Facial Nerve Weakness / Palsy</option>
               </select>
             </td>
             <td class="w-32 font-bold bg-slate-100 text-center">Facial Profile:</td>
             <td>
               <select id="exam-profile" class="select-clean font-semibold">
-                <option selected>Straight Profile - Class I (بروفايل مستقيم متناسق)</option>
-                <option>Convex Profile - Class II (بروفايل محدب - تراجع الفك السفلي)</option>
-                <option>Concave Profile - Class III (بروفايل مقعر - تقدم الفك السفلي)</option>
+                <option selected>Straight Profile - Class I</option>
+                <option>Convex Profile - Class II</option>
+                <option>Concave Profile - Class III</option>
               </select>
             </td>
           </tr>
@@ -949,24 +949,24 @@
             <td class="font-bold bg-slate-100">Lymph Nodes (LN):</td>
             <td>
               <select id="exam-ln" class="select-clean font-semibold">
-                <option selected>Non-palpable / Normal (عقد لمفاوية غير محسوسة وطبيعية)</option>
-                <option>Submandibular LN: Palpable & Tender (تحت الفك محسوسة ومؤلمة - التهاب حاد)</option>
-                <option>Submandibular LN: Palpable & Non-tender (تحت الفك محسوسة غير مؤلمة - مزمنة)</option>
-                <option>Submental LN: Palpable & Tender (تحت الذقن محسوسة ومتحسسة)</option>
-                <option>Deep Cervical LN: Palpable (العقد العنقية العميقة محسوسة ومتحجرة)</option>
-                <option>Generalized Lymphadenopathy (تضخم شامل في العقد اللمفاوية الرقبية)</option>
+                <option selected>Non-palpable / Normal</option>
+                <option>Submandibular LN: Palpable & Tender</option>
+                <option>Submandibular LN: Palpable & Non-tender</option>
+                <option>Submental LN: Palpable & Tender</option>
+                <option>Deep Cervical LN: Palpable</option>
+                <option>Generalized Lymphadenopathy</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 text-center">TMJ Examination:</td>
             <td>
               <select id="exam-tmj" class="select-clean font-semibold">
-                <option selected>Normal - No tenderness / No clicking (مفصل فكي سليم بحركة ناعمة)</option>
-                <option>Tenderness on Palpation (ألم عند جس المفصل الصدغي)</option>
-                <option>Clicking Sound - Right Joint (صوت طقطقة مفصلية في المفصل الأيمن)</option>
-                <option>Clicking Sound - Left Joint (صوت طقطقة مفصلية في المفصل الأيسر)</option>
-                <option>Bilateral Clicking (طقطقة ثنائية الجانب عند فتح الفم)</option>
-                <option>Crepitus Sound (صوت خشونة واحتكاك عظمي)</option>
-                <option>Mandibular Deviation on Opening (انحراف الفك السفلي عند الفتح)</option>
+                <option selected>Normal - No tenderness / No clicking</option>
+                <option>Tenderness on Palpation</option>
+                <option>Clicking Sound - Right Joint</option>
+                <option>Clicking Sound - Left Joint</option>
+                <option>Bilateral Clicking</option>
+                <option>Crepitus Sound</option>
+                <option>Mandibular Deviation on Opening</option>
               </select>
             </td>
           </tr>
@@ -976,20 +976,20 @@
             <td class="font-bold bg-slate-100">Mouth Opening:</td>
             <td>
               <select id="exam-opening" class="select-clean font-semibold">
-                <option selected>Normal (35 - 45 mm) (فتحة فم طبيعية بدون عوائق)</option>
-                <option>Mild Limitation (25 - 34 mm) (محدودية طفيفة في فتح الفم)</option>
-                <option>Moderate Trismus (15 - 24 mm) (تشنج وتحدد معتدل يعيق الرؤية)</option>
-                <option class="text-red-700 font-bold">Severe Trismus (< 15 mm) (تشنج فكي شديد - لا يمكن القلع حالياً)</option>
+                <option selected>Normal (35 - 45 mm)</option>
+                <option>Mild Limitation (25 - 34 mm)</option>
+                <option>Moderate Trismus (15 - 24 mm)</option>
+                <option class="text-red-700 font-bold">Severe Trismus (< 15 mm)</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 text-center">Skin & Salivary:</td>
             <td>
               <select id="exam-skin-salivary" class="select-clean font-semibold">
-                <option selected>Normal - Intact skin & Non-enlarged glands (طبيعي وسليم)</option>
-                <option>Sinus / Cutaneous Fistula (وجود ناسور جلدي خارجي)</option>
-                <option>Parotid Gland Enlargement (تضخم الغدة النكفية)</option>
-                <option>Submandibular Gland Swelling & Tender (تضخم وألم الغدة اللعابية تحت الفك)</option>
-                <option>Facial Erythema & Localized Warmth (احمرار وسخونة في جلد الوجه)</option>
+                <option selected>Normal - Intact skin & Non-enlarged glands</option>
+                <option>Sinus / Cutaneous Fistula</option>
+                <option>Parotid Gland Enlargement</option>
+                <option>Submandibular Gland Swelling & Tender</option>
+                <option>Facial Erythema & Localized Warmth</option>
               </select>
             </td>
           </tr>
@@ -999,12 +999,12 @@
             <td class="font-bold bg-slate-100">Eyes & Conjunctiva:</td>
             <td colspan="3">
               <select id="exam-eyes" class="select-clean font-semibold">
-                <option selected>Normal - Healthy conjunctiva & reactive pupils (طبيعي وسليم)</option>
-                <option>Pallor (Anemia Sign) (شحوب الملتحمة - علامة فقر دم سريرية)</option>
-                <option>Jaundice / Icterus (Liver Disease) (يرقان واصفرار صلبة العين - علامة كبدية)</option>
-                <option>Conjunctival Redness / Infection (احمرار والتهاب الملتحمة)</option>
-                <option>Petechiae / Subconjunctival Hemorrhage (حبرات نزفية - اضطراب تخثر دامي)</option>
-                <option>Exophthalmos / Proptosis (جحوظ العينين - فرط نشاط الدرقية)</option>
+                <option selected>Normal - Healthy conjunctiva & reactive pupils</option>
+                <option>Pallor (Anemia Sign)</option>
+                <option>Jaundice / Icterus (Liver Disease)</option>
+                <option>Conjunctival Redness / Infection</option>
+                <option>Petechiae / Subconjunctival Hemorrhage</option>
+                <option>Exophthalmos / Proptosis</option>
               </select>
             </td>
           </tr>
@@ -1019,14 +1019,14 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
         <div>
           <span class="font-bold block text-slate-700">Undergraduate Clinical Student:</span>
-          <p class="font-bold text-slate-900 mt-0.5">د. علي حيدر الموسوي (Stage 5 BDS)</p>
+          <p class="font-bold text-slate-900 mt-0.5">Stage 5 BDS</p>
         </div>
         <div>
           <span class="font-bold block text-slate-700">Clinical Supervisor Approval:</span>
           <select id="supervisor-decision" class="select-clean font-bold text-emerald-800 mt-0.5">
-            <option selected>Approved for Treatment Plan (معتمد للبدء بخطة القلع والتخدير)</option>
-            <option>Medical Consultation Required (يتطلب استشارة باطنية مسبقة)</option>
-            <option>Postponed due to Uncontrolled Systemic Condition (مؤجل لحين السيطرة)</option>
+            <option selected>Approved for Treatment Plan</option>
+            <option>Medical Consultation Required</option>
+            <option>Postponed due to Uncontrolled Systemic Condition</option>
           </select>
         </div>
         <div class="text-left font-latin">
@@ -1059,7 +1059,7 @@
 
     // Save Data to localStorage and Supabase
     async function saveFormData() {
-      const name = document.getElementById('bio-name')?.value || 'مريض جراحة الفم';
+      const name = document.getElementById('bio-name')?.value || 'Oral Surgery Patient';
       const formData = {
         id: 'CS-AQ-PAGE1-01',
         patientName: name,
@@ -1070,10 +1070,10 @@
         chiefComplaint: document.getElementById('cc-dropdown')?.value || '',
         chiefComplaintNotes: document.getElementById('cc-text')?.value || '',
         deptId: 'omfs',
-        deptName: 'جراحة الفم والفكين',
+        deptName: 'Oral & Maxillofacial Surgery',
         sheetId: 'omfs-ext-01',
         sheetCode: 'OMFS-EXT-01',
-        sheetTitle: 'استمارة جراحة الفم (كلية القبس - الصفحة الأولى)',
+        sheetTitle: 'Oral Surgery Case Sheet',
         bloodPressure: {
           category: document.getElementById('bp-category')?.value || '',
           systolic: document.getElementById('bp-systolic')?.value || '',
@@ -1087,11 +1087,11 @@
       if (window.EDentalSupabase && window.EDentalSupabase.isConfigured()) {
         const res = await window.EDentalSupabase.saveCase(formData);
         if (res.source === 'supabase') {
-          alert('تم الحفظ بنجاح محلياً وسحابياً في سوبابيس! 🟢☁️');
+          alert('Saved successfully locally and to the cloud! 🟢☁️');
           return;
         }
       }
-      alert('تم حفظ بيانات استمارة جراحة الفم (Page 1) بنجاح محلياً!');
+      alert('Oral Surgery Case Sheet (Page 1) saved locally successfully!');
     }
 
     // Auto-load previously saved data if available
@@ -1125,7 +1125,7 @@
             el.disabled = true;
             el.closest('tr')?.classList.add('opacity-40');
           });
-          if (updateTxt && ccText) ccText.value = 'المريض يطلب قلع السن لغرض اختياري/تعويضي بدون ألم حالياً (Elective Extraction, No pain present).';
+          if (updateTxt && ccText) ccText.value = 'Patient requests extraction for elective/prosthetic reasons. No pain reported.';
         } else {
           painSel.value = 'pain';
           painSel.className = 'p-0.5 px-2 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-800';
@@ -1134,7 +1134,7 @@
             el.disabled = false;
             el.closest('tr')?.classList.remove('opacity-40');
           });
-          if (updateTxt && ccText && ccText.value.includes('No pain')) ccText.value = 'المريض يشكو من ألم متزايد في الضرس السفلي يمنعه من النوم والمضغ منذ يومين.';
+          if (updateTxt && ccText && ccText.value.includes('No pain')) ccText.value = 'Patient complains of severe throbbing pain in lower right molar preventing sleep for 2 days.';
         }
       }
 
@@ -1142,15 +1142,15 @@
       if (cc) {
         cc.addEventListener('change', () => {
           const v = cc.value.toLowerCase();
-          if (v.includes('اختياري') || v.includes('طقم تعويضي') || v.includes('تقويم')) setPage1Mode(true, true);
-          else if (v.includes('ألم') || v.includes('toothache')) setPage1Mode(false, true);
+          if (v.includes || v.includes || v.includes) setPage1Mode(true, true);
+          else if (v.includes || v.includes('toothache')) setPage1Mode(false, true);
         });
       }
       if (ccText) {
         ccText.addEventListener('input', () => {
           const t = ccText.value.toLowerCase();
-          if (t.includes('no pain') || t.includes('لا يوجد') || t.includes('بدون')) setPage1Mode(true, false);
-          else if (t.includes('pain') || t.includes('ألم')) setPage1Mode(false, false);
+          if (t.includes('no pain') || t.includes || t.includes) setPage1Mode(true, false);
+          else if (t.includes('pain') || t.includes) setPage1Mode(false, false);
         });
       }
     })();

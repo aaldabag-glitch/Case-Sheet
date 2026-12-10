@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -240,27 +240,27 @@
     <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
       <a href="index.html" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
         <i data-lucide="layout-grid" class="w-4 h-4"></i>
-        <span>المنصة الرئيسية (Portal)</span>
+        <span>Main Portal</span>
       </a>
       <a href="oral-surgery-page2.html" class="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
         <i data-lucide="scissors" class="w-4 h-4 text-sky-600"></i>
-        <span>استمارة الجراحة (OMFS Page 2)</span>
+        <span>Oral Surgery Sheet (Page 2)</span>
       </a>
       <span class="text-xs text-slate-300">|</span>
       <span class="text-xs font-bold text-teal-900 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
-        <span>طبلة عيادة اللثة والتقليح • المرحلة الرابعة (4th Year BDS)</span>
+        <span>Periodontics & Scaling Clinic Sheet • 4th Year BDS</span>
       </span>
     </div>
 
     <div class="flex items-center gap-2">
       <button onclick="savePerioData()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
         <i data-lucide="save" class="w-4 h-4"></i>
-        <span>حفظ الاستمارة (Save Data)</span>
+        <span>Save Case Sheet</span>
       </button>
       <button onclick="window.print()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
         <i data-lucide="printer" class="w-4 h-4"></i>
-        <span>طباعة A4 (Print Sheet)</span>
+        <span>Print Sheet (A4)</span>
       </button>
     </div>
   </div>
@@ -268,9 +268,7 @@
   <!-- Main Sheet Container (Official A4 Format) -->
   <div class="page-container max-w-[960px] w-full bg-white border-2 border-slate-800 p-6 sm:p-8 rounded-lg shadow-xl text-slate-900 leading-tight">
 
-    <!-- ========================================================================
-         OFFICIAL HEADER (ترويسة كلية القبس - قسم طب الأسنان)
-         ======================================================================== -->
+    <!-- ======================================================================== OFFICIAL HEADER ======================================================================== -->
     <div class="grid grid-cols-12 items-center border-b-2 border-slate-800 pb-3 mb-3 gap-2">
       <div class="col-span-4 text-right">
         <h3 class="text-xs font-black text-slate-900 font-latin uppercase tracking-wider">AL-QABAS PRIVATE COLLEGE</h3>
@@ -303,9 +301,7 @@
       </div>
     </div>
 
-    <!-- ========================================================================
-         PATIENT BIOGRAPHY (بيانات المريض الديموغرافية)
-         ======================================================================== -->
+    <!-- ======================================================================== PATIENT BIOGRAPHY ======================================================================== -->
     <div class="mb-3">
       <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
         <span>PATIENT BIOGRAPHY & CLINICAL ADMISSION</span>
@@ -316,7 +312,7 @@
           <tr>
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Patient Name:</td>
             <td class="w-3/6 p-1.5 border border-slate-800">
-              <input type="text" id="perio-pt-name" class="input-clean font-bold text-slate-900" value="حيدر سعدون جاسم الكرخي">
+              <input type="text" id="perio-pt-name" class="input-clean font-bold text-slate-900" value="Patient Full Name">
             </td>
             <td class="w-1/12 font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Age:</td>
             <td class="w-1/12 p-1.5 border border-slate-800">
@@ -325,8 +321,8 @@
             <td class="w-1/12 font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Gender:</td>
             <td class="w-2/12 p-1.5 border border-slate-800">
               <select id="perio-pt-gender" class="select-clean">
-                <option value="Male" selected>Male (ذكر)</option>
-                <option value="Female">Female (أنثى)</option>
+                <option value="Male" selected>Male (M)</option>
+                <option value="Female">Female (F)</option>
               </select>
             </td>
           </tr>
@@ -334,10 +330,10 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Occupation:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-pt-occupation" class="select-clean">
-                <option selected>موظف قطاع حكومي (Government Employee)</option>
-                <option>أعمال حرة / قطاع خاص (Private Sector)</option>
-                <option>طالب جامعي (Student)</option>
-                <option>ربّة منزل (Housewife)</option>
+                <option selected>Government Employee</option>
+                <option>Private Sector</option>
+                <option>Student</option>
+                <option>Housewife</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Phone:</td>
@@ -349,20 +345,20 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Address:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-pt-address" class="select-clean">
-                <option selected>بغداد - الكرخ (Baghdad - Karkh)</option>
-                <option>بغداد - الرصافة (Baghdad - Rusafa)</option>
-                <option>النجف الأشرف (Najaf)</option>
-                <option>بابل - الحلة (Babylon)</option>
-                <option>محافظة أخرى (Other Governorate)</option>
+                <option selected>Baghdad - Karkh</option>
+                <option>Baghdad - Rusafa</option>
+                <option>Najaf</option>
+                <option>Babylon</option>
+                <option>Other Governorate</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 text-center border border-slate-800">Smoking:</td>
             <td colspan="3" class="p-1.5 border border-slate-800">
               <select id="perio-pt-smoking" class="select-clean font-bold text-amber-900">
-                <option value="Non-smoker" selected>Non-smoker (غير مدخن)</option>
-                <option value="Light Smoker (<10 cig/day)">Light Smoker (< 10 سجائر/يوم)</option>
-                <option value="Heavy Smoker (>10 cig/day)">Heavy Smoker (> 10 سجائر/يوم - عامل خطورة)</option>
-                <option value="Hookah / Shisha">Hookah / Shisha (أركيلة)</option>
+                <option value="Non-smoker" selected>Non-smoker</option>
+                <option value="Light Smoker (<10 cig/day)">Light Smoker</option>
+                <option value="Heavy Smoker (>10 cig/day)">Heavy Smoker</option>
+                <option value="Hookah / Shisha">Hookah / Shisha</option>
               </select>
             </td>
           </tr>
@@ -383,10 +379,10 @@
           <div class="flex items-center gap-2 mb-1.5">
             <span class="font-bold text-[#0d4a46] whitespace-nowrap">Chief Complaint (C.C):</span>
             <select id="perio-cc-select" class="select-clean font-bold text-teal-950" onchange="document.getElementById('perio-cc-text').value = this.value;">
-              <option value="Bleeding gums during toothbrushing and eating hard food for 3 weeks" selected>نزف اللثة أثناء تفريش الأسنان وتناول الطعام القاسي (Bleeding gums on brushing)</option>
-              <option value="Heavy calculus & tartar accumulation with persistent bad breath (Halitosis)">تراكم تكلسات شديدة ورائحة فم غير مستحبة (Calculus accumulation & Halitosis)</option>
-              <option value="Generalized gum swelling, redness and mild tenderness">تورم واحمرار لثوي مع انزعاج عام في الفم (Gum swelling & tenderness)</option>
-              <option value="Desire for routine dental checkup, scaling and polishing">رغبة المريض في تنظيف وتقليح الأسنان الدوري (Routine Scaling & Polishing)</option>
+              <option value="Bleeding gums during toothbrushing and eating hard food for 3 weeks" selected>Bleeding gums on brushing</option>
+              <option value="Heavy calculus & tartar accumulation with persistent bad breath (Halitosis)">Calculus accumulation & Halitosis</option>
+              <option value="Generalized gum swelling, redness and mild tenderness">Gum swelling & tenderness</option>
+              <option value="Desire for routine dental checkup, scaling and polishing">Routine Scaling & Polishing</option>
             </select>
           </div>
           <textarea id="perio-cc-text" rows="1" class="w-full p-1 border border-slate-300 rounded text-xs font-latin">Patient complains of bleeding gums during toothbrushing and eating hard food for 3 weeks with visible yellowish tartar behind lower anterior teeth.</textarea>
@@ -398,36 +394,36 @@
             <div>
               <span class="font-bold text-[10px] block text-slate-600">Brushing Frequency:</span>
               <select id="perio-brush-freq" class="select-clean">
-                <option>Irregular / Rarely (نادراً وغير منتظم)</option>
-                <option selected>Once daily (مرة واحدة يومياً)</option>
-                <option>Twice daily (مرتان يومياً)</option>
-                <option>Never (لا يستخدم الفرشاة)</option>
+                <option>Irregular / Rarely</option>
+                <option selected>Once daily</option>
+                <option>Twice daily</option>
+                <option>Never</option>
               </select>
             </div>
             <div>
               <span class="font-bold text-[10px] block text-slate-600">Toothbrush Type:</span>
               <select id="perio-brush-type" class="select-clean">
-                <option selected>Medium Bristles (متوسطة الصلابة)</option>
-                <option>Hard Bristles (صلبة - تسبب انحسار لثوي)</option>
-                <option>Soft Bristles (ناعمة موصى بها)</option>
-                <option>Powered / Electric (كهربائية)</option>
+                <option selected>Medium Bristles</option>
+                <option>Hard Bristles</option>
+                <option>Soft Bristles</option>
+                <option>Powered / Electric</option>
               </select>
             </div>
             <div>
               <span class="font-bold text-[10px] block text-slate-600">Dental Floss Use:</span>
               <select id="perio-floss-use" class="select-clean">
-                <option selected>No / Never (لا يستخدم خيط الأسنان)</option>
-                <option>Occasional (أحياناً عند انحشار الطعام)</option>
-                <option>Regular daily (يومياً بانتظام)</option>
+                <option selected>No / Never</option>
+                <option>Occasional</option>
+                <option>Regular daily</option>
               </select>
             </div>
             <div>
               <span class="font-bold text-[10px] block text-slate-600">Last Dental Visit:</span>
               <select id="perio-last-visit" class="select-clean">
-                <option selected>> 1 Year ago (منذ أكثر من سنة)</option>
-                <option>6 - 12 Months (منذ 6-12 شهراً)</option>
-                <option>< 6 Months (خلال الأشهر الأخيرة)</option>
-                <option>First dental visit (الزيارة الأولى لطبيب الأسنان)</option>
+                <option selected>> 1 Year ago</option>
+                <option>6 - 12 Months</option>
+                <option>< 6 Months</option>
+                <option>First dental visit</option>
               </select>
             </div>
           </div>
@@ -449,17 +445,17 @@
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Diabetes Mellitus:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="perio-med-diabetes" class="select-clean">
-                <option value="No" selected>No (غير مصاب بسكري الدم)</option>
-                <option value="Controlled (HbA1c < 7%)">Controlled (مسكر منضبط HbA1c < 7%)</option>
-                <option value="Uncontrolled (HbA1c > 8%)">Uncontrolled (غير منضبط - تضخم وفقدان لثوي سريع)</option>
+                <option value="No" selected>No</option>
+                <option value="Controlled (HbA1c < 7%)">Controlled</option>
+                <option value="Uncontrolled (HbA1c > 8%)">Uncontrolled</option>
               </select>
             </td>
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Cardiovascular:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="perio-med-cardio" class="select-clean">
-                <option value="Normal" selected>Normal (ضغط دم طبيعي وسليم)</option>
-                <option value="Hypertension Controlled">Hypertension Controlled (ضغط دم مراقب بالأدوية)</option>
-                <option value="Infective Endocarditis Risk">Risk of IE (يحتاج مضاد حيوي وقائي Prophylaxis)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Hypertension Controlled">Hypertension Controlled</option>
+                <option value="Infective Endocarditis Risk">Risk of IE</option>
               </select>
             </td>
           </tr>
@@ -467,18 +463,18 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Bleeding Tendency:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-med-bleeding" class="select-clean">
-                <option value="Normal" selected>Normal (لا يعاني من نزف غير طبيعي)</option>
-                <option value="On Aspirin / Antiplatelet">On Aspirin / Plavix (يتناول أسبرين مسيل للدم)</option>
-                <option value="On Warfarin (INR Monitored)">On Warfarin (يتناول وارفارين مع فحص INR)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="On Aspirin / Antiplatelet">On Aspirin / Plavix</option>
+                <option value="On Warfarin (INR Monitored)">On Warfarin</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Gingival Hyperplasia Drugs:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-med-drugs" class="select-clean">
-                <option value="None" selected>None (لا يتناول أدوية تؤثر على اللثة)</option>
-                <option value="Calcium Channel Blockers (Amlodipine)">Amlodipine / Nifedipine (خافض ضغط يسبب تضخماً)</option>
-                <option value="Phenytoin (Anticonvulsant)">Phenytoin (مضاد صرع يسبب تضخماً لثوياً ليفياً)</option>
-                <option value="Cyclosporine (Immunosuppressant)">Cyclosporine (مثبط مناعة)</option>
+                <option value="None" selected>None</option>
+                <option value="Calcium Channel Blockers (Amlodipine)">Amlodipine / Nifedipine</option>
+                <option value="Phenytoin (Anticonvulsant)">Phenytoin</option>
+                <option value="Cyclosporine (Immunosuppressant)">Cyclosporine</option>
               </select>
             </td>
           </tr>
@@ -501,19 +497,19 @@
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Gingival Color:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="perio-color" class="select-clean font-semibold">
-                <option value="Coral Pink">Coral Pink (وردي مرجاني طبيعي وسليم)</option>
-                <option value="Erythematous / Bright Red" selected>Erythematous / Bright Red (أحمر قاني ملتهب - التهاب حاد)</option>
-                <option value="Cyanotic / Bluish-Red">Cyanotic / Bluish-Red (أحمر مزرق محتقن - التهاب مزمن)</option>
-                <option value="Pale Pink (Fibrotic)">Pale Pink (وردي شاحب متليف متثخن)</option>
+                <option value="Coral Pink">Coral Pink</option>
+                <option value="Erythematous / Bright Red" selected>Erythematous / Bright Red</option>
+                <option value="Cyanotic / Bluish-Red">Cyanotic / Bluish-Red</option>
+                <option value="Pale Pink (Fibrotic)">Pale Pink</option>
               </select>
             </td>
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Margin & Papillae:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="perio-contour" class="select-clean font-semibold">
-                <option value="Knife-edged & Scalloped">Knife-edged & Scalloped (مستدقة ومسننة طبيعياً)</option>
-                <option value="Rolled Margin & Edematous" selected>Rolled Margin & Edematous (حواف مدورة ووذمة لثوية)</option>
-                <option value="Blunted / Bulbous Papillae">Blunted / Bulbous (حليمات بينية متضخمة ومنتفخة)</option>
-                <option value="Punched-out / Cratered">Punched-out / Cratered (حليمات متآكلة ومثقوبة كالفوهة - ANUG)</option>
+                <option value="Knife-edged & Scalloped">Knife-edged & Scalloped</option>
+                <option value="Rolled Margin & Edematous" selected>Rolled Margin & Edematous</option>
+                <option value="Blunted / Bulbous Papillae">Blunted / Bulbous</option>
+                <option value="Punched-out / Cratered">Punched-out / Cratered</option>
               </select>
             </td>
           </tr>
@@ -523,17 +519,17 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Consistency:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-consistency" class="select-clean font-semibold">
-                <option value="Firm & Resilient">Firm & Resilient (متماسك ومرن طبيعياً)</option>
-                <option value="Soft & Spongy (Pitting on pressure)" selected>Soft & Spongy (طري إسفنجي ينضغط تحت المسبار)</option>
-                <option value="Hard & Fibrotic">Hard & Fibrotic (صلب ومتليف غير نضحي)</option>
+                <option value="Firm & Resilient">Firm & Resilient</option>
+                <option value="Soft & Spongy (Pitting on pressure)" selected>Soft & Spongy</option>
+                <option value="Hard & Fibrotic">Hard & Fibrotic</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Surface Texture:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-texture" class="select-clean font-semibold">
-                <option value="Stippled (Orange peel)">Stippled (محبب كقشر البرتقال - طبيعي)</option>
-                <option value="Smooth & Glossy / Shiny" selected>Smooth & Glossy / Shiny (أملس لامع ناتج عن الوذمة)</option>
-                <option value="Leathery / Fibrotic">Leathery / Fibrotic (جلدي متثخن غير نضحي)</option>
+                <option value="Stippled (Orange peel)">Stippled</option>
+                <option value="Smooth & Glossy / Shiny" selected>Smooth & Glossy / Shiny</option>
+                <option value="Leathery / Fibrotic">Leathery / Fibrotic</option>
               </select>
             </td>
           </tr>
@@ -543,18 +539,18 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800 text-red-700">Bleeding on Probing (BOP):</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-bop" class="select-clean font-bold text-red-700">
-                <option value="Negative (No Bleeding)">Negative (سلبي [-] - لا يوجد نزف بالسبر)</option>
-                <option value="Delayed Point Bleeding">Delayed Point Bleeding (نقطة نزف متأخرة خفيفة)</option>
-                <option value="Immediate Line Bleeding" selected>Immediate Line Bleeding (نزف فوري على طول الميزاب [+])</option>
-                <option value="Profuse / Spontaneous Bleeding">Profuse / Spontaneous (نزف غزير تلقائي شديد)</option>
+                <option value="Negative (No Bleeding)">Negative</option>
+                <option value="Delayed Point Bleeding">Delayed Point Bleeding</option>
+                <option value="Immediate Line Bleeding" selected>Immediate Line Bleeding</option>
+                <option value="Profuse / Spontaneous Bleeding">Profuse / Spontaneous</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Attached Gingiva Width:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-attached-width" class="select-clean font-semibold">
-                <option value="Adequate (>= 2mm)" selected>Adequate (كافية >= 2 مم)</option>
-                <option value="Narrow / Inadequate (< 1mm)">Narrow / Inadequate (ضيقة < 1 مم)</option>
-                <option value="Mucogingival Involvement">Mucogingival Involvement (امتداد مرضي للمخاطية الحرة)</option>
+                <option value="Adequate (>= 2mm)" selected>Adequate</option>
+                <option value="Narrow / Inadequate (< 1mm)">Narrow / Inadequate</option>
+                <option value="Mucogingival Involvement">Mucogingival Involvement</option>
               </select>
             </td>
           </tr>
@@ -577,19 +573,19 @@
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800 text-teal-900">Plaque Index (Silness & Löe):</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="perio-plaque-index" class="select-clean font-semibold">
-                <option value="Score 0 - No plaque">Score 0 - Clean (نظيف - لا توجد لويحة)</option>
-                <option value="Score 1 - Film at margin (detected by probe)">Score 1 - Film at margin (غشاء رقيق يُكتشف بالمسبار)</option>
-                <option value="Score 2 - Moderate visible plaque accumulation" selected>Score 2 - Moderate visible (تراكم معتدل مرئي بالعين)</option>
-                <option value="Score 3 - Heavy abundance in pocket & interdental">Score 3 - Abundance (تراكم لويحة كثيف وممتد)</option>
+                <option value="Score 0 - No plaque">Score 0 - Clean</option>
+                <option value="Score 1 - Film at margin (detected by probe)">Score 1 - Film at margin</option>
+                <option value="Score 2 - Moderate visible plaque accumulation" selected>Score 2 - Moderate visible</option>
+                <option value="Score 3 - Heavy abundance in pocket & interdental">Score 3 - Abundance</option>
               </select>
             </td>
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800 text-amber-900">Calculus Index:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="perio-calculus-index" class="select-clean font-semibold">
-                <option value="Score 0 - No calculus">Score 0 - None (خالٍ من التكلسات)</option>
-                <option value="Score 1 - Supragingival calculus only" selected>Score 1 - Supragingival only (قلح فوق لثوي فقط)</option>
-                <option value="Score 2 - Subgingival flecks or bands">Score 2 - Subgingival flecks (قلح تحت لثوي محدود)</option>
-                <option value="Score 3 - Heavy supra & subgingival calculus">Score 3 - Heavy Supra & Subgingival (تكلسات كثيفة)</option>
+                <option value="Score 0 - No calculus">Score 0 - None</option>
+                <option value="Score 1 - Supragingival calculus only" selected>Score 1 - Supragingival only</option>
+                <option value="Score 2 - Subgingival flecks or bands">Score 2 - Subgingival flecks</option>
+                <option value="Score 3 - Heavy supra & subgingival calculus">Score 3 - Heavy Supra & Subgingival</option>
               </select>
             </td>
           </tr>
@@ -599,20 +595,20 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800 text-sky-950">Basic Perio Exam (BPE / CPITN):</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-bpe-score" class="select-clean font-bold text-teal-950">
-                <option value="Code 0: Pocket < 3.5mm, No BOP, No Calculus">Code 0: Pocket < 3.5mm, سليم لا نزف ولا قلح</option>
-                <option value="Code 1: Pocket < 3.5mm, BOP present, No Calculus">Code 1: Pocket < 3.5mm, نزف لثوي فقط بدون قلح</option>
-                <option value="Code 2: Pocket < 3.5mm, Calculus / Retentive factors" selected>Code 2: Pocket < 3.5mm, وجود قلح وتكلسات</option>
-                <option value="Code 3: Shallow Pocket 4.0 - 5.5mm (Black band partially hidden)">Code 3: جيوب لثوية متوسطة 4 - 5.5 مم</option>
-                <option value="Code 4: Deep Pocket >= 6.0mm (Black band completely hidden)">Code 4: جيوب لثوية عميقة >= 6.0 مم</option>
+                <option value="Code 0: Pocket < 3.5mm, No BOP, No Calculus">Code 0: Pocket < 3.5mm, Healthy (No BOP, No Calculus)</option>
+                <option value="Code 1: Pocket < 3.5mm, BOP present, No Calculus">Code 1: Pocket < 3.5mm, Bleeding on Probing (No Calculus)</option>
+                <option value="Code 2: Pocket < 3.5mm, Calculus / Retentive factors" selected>Code 2: Pocket < 3.5mm, Calculus / Retentive Factors</option>
+                <option value="Code 3: Shallow Pocket 4.0 - 5.5mm (Black band partially hidden)">Code 3</option>
+                <option value="Code 4: Deep Pocket >= 6.0mm (Black band completely hidden)">Code 4: Deep Pocket >= 6.0mm (Black band hidden)</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Tooth Mobility:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-mobility" class="select-clean font-semibold">
-                <option value="Grade 0 - Physiological (< 0.2mm)" selected>Grade 0 - Physiological (حركة طبيعية فسيولوجية)</option>
-                <option value="Grade I - Horizontal <= 1mm">Grade I - Horizontal <= 1mm (حركة أفقية طفيفة)</option>
-                <option value="Grade II - Horizontal > 1mm">Grade II - Horizontal > 1mm (حركة أفقية ملحوظة)</option>
-                <option value="Grade III - Vertical and horizontal">Grade III - Vertical & Horizontal (حركة رأسية وأفقية)</option>
+                <option value="Grade 0 - Physiological (< 0.2mm)" selected>Grade 0 - Physiological</option>
+                <option value="Grade I - Horizontal <= 1mm">Grade I - Horizontal <= 1mm</option>
+                <option value="Grade II - Horizontal > 1mm">Grade II - Horizontal > 1mm</option>
+                <option value="Grade III - Vertical and horizontal">Grade III - Vertical & Horizontal</option>
               </select>
             </td>
           </tr>
@@ -622,19 +618,19 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Gingival Recession:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-recession" class="select-clean font-semibold">
-                <option value="None (Normal CEJ Coverage)" selected>None (لا يوجد انحسار لثوي - حواف طبيعية)</option>
-                <option value="Class I: Mild (< 3mm, not reaching MGJ)">Class I: انحسار طفيف < 3 مم</option>
-                <option value="Class II: Moderate (Reaching MGJ, intact papillae)">Class II: انحسار معتدل للخط المخاطي اللثوي</option>
-                <option value="Class III: Interdental bone loss present">Class III: انحسار مصحوب بفقدان عظم بيني</option>
+                <option value="None (Normal CEJ Coverage)" selected>None</option>
+                <option value="Class I: Mild (< 3mm, not reaching MGJ)">Class I: Mild Recession (< 3mm, not reaching MGJ)</option>
+                <option value="Class II: Moderate (Reaching MGJ, intact papillae)">Class II</option>
+                <option value="Class III: Interdental bone loss present">Class III</option>
               </select>
             </td>
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Furcation Involvement:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="perio-furcation" class="select-clean font-semibold">
-                <option value="None (Normal interradicular bone)" selected>None (لا توجد إصابة لمفترق الجذور)</option>
-                <option value="Class I: Incipient (Probe catches depression)">Class I: إصابة مبكرة أولية عند المدخل</option>
-                <option value="Class II: Cul-de-sac (Probe enters partially)">Class II: دخول جزئي في مفترق الجذور</option>
-                <option value="Class III: Through-and-through">Class III: نفوذ المسبار بالكامل من الجهة الأخرى</option>
+                <option value="None (Normal interradicular bone)" selected>None</option>
+                <option value="Class I: Incipient (Probe catches depression)">Class I</option>
+                <option value="Class II: Cul-de-sac (Probe enters partially)">Class II</option>
+                <option value="Class III: Through-and-through">Class III</option>
               </select>
             </td>
           </tr>
@@ -642,9 +638,7 @@
       </table>
     </div>
 
-    <!-- ========================================================================
-         INTERACTIVE FDI ODONTOGRAM (مخطط الأسنان التفاعلي للمرحلة الرابعة)
-         ======================================================================== -->
+    <!-- ======================================================================== INTERACTIVE FDI ODONTOGRAM ======================================================================== -->
     <div class="mb-3">
       <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
         <span>FDI 2-DIGIT ODONTOGRAM & CLINICAL PERIODONTAL STATUS</span>
@@ -655,29 +649,29 @@
         <!-- Interactive Toolbar -->
         <div class="flex flex-wrap items-center justify-between gap-2 p-2 bg-white rounded-lg border border-slate-200">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-700">السن المحدد:</span>
+            <span class="text-xs font-bold text-slate-700">Selected Tooth:</span>
             <span id="perio-active-tooth-display" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-teal-100 text-teal-900 border border-teal-300 font-latin">
               Lower Anterior Teeth (#41, #42, #31, #32)
             </span>
           </div>
           
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-[11px] font-bold text-slate-500">تعيين الحالة اللثوية:</span>
+            <span class="text-[11px] font-bold text-slate-500">Set Periodontal Status:</span>
             <button type="button" data-perio-condition="calculus" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span>تكلسات القلح (Calculus)</span>
+              <span>Calculus</span>
             </button>
             <button type="button" data-perio-condition="bop" class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-50 hover:bg-red-100 border border-red-300 text-red-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-red-500"></span>
-              <span>نزف سبر (BOP)</span>
+              <span>BOP</span>
             </button>
             <button type="button" data-perio-condition="pocket" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-              <span>جيب لثوي (Pocket)</span>
+              <span>Pocket</span>
             </button>
             <button type="button" data-perio-condition="sound" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>سليم (Healthy)</span>
+              <span>Sound (Healthy)</span>
             </button>
           </div>
         </div>
@@ -688,7 +682,7 @@
           <div class="space-y-1">
             <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-2 font-latin">
               <span>Upper Right (18 - 11)</span>
-              <span class="text-teal-800 font-extrabold">الفك العلوي (Maxilla)</span>
+              <span class="text-teal-800 font-extrabold">Maxilla (Upper Arch)</span>
               <span>Upper Left (21 - 28)</span>
             </div>
             <div class="flex items-center justify-center gap-2 p-2 bg-white rounded-lg border border-slate-200 min-w-[620px]">
@@ -707,7 +701,7 @@
             </div>
             <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-2 font-latin">
               <span>Lower Right (48 - 41)</span>
-              <span class="text-teal-800 font-extrabold">الفك السفلي (Mandible)</span>
+              <span class="text-teal-800 font-extrabold">Mandible (Lower Arch)</span>
               <span>Lower Left (31 - 38)</span>
             </div>
           </div>
@@ -749,11 +743,11 @@
             <td colspan="3" class="p-1.5 border border-slate-800">
               <div class="flex flex-col sm:flex-row gap-2">
                 <select id="perio-diag-drop" class="select-clean sm:w-1/2 font-bold text-[#0d4a46]" onchange="if(this.value) document.getElementById('perio-diag-text').value = this.value;">
-                  <option value="Generalized Plaque-Induced Gingivitis on an Intact Periodontium" selected>Generalized Plaque-Induced Gingivitis (التهاب لثة شامل مرتبط باللويحة)</option>
-                  <option value="Localized Plaque-Induced Gingivitis (Lower Anterior Sextant)">Localized Plaque-Induced Gingivitis (التهاب لثة موضعي بالقواطع السفلية)</option>
-                  <option value="Stage I Periodontitis, Grade A (Mild Horizontal Bone Loss)">Stage I Periodontitis, Grade A (التهاب نسج داعمة مبكر درجة خفيفة)</option>
-                  <option value="Calculus-Induced Chronic Marginal Gingivitis">Calculus-Induced Chronic Marginal Gingivitis (التهاب لثة حفافي تكلسي مزمن)</option>
-                  <option value="Gingival Papillitis secondary to Interdental Food Impaction">Gingival Papillitis (التهاب حليمي ناتج عن انحشار الطعام البيني)</option>
+                  <option value="Generalized Plaque-Induced Gingivitis on an Intact Periodontium" selected>Generalized Plaque-Induced Gingivitis</option>
+                  <option value="Localized Plaque-Induced Gingivitis (Lower Anterior Sextant)">Localized Plaque-Induced Gingivitis</option>
+                  <option value="Stage I Periodontitis, Grade A (Mild Horizontal Bone Loss)">Stage I Periodontitis, Grade A</option>
+                  <option value="Calculus-Induced Chronic Marginal Gingivitis">Calculus-Induced Chronic Marginal Gingivitis</option>
+                  <option value="Gingival Papillitis secondary to Interdental Food Impaction">Gingival Papillitis</option>
                 </select>
                 <input type="text" id="perio-diag-text" class="input-clean sm:w-1/2 font-bold font-latin" value="Generalized Plaque-Induced Gingivitis on an Intact Periodontium">
               </div>
@@ -796,9 +790,7 @@
       </table>
     </div>
 
-    <!-- ========================================================================
-         6. NOTES & CLINICAL REMARKS (الملاحظات السريرية)
-         ======================================================================== -->
+    <!-- ======================================================================== 6. NOTES & CLINICAL REMARKS ======================================================================== -->
     <div class="mb-3">
       <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
         <span>6. NOTES & CLINICAL REMARKS</span>
@@ -820,7 +812,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
         <div>
           <span class="font-bold">Student Name:</span>
-          <input type="text" id="perio-student-name" class="p-1 border-b border-slate-400 bg-transparent w-3/4 font-semibold text-teal-950" value="طالب المرحلة الرابعة (4th Year BDS Student)">
+          <input type="text" id="perio-student-name" class="p-1 border-b border-slate-400 bg-transparent w-3/4 font-semibold text-teal-950" value="4th Year BDS Student">
         </div>
         <div>
           <span class="font-bold">Senior Supervisor:</span>
@@ -890,15 +882,7 @@
 
       const renderQuad = (container, teeth) => {
         if (!container) return;
-        container.innerHTML = teeth.map(tNum => `
-          <div class="tooth-box group" data-tooth-num="${tNum}" title="سن #${tNum}">
-            <span class="text-[10px] font-bold text-slate-600 font-latin">${tNum}</span>
-            <svg class="w-6 h-6 tooth-crown" viewBox="0 0 24 24" fill="#ffffff" stroke="#64748b" stroke-width="1.5">
-              <path d="M7 2h10c2 0 3 1.5 3 3.5 0 2-1 4.5-2 9.5-1 4.5-3 7-6 7s-5-2.5-6-7C5 10 4 5.5 4 3.5 4 1.5 5 2 7 2z"/>
-            </svg>
-            <span class="text-[8px] tooth-status-lbl text-slate-400 font-latin">Sound</span>
-          </div>
-        `).join('');
+        container.innerHTML = teeth.map (tNum => ` <div class="tooth box group" data tooth num="${tNum}" title=" #${tNum}"> <span class="text [ px] font bold text slate font latin">${tNum}< span> <svg class="w h tooth crown" viewBox=" " fill="#ffffff" stroke="# b" stroke width=" "> <path d="M h c s C z" > < svg> <span class="text [ px] tooth status lbl text slate font latin">Sound< span> < div> `).join('');
       };
 
       renderQuad(document.getElementById('perio-odont-ur'), upperRight);
@@ -1060,7 +1044,7 @@
           id: 'CS-AQ-PERIO4-01',
           sheetId: 'perio-surg-02',
           deptId: 'omfs',
-          sheetTitle: 'طبلة أمراض اللثة والتقليح (كلية القبس - المرحلة الرابعة 4th Year BDS)',
+          sheetTitle: 'Periodontics & Scaling Case Sheet',
           patientName: perioData.patient.name,
           chiefComplaint: perioData.chiefComplaint,
           supervisorScore: `${totalScore} / 10`,
@@ -1072,12 +1056,12 @@
 
         const res = await window.EDentalSupabase.saveCase(payload);
         if (res.source === 'supabase') {
-          alert('تم حفظ استمارة المرحلة الرابعة بنجاح محلياً وسحابياً في سوبابيس! 🟢☁️ (الدرجة: ' + totalScore + ' / 10)');
+          alert('4th Year Periodontics Sheet saved locally & to cloud! (Total Score: ' + totalScore + ')');
           return;
         }
       }
 
-      alert('تم حفظ استمارة عيادة اللثة (المرحلة الرابعة) بنجاح محلياً! (الدرجة: ' + totalScore + ' / 10)');
+      alert('Periodontics Case Sheet saved locally! (Total Score: ' + totalScore + ')');
     }
 
     // Auto-load previously saved draft

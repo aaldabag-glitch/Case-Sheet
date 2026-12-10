@@ -1596,7 +1596,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (updateText && aqCcText) {
-          aqCcText.value = 'المريض يطلب قلع السن لغرض تعويضي/اختياري ولا يشكو من أي ألم حالياً (Patient requests extraction for elective/prosthetic reasons, No pain present).';
+          aqCcText.value = 'Patient requests extraction for elective/prosthetic reasons. No pain present.';
         }
       } else {
         painStatusSelect.value = 'pain';
@@ -1610,7 +1610,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (updateText && aqCcText && aqCcText.value.includes('No pain')) {
-          aqCcText.value = 'المريض يشكو من ألم متزايد في الضرس السفلي يمنعه من النوم والمضغ منذ يومين.';
+          aqCcText.value = 'Patient complains of severe throbbing pain in lower right molar preventing sleep for 2 days.';
         }
       }
       initIcons();
@@ -1661,7 +1661,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial state evaluation
     if (aqCc) {
       const val = aqCc.value.toLowerCase();
-      if (val.includes('اختياري') || val.includes('طقم تعويضي') || val.includes('تقويم')) {
+      if (val.includes('elective') || val.includes('prosthetic') || val.includes('orthodontic') || val.includes('اختياري') || val.includes('طقم تعويضي') || val.includes('تقويم')) {
         setPainMode(true, false);
       }
     }

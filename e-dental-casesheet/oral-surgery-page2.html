@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -277,30 +277,30 @@
     <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
       <a href="index.html" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
         <i data-lucide="layout-grid" class="w-4 h-4"></i>
-        <span>المنصة الرئيسية (Portal)</span>
+        <span>Main Portal</span>
       </a>
       <a href="oral-surgery-page1.html" class="px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
         <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        <span>العودة للصفحة الأولى (Page 1)</span>
+        <span>Back to Page 1</span>
       </a>
-      <a href="periodontics-page4.html" class="px-3 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs" title="استمارة عيادة اللثة والتقليح للمرحلة الرابعة">
+      <a href="periodontics-page4.html" class="px-3 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs" title="Periodontics & Scaling Clinic Sheet (4th Year)">
         <i data-lucide="shield-check" class="w-3.5 h-3.5 text-teal-600"></i>
-        <span>طبلة اللثة (صف رابع)</span>
+        <span>Periodontics Sheet (4th Year)</span>
       </a>
       <span class="text-xs text-slate-300">|</span>
       <span class="text-xs font-bold text-teal-900 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
-        Page 2 of 2 • فحص الأنسجة الرخوة والسن المصاب والتقييم السريري
+        Page 2 of 2 • Soft Tissue, Target Tooth & Clinical Evaluation
       </span>
     </div>
 
     <div class="flex items-center gap-2">
       <button onclick="savePage2Data()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
         <i data-lucide="save" class="w-4 h-4"></i>
-        <span>حفظ الاستمارة (Save Data)</span>
+        <span>Save Case Sheet</span>
       </button>
       <button onclick="window.print()" class="px-4 py-2 bg-[#0f2d59] hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
         <i data-lucide="printer" class="w-4 h-4"></i>
-        <span>طباعة الصفحة الثانية (Print Page 2)</span>
+        <span>Print Page 2 (A4)</span>
       </button>
     </div>
   </div>
@@ -353,9 +353,9 @@
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Lips & Labial Mucosa:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="p2-lips" class="select-clean font-semibold">
-                <option value="Normal" selected>Normal (طبيعي وسليم)</option>
-                <option value="Lesion / Ulcer">Lesion / Ulcer (قرحة أو آفة شفوية)</option>
-                <option value="Swelling / Mucocele">Swelling / Mucocele (تورم / قيلة مخاطية)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Lesion / Ulcer">Lesion / Ulcer</option>
+                <option value="Swelling / Mucocele">Swelling / Mucocele</option>
               </select>
             </td>
 
@@ -363,10 +363,10 @@
             <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Buccal Mucosa & Sulcus:</td>
             <td class="w-2/6 p-1.5 border border-slate-800">
               <select id="p2-buccal" class="select-clean font-semibold">
-                <option value="Normal" selected>Normal (طبيعي وسليم)</option>
-                <option value="Obliterated Sulcus">Obliterated Sulcus (ميزاب فموي ممحو / مسطح)</option>
-                <option value="Swollen / Abscess">Swollen / Abscess (ميزاب متورم / خراج دهليزي)</option>
-                <option value="Linea Alba">Linea Alba (خط أبيض احتكاكي طبيعي)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Obliterated Sulcus">Obliterated Sulcus</option>
+                <option value="Swollen / Abscess">Swollen / Abscess</option>
+                <option value="Linea Alba">Linea Alba</option>
               </select>
             </td>
           </tr>
@@ -376,10 +376,10 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Tongue:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="p2-tongue" class="select-clean font-semibold">
-                <option value="Normal" selected>Normal (طبيعي وحركته سليمة)</option>
-                <option value="Coated">Coated (لسان مغطى بطبقة بيضاء)</option>
-                <option value="Lateral border lesion">Lateral border lesion (آفة أو قرحة بالحافة الجانبية)</option>
-                <option value="Depapillated / Glossitis">Depapillated / Glossitis (ضمور حليمات / التهاب لسان)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Coated">Coated</option>
+                <option value="Lateral border lesion">Lateral border lesion</option>
+                <option value="Depapillated / Glossitis">Depapillated / Glossitis</option>
               </select>
             </td>
 
@@ -387,10 +387,10 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Floor of Mouth:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="p2-floor" class="select-clean font-semibold">
-                <option value="Normal" selected>Normal (قاع الفم طبيعي وسليم)</option>
-                <option value="Bimanual: Soft / Non-tender">Bimanual: Soft / Non-tender (جس بكلتا اليدين: سليم وطري)</option>
-                <option value="Bimanual: Firm / Tender / Sialolith">Bimanual: Firm / Tender / Sialolith (جس قاسي / مؤلم / حصوة لعابية)</option>
-                <option value="Ranula">Ranula (ضفيدعة تحت اللسان)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Bimanual: Soft / Non-tender">Bimanual: Soft / Non-tender</option>
+                <option value="Bimanual: Firm / Tender / Sialolith">Bimanual: Firm / Tender / Sialolith</option>
+                <option value="Ranula">Ranula</option>
               </select>
             </td>
           </tr>
@@ -400,10 +400,10 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Hard & Soft Palate:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="p2-palate" class="select-clean font-semibold">
-                <option value="Normal" selected>Normal (قبة الحنك طبيعية وسليمة)</option>
-                <option value="Torus Palatinus">Torus Palatinus (بروز عظمي حنكي حميد)</option>
-                <option value="Abscess">Abscess (خراج حنكي قيحي)</option>
-                <option value="Ulceration / Erythema">Ulceration / Erythema (تقرحات / احمرار والتهاب)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="Torus Palatinus">Torus Palatinus</option>
+                <option value="Abscess">Abscess</option>
+                <option value="Ulceration / Erythema">Ulceration / Erythema</option>
               </select>
             </td>
 
@@ -411,11 +411,11 @@
             <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Gingiva & Periodontium:</td>
             <td class="p-1.5 border border-slate-800">
               <select id="p2-gingiva" class="select-clean font-semibold">
-                <option value="Normal" selected>Normal (لثة وردية طبيعية وسليمة)</option>
-                <option value="BOP">BOP (نزيف عند السبر - Bleeding on Probing)</option>
-                <option value="Periodontal Pocket > 4mm">Periodontal Pocket > 4mm (جيوب لثوية عميقة > 4 ملم)</option>
-                <option value="Calculus & Plaque">Calculus & Plaque (ترسبات جيرية وقلح سني)</option>
-                <option value="ANUG">ANUG (التهاب لثة تقرحي نخري حاد)</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="BOP">BOP (Bleeding on Probing)</option>
+                <option value="Periodontal Pocket > 4mm">Periodontal Pocket > 4mm</option>
+                <option value="Calculus & Plaque">Calculus & Plaque</option>
+                <option value="ANUG">ANUG</option>
               </select>
             </td>
           </tr>
@@ -446,14 +446,14 @@
           <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-sky-400"></i>
           <span>INTERACTIVE DENTAL ODONTOGRAM (FDI TWO-DIGIT SYSTEM)</span>
         </div>
-        <span class="text-[10px] font-normal text-sky-200">انقر على رقم أي سن لاختياره وتحديد حالته وربطه التلقائي بفحص السن المعني</span>
+        <span class="text-[10px] font-normal text-sky-200">Click any tooth number to select its status</span>
       </div>
 
       <div class="p-3 bg-slate-50/80 space-y-3">
         <!-- Odontogram Header Controls -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pb-2 border-b border-slate-200">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-700">السن المحدد في المخطط:</span>
+            <span class="text-xs font-bold text-slate-700">Selected Tooth:</span>
             <span id="p2-active-tooth-display" class="text-xs font-black text-sky-800 bg-sky-100 px-3 py-1 rounded-lg border border-sky-300 font-latin">
               Tooth #46 (Lower Right 1st Molar)
             </span>
@@ -461,30 +461,30 @@
 
           <!-- Condition selector buttons -->
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] font-bold text-slate-500 ml-1">تعيين الحالة:</span>
+            <span class="text-[11px] font-bold text-slate-500 ml-1">Set Status:</span>
             <button type="button" data-p2-condition="sound" class="px-2 py-0.5 rounded text-[11px] font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-slate-300"></span>
-              <span>سليم</span>
+              <span>Sound</span>
             </button>
             <button type="button" data-p2-condition="caries" class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-              <span>نخر/تسوس</span>
+              <span>Caries</span>
             </button>
             <button type="button" data-p2-condition="filled" class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-              <span>حشوة</span>
+              <span>Restored</span>
             </button>
             <button type="button" data-p2-condition="endo" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span>عصب RCT</span>
+              <span>RCT</span>
             </button>
             <button type="button" data-p2-condition="missing" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-500 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span>مفقود</span>
+              <span>Missing</span>
             </button>
             <button type="button" data-p2-condition="crowned" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-700 flex items-center gap-1 cursor-pointer">
               <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-              <span>تاج Crown</span>
+              <span>Crown</span>
             </button>
           </div>
         </div>
@@ -495,7 +495,7 @@
           <div class="space-y-1">
             <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-2 font-latin">
               <span>Upper Right (18 - 11)</span>
-              <span class="text-sky-800 font-extrabold">الفك العلوي (Maxilla)</span>
+              <span class="text-sky-800 font-extrabold">Maxilla (Upper Arch)</span>
               <span>Upper Left (21 - 28)</span>
             </div>
             <div class="flex items-center justify-center gap-2 p-2 bg-white rounded-lg border border-slate-200 min-w-[620px]">
@@ -514,7 +514,7 @@
             </div>
             <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-2 font-latin">
               <span>Lower Right (48 - 41)</span>
-              <span class="text-teal-800 font-extrabold">الفك السفلي (Mandible)</span>
+              <span class="text-teal-800 font-extrabold">Mandible (Lower Arch)</span>
               <span>Lower Left (31 - 38)</span>
             </div>
           </div>
@@ -542,10 +542,10 @@
               <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Tooth Condition:</td>
               <td class="w-2/6 p-1.5 border border-slate-800">
                 <select id="p2-tooth-condition" class="select-clean font-semibold">
-                  <option value="Crown Intact" selected>Crown Intact (التاج سليم ومكتمل)</option>
-                  <option value="Carious / Broken Crown">Carious / Broken Crown (مكسور / نخر متهدم)</option>
-                  <option value="Retained Root">Retained Root (جذر متبقي تحت مستوى اللثة)</option>
-                  <option value="Impacted">Impacted (سن مدفون / منطمر عظمياً أو لثوياً)</option>
+                  <option value="Crown Intact" selected>Crown Intact</option>
+                  <option value="Carious / Broken Crown">Carious / Broken Crown</option>
+                  <option value="Retained Root">Retained Root</option>
+                  <option value="Impacted">Impacted</option>
                 </select>
               </td>
             </tr>
@@ -555,20 +555,20 @@
               <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Inspection:</td>
               <td class="p-1.5 border border-slate-800">
                 <select id="p2-inspection" class="select-clean font-semibold">
-                  <option value="Gross Caries" selected>Gross Caries (نخر سني عميق متقدم)</option>
-                  <option value="Defective Restoration">Defective Restoration (حشوة معيبة أو متسربة)</option>
-                  <option value="Food Impaction">Food Impaction (انحشار طعام مزمن)</option>
-                  <option value="Operculum / Pericoronitis">Operculum / Pericoronitis (قلنسوة لثوية ملتهبة حول التاج)</option>
-                  <option value="Crown Fracture">Crown Fracture (كسر في التاج السني)</option>
+                  <option value="Gross Caries" selected>Gross Caries</option>
+                  <option value="Defective Restoration">Defective Restoration</option>
+                  <option value="Food Impaction">Food Impaction</option>
+                  <option value="Operculum / Pericoronitis">Operculum / Pericoronitis</option>
+                  <option value="Crown Fracture">Crown Fracture</option>
                 </select>
               </td>
               <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Percussion (TTP):</td>
               <td class="p-1.5 border border-slate-800">
                 <select id="p2-ttp" class="select-clean font-semibold">
-                  <option value="Negative" selected>Negative (سلبي [-] - لا يوجد ألم بالقرع)</option>
-                  <option value="Vertical Positive">Vertical Positive (إيجابي عمودي [Vert +] - ألم ذروي)</option>
-                  <option value="Horizontal Positive">Horizontal Positive (إيجابي أفقي [Horiz +] - ألم رباطي/لثوي)</option>
-                  <option value="Both Positive">Both Positive (إيجابي عمودي وأفقي [Both +] - إصابة مختلطة)</option>
+                  <option value="Negative" selected>Negative</option>
+                  <option value="Vertical Positive">Vertical Positive</option>
+                  <option value="Horizontal Positive">Horizontal Positive</option>
+                  <option value="Both Positive">Both Positive</option>
                 </select>
               </td>
             </tr>
@@ -578,19 +578,19 @@
               <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Palpation (Apical):</td>
               <td class="p-1.5 border border-slate-800">
                 <select id="p2-palpation" class="select-clean font-semibold">
-                  <option value="Non-tender" selected>Non-tender (غير مؤلم عند الجس الذروي)</option>
-                  <option value="Tender">Tender (ألم عند جس ذروة السن)</option>
-                  <option value="Bony Expansion">Bony Expansion (توسع وبروز في الصفيحة العظمية)</option>
-                  <option value="Fluctuant Swelling">Fluctuant Swelling (تموج وتورم قيحي متجمع)</option>
+                  <option value="Non-tender" selected>Non-tender</option>
+                  <option value="Tender">Tender</option>
+                  <option value="Bony Expansion">Bony Expansion</option>
+                  <option value="Fluctuant Swelling">Fluctuant Swelling</option>
                 </select>
               </td>
               <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Mobility Grade:</td>
               <td class="p-1.5 border border-slate-800">
                 <select id="p2-mobility" class="select-clean font-semibold">
-                  <option value="Grade 0" selected>Grade 0 (حركة فسيولوجية طبيعية < 0.2 مم)</option>
-                  <option value="Grade I">Grade I (حركة أفقية طفيفة 0.2 - 1 مم)</option>
-                  <option value="Grade II">Grade II (حركة أفقية ملحوظة > 1 مم)</option>
-                  <option value="Grade III" class="text-red-700 font-bold">Grade III (حركة أفقية وعمودية شديدة)</option>
+                  <option value="Grade 0" selected>Grade 0</option>
+                  <option value="Grade I">Grade I</option>
+                  <option value="Grade II">Grade II</option>
+                  <option value="Grade III" class="text-red-700 font-bold">Grade III</option>
                 </select>
               </td>
             </tr>
@@ -601,22 +601,22 @@
               <td class="p-1.5 border border-slate-800">
                 <div class="flex items-center gap-1.5">
                   <select id="p2-vitality" class="select-clean font-semibold">
-                    <option value="Thermal: Vital">Thermal: Vital (حي يستجيب طبيعياً)</option>
-                    <option value="Hypersensitive">Hypersensitive (تحسس مفرط حاد ومستمر)</option>
-                    <option value="Non-vital / Necrotic" selected>Non-vital / Necrotic (متموت فاقد الحيوية)</option>
-                    <option value="EPT: Responded">EPT: Responded (استجابة إيجابية بالفحص الكهربائي)</option>
-                    <option value="EPT: No Response">EPT: No Response (لا استجابة بالفحص الكهربائي)</option>
+                    <option value="Thermal: Vital">Thermal: Vital</option>
+                    <option value="Hypersensitive">Hypersensitive</option>
+                    <option value="Non-vital / Necrotic" selected>Non-vital / Necrotic</option>
+                    <option value="EPT: Responded">EPT: Responded</option>
+                    <option value="EPT: No Response">EPT: No Response</option>
                   </select>
-                  <input type="text" id="p2-vitality-val" class="w-16 p-1 border border-slate-300 rounded text-[10px] text-center font-latin" placeholder="64" title="قراءة الفحص الكهربائي الاختيارية">
+                  <input type="text" id="p2-vitality-val" class="w-16 p-1 border border-slate-300 rounded text-[10px] text-center font-latin" placeholder="64" title="Optional Electric Pulp Test (EPT) Reading">
                 </div>
               </td>
               <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Occlusion / Arch:</td>
               <td class="p-1.5 border border-slate-800">
                 <select id="p2-occlusion" class="select-clean font-semibold">
-                  <option value="Normal Overlap" selected>Normal Overlap (إطباق وتراكب طبيعي Class I)</option>
-                  <option value="Open bite">Open bite (عضة مفتوحة موضعية)</option>
-                  <option value="Crossbite">Crossbite (عضة متصالبة دهليزية/لسانية)</option>
-                  <option value="Trauma from occlusion">Trauma from occlusion (رض إطباقي من الإطباق الزائد)</option>
+                  <option value="Normal Overlap" selected>Normal Overlap</option>
+                  <option value="Open bite">Open bite</option>
+                  <option value="Crossbite">Crossbite</option>
+                  <option value="Trauma from occlusion">Trauma from occlusion</option>
                 </select>
               </td>
             </tr>
@@ -629,21 +629,21 @@
                   <div class="sm:col-span-4 flex items-center gap-1">
                     <span class="text-[10px] font-bold text-slate-700 whitespace-nowrap">Image Type:</span>
                     <select id="p2-rad-type" class="select-clean font-bold">
-                      <option value="IOPA" selected>IOPA (أشعة ذروية داخل الفم)</option>
-                      <option value="OPG">OPG (بانوراما فكية كاملة)</option>
-                      <option value="Bitewing">Bitewing (أشعة بينية تاجية)</option>
-                      <option value="CBCT">CBCT (أشعة مقطعية ثلاثية الأبعاد)</option>
+                      <option value="IOPA" selected>IOPA</option>
+                      <option value="OPG">OPG</option>
+                      <option value="Bitewing">Bitewing</option>
+                      <option value="CBCT">CBCT</option>
                     </select>
                   </div>
                   <div class="sm:col-span-8 flex items-center gap-1">
                     <span class="text-[10px] font-bold text-slate-700 whitespace-nowrap">Findings:</span>
                     <select id="p2-rad-findings" class="select-clean font-semibold text-sky-950">
-                      <option value="Normal">Normal (مسافة رباط وصفيحة طبيعية)</option>
-                      <option value="Periapical Radiolucency" selected>Periapical Radiolucency (شفافية ذروية شعاعية)</option>
-                      <option value="Dilaceration">Dilaceration (انحناء وانعطاف حاد بالجذر)</option>
-                      <option value="Proximity to ID Canal">Proximity to ID Canal (ملاصقة لقناة العصب السنخي السفلي)</option>
-                      <option value="Maxillary Sinus proximity">Maxillary Sinus proximity (ملاصقة لجيب الفك العلوي)</option>
-                      <option value="Ankylosis">Ankylosis (التصاق سني عظمي وفقدان الرباط)</option>
+                      <option value="Normal">Normal</option>
+                      <option value="Periapical Radiolucency" selected>Periapical Radiolucency</option>
+                      <option value="Dilaceration">Dilaceration</option>
+                      <option value="Proximity to ID Canal">Proximity to ID Canal</option>
+                      <option value="Maxillary Sinus proximity">Maxillary Sinus proximity</option>
+                      <option value="Ankylosis">Ankylosis</option>
                     </select>
                   </div>
                 </div>
@@ -689,14 +689,14 @@
             <td colspan="3" class="p-1.5 border border-slate-800">
               <div class="flex flex-col sm:flex-row gap-2">
                 <select id="p2-diag-dropdown" class="select-clean sm:w-1/2 font-bold text-[#0f2d59]" onchange="if(this.value) document.getElementById('p2-diag-text').value = this.value;">
-                  <option value="Chronic Apical Periodontitis with Periapical Granuloma">Chronic Apical Periodontitis with Granuloma (التهاب ذروي مزمن)</option>
-                  <option value="Acute Dentoalveolar Abscess">Acute Dentoalveolar Abscess (خراج سنخي حاد)</option>
-                  <option value="Retained Root with Chronic Periapical Pathology">Retained Root with Periapical Pathology (جذر متبقي ملتهب)</option>
-                  <option value="Irreversible Pulpitis with Partial Necrosis">Irreversible Pulpitis with Partial Necrosis (التهاب لب غير راجع)</option>
-                  <option value="Pericoronitis of Impacted Mandibular 3rd Molar">Pericoronitis of Impacted 3rd Molar (التهاب تاجي لسن عقل)</option>
-                  <option value="Severe Periodontal Breakdown (Grade III Mobility)">Severe Periodontal Breakdown / Mobility (تخلخل عظمي ولثوي شديد)</option>
-                  <option value="Orthodontic Extraction for Arch Crowding">Orthodontic Extraction for Arch Crowding (قلع لدواعي التقويم)</option>
-                  <option value="Unrestorable Crown-Root Fracture">Unrestorable Crown-Root Fracture (كسر تاجي جذري غير قابل للعلاج)</option>
+                  <option value="Chronic Apical Periodontitis with Periapical Granuloma">Chronic Apical Periodontitis with Granuloma</option>
+                  <option value="Acute Dentoalveolar Abscess">Acute Dentoalveolar Abscess</option>
+                  <option value="Retained Root with Chronic Periapical Pathology">Retained Root with Periapical Pathology</option>
+                  <option value="Irreversible Pulpitis with Partial Necrosis">Irreversible Pulpitis with Partial Necrosis</option>
+                  <option value="Pericoronitis of Impacted Mandibular 3rd Molar">Pericoronitis of Impacted 3rd Molar</option>
+                  <option value="Severe Periodontal Breakdown (Grade III Mobility)">Severe Periodontal Breakdown / Mobility</option>
+                  <option value="Orthodontic Extraction for Arch Crowding">Orthodontic Extraction for Arch Crowding</option>
+                  <option value="Unrestorable Crown-Root Fracture">Unrestorable Crown-Root Fracture</option>
                 </select>
                 <input type="text" id="p2-diag-text" class="input-clean sm:w-1/2 font-bold font-latin" value="Chronic Apical Periodontitis with Periapical Granuloma">
               </div>
@@ -716,11 +716,11 @@
                   if(document.getElementById('p2-tp-operculectomy')) document.getElementById('p2-tp-operculectomy').checked = (val==='Operculectomy');
                   if(document.getElementById('p2-tp-referral')) document.getElementById('p2-tp-referral').checked = (val==='Referral / Endodontics');
                 ">
-                  <option value="Simple Extraction" selected>Simple Extraction (قلع سن بسيط بالكلابات والروافع)</option>
-                  <option value="Surgical Extraction">Surgical Extraction (قلع جراحي مع شريحة وفصل جذور)</option>
-                  <option value="Incision & Drainage">Incision & Drainage (شق وتصريف جراحي للخراج)</option>
-                  <option value="Operculectomy">Operculectomy (استئصال القلنسوة اللثوية فوق التاج)</option>
-                  <option value="Referral / Endodontics">Referral / Endodontics (تحويل لمعالجة لبية تحفظية)</option>
+                  <option value="Simple Extraction" selected>Simple Extraction</option>
+                  <option value="Surgical Extraction">Surgical Extraction</option>
+                  <option value="Incision & Drainage">Incision & Drainage</option>
+                  <option value="Operculectomy">Operculectomy</option>
+                  <option value="Referral / Endodontics">Referral / Endodontics</option>
                 </select>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[11px] pt-1 border-t border-slate-200">
@@ -756,12 +756,12 @@
                 <div class="flex items-center gap-1.5">
                   <span class="font-bold text-slate-700 whitespace-nowrap">Technique:</span>
                   <select id="p2-la-tech" class="select-clean font-semibold">
-                    <option value="Inferior Dental (ID) Block + Long Buccal" selected>Inferior Dental (ID) Block + Long Buccal (حصار العصب الفكي السفلي والشدقي)</option>
-                    <option value="Infiltration - Supraperiosteal">Infiltration - Supraperiosteal (حقن ارتشاحي فوق السمحاق)</option>
-                    <option value="Mental Nerve Block + Incisive">Mental Nerve Block + Incisive (حصار العصب الذقني والقاطعي)</option>
-                    <option value="Greater Palatine Nerve Block">Greater Palatine Nerve Block (حصار العصب الحنكي الكبير)</option>
-                    <option value="Nasopalatine Nerve Block">Nasopalatine Nerve Block (حصار العصب الحنفي الأنفي)</option>
-                    <option value="Intraligamentary">Intraligamentary (حقن ضمن الرباط السني)</option>
+                    <option value="Inferior Dental (ID) Block + Long Buccal" selected>Inferior Dental (ID) Block + Long Buccal</option>
+                    <option value="Infiltration - Supraperiosteal">Infiltration - Supraperiosteal</option>
+                    <option value="Mental Nerve Block + Incisive">Mental Nerve Block + Incisive</option>
+                    <option value="Greater Palatine Nerve Block">Greater Palatine Nerve Block</option>
+                    <option value="Nasopalatine Nerve Block">Nasopalatine Nerve Block</option>
+                    <option value="Intraligamentary">Intraligamentary</option>
                   </select>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -770,8 +770,8 @@
                     <option value="Lidocaine 2% with 1:80,000 Adrenaline (1 Cartridge - 1.8ml)" selected>Lidocaine 2% with 1:80,000 Adrenaline (1 Cartridge - 1.8ml)</option>
                     <option value="Lidocaine 2% with 1:80,000 Adrenaline (2 Cartridges - 3.6ml)">Lidocaine 2% with 1:80,000 Adrenaline (2 Cartridges - 3.6ml)</option>
                     <option value="Articaine 4% with 1:100,000 Adrenaline (Septanest 1.7ml)">Articaine 4% with 1:100,000 Adrenaline (Septanest 1.7ml)</option>
-                    <option value="Mepivacaine 3% Plain (بدون مقبض وعائي)">Mepivacaine 3% Plain (بدون مقبض وعائي - لمرضى القلب والضغط)</option>
-                    <option value="Bupivacaine 0.5% with Adrenaline">Bupivacaine 0.5% with Adrenaline (تخدير ممتد المفعول)</option>
+                    <option value="Mepivacaine 3% Plain">Mepivacaine 3% Plain</option>
+                    <option value="Bupivacaine 0.5% with Adrenaline">Bupivacaine 0.5% with Adrenaline</option>
                   </select>
                 </div>
               </div>
@@ -902,15 +902,7 @@
 
       const renderQuad = (container, teeth) => {
         if (!container) return;
-        container.innerHTML = teeth.map(tNum => `
-          <div class="tooth-box group" data-tooth-num="${tNum}" title="سن #${tNum}">
-            <span class="text-[10px] font-bold text-slate-600 font-latin">${tNum}</span>
-            <svg class="w-6 h-6 tooth-crown" viewBox="0 0 24 24" fill="#ffffff" stroke="#64748b" stroke-width="1.5">
-              <path d="M7 2h10c2 0 3 1.5 3 3.5 0 2-1 4.5-2 9.5-1 4.5-3 7-6 7s-5-2.5-6-7C5 10 4 5.5 4 3.5 4 1.5 5 2 7 2z"/>
-            </svg>
-            <span class="text-[8px] tooth-status-lbl text-slate-400 font-latin">Sound</span>
-          </div>
-        `).join('');
+        container.innerHTML = teeth.map (tNum => ` <div class="tooth box group" data tooth num="${tNum}" title=" #${tNum}"> <span class="text [ px] font bold text slate font latin">${tNum}< span> <svg class="w h tooth crown" viewBox=" " fill="#ffffff" stroke="# b" stroke width=" "> <path d="M h c s C z" > < svg> <span class="text [ px] tooth status lbl text slate font latin">Sound< span> < div> `).join('');
       };
 
       renderQuad(document.getElementById('p2-odont-ur'), upperRight);
@@ -1109,8 +1101,8 @@
           id: 'CS-AQ-PAGE2-01',
           sheetId: 'omfs-ext-01',
           deptId: 'omfs',
-          sheetTitle: 'طبلة جراحة الفم (كلية القبس - الصفحة الثانية)',
-          patientName: 'مريض فحص الجراحة (Page 2)',
+          sheetTitle: 'Oral Surgery Case Sheet',
+          patientName: 'Oral Surgery Patient (Page 2)',
           chiefComplaint: page2Data.diagnosis,
           supervisorScore: `${totalScore} / 10`,
           supervisorNotes: page2Data.notes,
@@ -1121,12 +1113,12 @@
 
         const res = await window.EDentalSupabase.saveCase(payload);
         if (res.source === 'supabase') {
-          alert('تم الحفظ بنجاح محلياً وسحابياً في سوبابيس! 🟢☁️ (الدرجة الإجمالية: ' + totalScore + ' / 10)');
+          alert('Saved successfully locally and to the cloud! 🟢☁️ (Total Score: ' + totalScore + ' / 10)');
           return;
         }
       }
 
-      alert('تم حفظ بيانات الصفحة الثانية (Page 2) بنجاح محلياً! (الدرجة الإجمالية: ' + totalScore + ' / 10)');
+      alert('Page 2 data saved locally successfully! (Total Score: ' + totalScore + ' / 10)');
     }
 
     // Auto-load previously saved data and init
