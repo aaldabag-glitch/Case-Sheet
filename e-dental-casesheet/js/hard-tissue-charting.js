@@ -294,7 +294,7 @@
       root.innerHTML = `
         <div class="space-y-2.5 text-xs font-latin text-left" dir="ltr">
           <!-- 5 Category Summary Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-5 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 print:grid-cols-5 gap-2">
             ${CATEGORIES.map((cat) => {
               const selected = sortTeeth(Array.from(state[cat.key]));
               const q = getQuadValues(cat.key);

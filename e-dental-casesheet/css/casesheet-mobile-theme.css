@@ -218,10 +218,76 @@ body.emt-casesheet-body .legacy-sheet-toolbar {
 }
 
 /* ==========================================================================
-   MOBILE PHONE OPTIMIZATION (<= 768px) — ULTRA-CLEAR, ZERO OVERFLOW!
+   TABLET & IPAD OPTIMIZATION (641px - 1024px) — PORTRAIT & LANDSCAPE
+   Keeps structured multi-column clinical tables intact with touch-friendly
+   sizing, generous padding, and zero horizontal clipping on iPads & Android Tabs.
+   ========================================================================== */
+@media screen and (min-width: 641px) and (max-width: 1024px) {
+  .emt-sheet-wrapper {
+    max-width: 100% !important;
+    padding: 0 16px !important;
+    margin-top: 14px !important;
+  }
+
+  body.emt-casesheet-body .page-container {
+    padding: 18px 18px !important;
+    border-radius: 18px !important;
+  }
+
+  .emt-app-topbar-inner,
+  .emt-app-pills-bar,
+  .emt-mobile-print-dock-inner {
+    max-width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  /* Comfortable touch-friendly inputs on iPad & Tablet */
+  body.emt-casesheet-body .page-container > div:first-child > div {
+    min-width: 0 !important;
+  }
+  body.emt-casesheet-body .page-container > div:first-child select {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  body.emt-casesheet-body .select-clean,
+  body.emt-casesheet-body .input-clean,
+  body.emt-casesheet-body select,
+  body.emt-casesheet-body input[type="text"],
+  body.emt-casesheet-body input[type="number"],
+  body.emt-casesheet-body textarea {
+    font-size: 13px !important;
+    min-height: 36px !important;
+    padding: 6px 9px !important;
+  }
+
+  body.emt-casesheet-body input[type="checkbox"] {
+    width: 17px !important;
+    height: 17px !important;
+  }
+
+  body.emt-casesheet-body table.sheet-table td,
+  body.emt-casesheet-body table.sheet-table th {
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+  }
+
+  body.emt-casesheet-body .odontogram-scroll-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .emt-mobile-print-dock-inner .emt-print-primary-btn {
+    max-width: 340px;
+  }
+}
+
+/* ==========================================================================
+   MOBILE PHONE OPTIMIZATION (<= 640px) — ULTRA-CLEAR, ZERO OVERFLOW!
    Transforms cramped multi-column A4 tables into crisp vertical cards!
    ========================================================================== */
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 640px) {
   .emt-sheet-wrapper {
     padding: 0 8px !important;
     margin-top: 10px !important;
