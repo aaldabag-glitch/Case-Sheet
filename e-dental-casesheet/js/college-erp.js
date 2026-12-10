@@ -3353,6 +3353,9 @@ function saveCaseEvaluationSheet() {
 
   writeErpDb(db);
   syncPushCase(c);
+  if (typeof syncPushCaseToCloud === 'function') {
+    syncPushCaseToCloud(c);
+  }
   closeCaseEvaluationSheetModal();
   renderInstructorDashboard();
   alert(`✅ تم حفظ التقييم واعتماد الدرجة (${formattedMark} / 10) للطالب ${c.studentName} بنجاح!\n\nيمكنك الآن رفع الدرجات المعتمدة إلى العمادة عبر زر "رفع الدرجات المعتمدة إلى العمادة 📤".`);
@@ -3392,6 +3395,9 @@ function handleSaveEvaluationSubmit(event) {
 
   writeErpDb(db);
   syncPushCase(c);
+  if (typeof syncPushCaseToCloud === 'function') {
+    syncPushCaseToCloud(c);
+  }
   closeEvalCaseModal();
   renderInstructorDashboard();
   unlockBtn();
@@ -3723,6 +3729,10 @@ async function syncPushStudents(studentsList) {
 }
 
 async function syncPushCase(c) {
+  if (!c || !c.id) return;
+  if (typeof syncPushCaseToCloud === 'function') {
+    syncPushCaseToCloud(c);
+  }
   const client = getErpSupabaseClient();
   if (!client) return;
   try {
@@ -5426,8 +5436,24 @@ async function syncPullCasesFromCloud() {
           cloudCases.forEach(cc => {
             const idx = db.cases.findIndex(c => c.id === cc.id);
             if (idx > -1) {
-              db.cases[idx] = { ...db.cases[idx], ...cc };
-              modified = true;
+              const local = db.cases[idx];
+              const localEvaluated = local.status === 'Approved' && local.assignedMark && local.assignedMark !== '-' && local.assignedMark !== 'Pending';
+              const cloudEvaluated = cc.status === 'Approved' && cc.assignedMark && cc.assignedMark !== '-' && cc.assignedMark !== 'Pending';
+              const localTime = local.evaluatedAt ? Date.parse(local.evaluatedAt) : 0;
+              const cloudTime = cc.evaluatedAt ? Date.parse(cc.evaluatedAt) : 0;
+
+              if (localEvaluated && !cloudEvaluated) {
+                // Never let a stale Pending cloud record revert a locally evaluated case; re-push local to cloud
+                syncPushCaseToCloud(local);
+              } else if (localEvaluated && cloudEvaluated && localTime > cloudTime) {
+                // Keep newer local evaluation & sync it up
+                syncPushCaseToCloud(local);
+              } else if (local.forwardedToDean && !cc.forwardedToDean) {
+                syncPushCaseToCloud(local);
+              } else {
+                db.cases[idx] = { ...local, ...cc };
+                modified = true;
+              }
             } else {
               db.cases.push(cc);
               modified = true;
