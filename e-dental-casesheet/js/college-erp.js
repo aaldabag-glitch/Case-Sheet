@@ -3133,6 +3133,18 @@ function openCaseEvaluationSheetModal(caseId, readOnlyMode = false) {
     </div>
   `;
 
+  const medHistoryText = (sd.medicationsNotes && sd.medicationsNotes.trim() && !/medically fit/i.test(sd.medicationsNotes))
+    ? sd.medicationsNotes.trim()
+    : (Array.isArray(sd.medicalAlerts) && sd.medicalAlerts.length > 0
+      ? [sd.medicalAlerts.join('، '), (sd.medications && !/^none/i.test(sd.medications) ? sd.medications : '')].filter(Boolean).join(' | ')
+      : (sd.medicalHistory && sd.medicalHistory.trim() && !/fit|none/i.test(sd.medicalHistory)
+        ? sd.medicalHistory.trim()
+        : ''));
+  const hasSystemicAlert = Boolean(medHistoryText);
+
+  const ht = sd.hardTissue || {};
+  const hasHardTissue = Boolean(ht.missing || ht.caries || ht.roots || ht.mob || ht.rct);
+
   const odontCount = sd.odontogramData ? Object.keys(sd.odontogramData).length : 0;
   const odontListHtml = odontCount > 0
     ? Object.entries(sd.odontogramData).map(([tooth, info]) => `
@@ -3140,7 +3152,10 @@ function openCaseEvaluationSheetModal(caseId, readOnlyMode = false) {
           #${escapeCaseEvalHtml(tooth)}: ${escapeCaseEvalHtml(info?.condition || '-')}
         </span>
       `).join(' ')
-    : '<span class="text-xs text-slate-500">لم تُحدد أسنان إضافية على المخطط</span>';
+    : '';
+
+  const hpi = sd.hpi || null;
+  const rxList = Array.isArray(sd.prescription) ? sd.prescription : [];
 
   const filledSheetSection = hasFullData ? `
     <div class="space-y-3">
@@ -3149,42 +3164,112 @@ function openCaseEvaluationSheetModal(caseId, readOnlyMode = false) {
         <span class="text-[11px] text-emerald-300 font-latin">${escapeCaseEvalHtml(sd.template || 'CLINICAL SHEET')}</span>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <!-- Patient Biography -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
         ${infoField('اسم المريض', c.patientName)}
         ${infoField('العمر / الجنس', [sd.patientAge, sd.patientSex].filter(Boolean).join(' • ') || '-')}
         ${infoField('رقم الهاتف', sd.patientPhone || '-')}
+        ${infoField('العنوان / المهنة', [sd.patientAddress, sd.patientOccupation].filter(Boolean).join(' • ') || '-')}
         ${infoField('ضغط الدم (BP)', sd.bloodPressure || '-')}
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        ${infoField('الشكوى الرئيسية (Chief Complaint)', [sd.chiefComplaint, sd.chiefComplaintNotes].filter(Boolean).join(' — ') || c.chiefComplaint)}
-        ${infoField('التاريخ الطبي والأدوية (Medical Alerts)', [
-          Array.isArray(sd.medicalAlerts) && sd.medicalAlerts.length > 0 ? sd.medicalAlerts.join('، ') : 'لا توجد أمراض مزمنة معلنة (Fit)',
-          sd.medications
-        ].filter(Boolean).join(' | '))}
+      <!-- Chief Complaint & HPI Pain Analysis -->
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <div>
+          <span class="text-[11px] font-bold text-slate-500 block">الشكوى الرئيسية (Chief Complaint):</span>
+          <span class="text-xs font-black text-slate-900 block mt-0.5 break-words" dir="ltr">${escapeCaseEvalHtml([sd.chiefComplaint, sd.chiefComplaintNotes].filter(Boolean).join(' — ') || c.chiefComplaint || 'غير محدد')}</span>
+        </div>
+        ${hpi ? `
+          <div class="pt-2 border-t border-slate-200 font-latin text-left" dir="ltr">
+            <div class="text-[11px] font-extrabold ${hpi.painStatus === 'No Pain' ? 'text-emerald-700' : 'text-rose-700'} mb-1.5">
+              H.P.I. Pain Status: ${escapeCaseEvalHtml(hpi.painStatus || 'Pain Present')}
+            </div>
+            ${hpi.painStatus !== 'No Pain' ? `
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] bg-white p-2 rounded-lg border border-slate-200">
+                <div><span class="text-slate-500 font-bold">Site &amp; Radiation:</span> <strong>${escapeCaseEvalHtml(hpi.site || '—')}</strong></div>
+                <div><span class="text-slate-500 font-bold">Severity:</span> <strong>${escapeCaseEvalHtml(hpi.severity || '—')}</strong></div>
+                <div><span class="text-slate-500 font-bold">Onset:</span> <strong>${escapeCaseEvalHtml(hpi.onset || '—')}</strong></div>
+                <div><span class="text-slate-500 font-bold">Aggravating:</span> <strong>${escapeCaseEvalHtml(hpi.aggravating || '—')}</strong></div>
+                <div><span class="text-slate-500 font-bold">Duration:</span> <strong>${escapeCaseEvalHtml(hpi.duration || '—')}</strong></div>
+                <div><span class="text-slate-500 font-bold">Relieving:</span> <strong>${escapeCaseEvalHtml(hpi.relieving || '—')}</strong></div>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Medical History & Systemic Medications (Highlighted Alert if Diseases Exist!) -->
+      <div class="p-3 rounded-xl border ${hasSystemicAlert ? 'bg-rose-50/90 border-rose-300' : 'bg-emerald-50/70 border-emerald-200'}">
+        <span class="text-[11px] font-extrabold ${hasSystemicAlert ? 'text-rose-800' : 'text-emerald-800'} block mb-1">
+          ${hasSystemicAlert ? '⚠️ التاريخ الطبي والأدوية المزمنة (Medical History & Systemic Medications):' : '✅ التاريخ الطبي (Medical History):'}
+        </span>
+        <span class="text-xs font-black ${hasSystemicAlert ? 'text-rose-950' : 'text-emerald-950'} block break-words font-latin text-left" dir="ltr">
+          ${escapeCaseEvalHtml(hasSystemicAlert ? medHistoryText : 'Medically Fit — No Systemic Disease / No Current Medications')}
+        </span>
       </div>
 
       ${sd.template === 'OMFS' ? `
+        <!-- Hard Tissue Charting (Missing, Caries, Roots, Mobile, RCT) -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <span class="text-[11px] font-extrabold text-slate-700 block">مخطط الأسنان والنسج الصلبة (Dental Hard Tissue Charting):</span>
+          ${hasHardTissue ? `
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-latin text-left text-[11px]" dir="ltr">
+              <div class="p-2 rounded-lg bg-slate-100 border border-slate-300"><span class="text-[10px] font-bold text-slate-500 block">Missing</span><strong class="text-slate-900">${escapeCaseEvalHtml(ht.missing || '—')}</strong></div>
+              <div class="p-2 rounded-lg bg-amber-50 border border-amber-300"><span class="text-[10px] font-bold text-amber-700 block">Caries</span><strong class="text-amber-950">${escapeCaseEvalHtml(ht.caries || '—')}</strong></div>
+              <div class="p-2 rounded-lg bg-rose-50 border border-rose-300"><span class="text-[10px] font-bold text-rose-700 block">Retained Roots</span><strong class="text-rose-950">${escapeCaseEvalHtml(ht.roots || '—')}</strong></div>
+              <div class="p-2 rounded-lg bg-sky-50 border border-sky-300"><span class="text-[10px] font-bold text-sky-700 block">Mobile</span><strong class="text-sky-950">${escapeCaseEvalHtml(ht.mob || '—')}</strong></div>
+              <div class="p-2 rounded-lg bg-purple-50 border border-purple-300"><span class="text-[10px] font-bold text-purple-700 block">Root Canal (RCT)</span><strong class="text-purple-950">${escapeCaseEvalHtml(ht.rct || '—')}</strong></div>
+            </div>
+          ` : (odontListHtml ? `<div class="flex flex-wrap gap-1.5">${odontListHtml}</div>` : '<span class="text-xs text-slate-500">لم تُحدد أسنان في مخطط النسج الصلبة</span>')}
+        </div>
+
+        <!-- Detailed Examination of Target Tooth -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          ${infoField('السن المستهدف وحالته (Target Tooth)', [sd.targetTooth, sd.toothCondition].filter(Boolean).join(' — '))}
+          ${infoField('الفحص السريري للسن (Inspection & TTP)', [sd.inspection ? 'Inspection: ' + sd.inspection : '', sd.percussion ? 'TTP: ' + sd.percussion : '', sd.palpation ? 'Palpation: ' + sd.palpation : ''].filter(Boolean).join(' | ') || '-')}
+          ${infoField('حيوية اللب والحركة والأشعة', [sd.pulpVitality ? 'Vitality: ' + sd.pulpVitality : '', sd.mobility ? 'Mobility: ' + sd.mobility : '', sd.radiographFindings ? 'X-Ray: ' + sd.radiographFindings : ''].filter(Boolean).join(' | ') || '-')}
+        </div>
+
+        <!-- Diagnosis & Treatment Plan -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          ${infoField('السن المستهدف وحالته', [sd.targetTooth, sd.toothCondition].filter(Boolean).join(' — '))}
-          ${infoField('التشخيص التفريقي والنهائي', [sd.differentialDiagnosis, sd.diagnosis].filter(Boolean).join(' / '))}
+          ${infoField('التشخيص التفريقي (Differential Diagnosis)', sd.differentialDiagnosis || '-')}
+          ${infoField('التشخيص النهائي (Definitive Diagnosis)', sd.diagnosis || c.diagnosis || '-')}
           ${infoField('خطة العلاج والتخدير الموضعي', [sd.treatmentPlan, sd.laTechnique, sd.laAgent].filter(Boolean).join(' • '))}
         </div>
+
+        <!-- Prescribed Medications (Rx) -->
+        ${rxList.length > 0 ? `
+          <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5 font-latin text-left" dir="ltr">
+            <div class="text-xs font-extrabold text-teal-900">&#8478; Prescribed Medications / Prescription (${rxList.length}):</div>
+            <div class="space-y-1.5">
+              ${rxList.map((rx, idx) => `
+                <div class="p-2 rounded-lg bg-white border border-teal-200 text-[11px]">
+                  <div class="font-extrabold text-slate-900">${idx + 1}. ${escapeCaseEvalHtml(rx.drug)} <span class="text-sky-700">— ${escapeCaseEvalHtml(rx.strength)}</span></div>
+                  <div class="text-[10px] text-slate-600">${escapeCaseEvalHtml(rx.freq)} • ${escapeCaseEvalHtml(rx.duration)}</div>
+                  <div class="text-[10.5px] text-slate-800 mt-0.5"><strong>Sig:</strong> ${escapeCaseEvalHtml(rx.instructions)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Extraoral & Clinical Notes -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${infoField('الفحص خارج الفم (Extraoral & TMJ)', sd.extraoral ? `التناظر: ${sd.extraoral.symmetry || '-'} | العقد: ${sd.extraoral.lymphNodes || '-'} | المفصل: ${sd.extraoral.tmj || '-'} | الفتحة: ${sd.extraoral.mouthOpening || '-'}` : '-')}
-          ${infoField('الأشعة وملاحظات الطالب السريرية', [sd.radiographFindings, sd.notes].filter(Boolean).join(' — '))}
+          ${infoField('ملاحظات الطالب السريرية (Clinical Notes)', sd.notes || '-')}
         </div>
       ` : `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${infoField('التشخيص وخطة العلاج', [sd.diagnosis || c.diagnosis, sd.treatmentPlan].filter(Boolean).join(' • '))}
           ${infoField('ملاحظات الطالب السريرية', sd.notes || '-')}
         </div>
+        ${odontListHtml ? `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <span class="text-[11px] font-bold text-slate-500 block">مخطط الأسنان التفاعلي (Odontogram):</span>
+            <div class="flex flex-wrap gap-1.5">${odontListHtml}</div>
+          </div>
+        ` : ''}
       `}
-
-      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-        <span class="text-[11px] font-bold text-slate-500 block">مخطط الأسنان التفاعلي (Odontogram):</span>
-        <div class="flex flex-wrap gap-1.5">${odontListHtml}</div>
-      </div>
     </div>
   ` : `
     <div class="space-y-3">
