@@ -1891,13 +1891,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       return `
         <tr class="hover:bg-slate-50/70 transition-colors">
-          <td class="py-3 px-3 font-mono font-bold text-slate-800 font-latin">${escapeHtml(c.id || '-')}</td>
-          <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(c.patientName || '-')}</td>
-          <td class="py-3 px-3 text-slate-700">${escapeHtml(c.department || '-')}</td>
-          <td class="py-3 px-3 text-slate-600">${escapeHtml(c.instructorName || '-')}</td>
-          <td class="py-3 px-3 text-center font-bold text-teal-800 font-latin">${scoreStr}</td>
-          <td class="py-3 px-3 text-slate-500 font-latin">${dateStr}</td>
-          <td class="py-3 px-3 text-center">${badge}</td>
+          <td data-label="رمز الكيس" class="py-3 px-3 font-mono font-bold text-slate-800 font-latin">${escapeHtml(c.id || '-')}</td>
+          <td data-label="اسم المريض" class="py-3 px-3 font-bold text-slate-900">${escapeHtml(c.patientName || '-')}</td>
+          <td data-label="الفرع / العيادة" class="py-3 px-3 text-slate-700">${escapeHtml(c.department || '-')}</td>
+          <td data-label="الطبيب المشرف" class="py-3 px-3 text-slate-600">${escapeHtml(c.instructorName || '-')}</td>
+          <td data-label="الدرجة" class="py-3 px-3 text-center font-bold text-teal-800 font-latin">${scoreStr}</td>
+          <td data-label="التاريخ" class="py-3 px-3 text-slate-500 font-latin">${dateStr}</td>
+          <td data-label="حالة الاعتماد" class="py-3 px-3 text-center">${badge}</td>
         </tr>
       `;
     }).join('');
@@ -2017,16 +2017,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
       return `
         <tr class="hover:bg-slate-50/70 transition-colors">
-          <td class="py-3 px-3 font-bold text-slate-900">
-            ${escapeHtml(rec.examTitle || rec.subject || 'امتحان')}
-            ${qMeta}
+          <td data-label="الامتحان / التقييم" class="py-3 px-3 font-bold text-slate-900">
+            <div>
+              ${escapeHtml(rec.examTitle || rec.subject || 'امتحان')}
+              ${qMeta}
+            </div>
           </td>
-          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadgeClass}">${escapeHtml(rec.examType || 'امتحان')}</span></td>
-          <td class="py-3 px-3 text-slate-700 font-semibold">${escapeHtml(rec.subject || '-')}</td>
-          <td class="py-3 px-3 text-center">${scoreCell}</td>
-          <td class="py-3 px-3 text-center">${pctCell}</td>
-          <td class="py-3 px-3 text-slate-500 font-latin text-[11px]">${dateStr}</td>
-          <td class="py-3 px-3 text-center">${statusCell}</td>
+          <td data-label="النوع" class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadgeClass}">${escapeHtml(rec.examType || 'امتحان')}</span></td>
+          <td data-label="المادة / الفرع" class="py-3 px-3 text-slate-700 font-semibold">${escapeHtml(rec.subject || '-')}</td>
+          <td data-label="الدرجة" class="py-3 px-3 text-center">${scoreCell}</td>
+          <td data-label="النسبة" class="py-3 px-3 text-center">${pctCell}</td>
+          <td data-label="التاريخ" class="py-3 px-3 text-slate-500 font-latin text-[11px]">${dateStr}</td>
+          <td data-label="النتيجة" class="py-3 px-3 text-center">${statusCell}</td>
         </tr>
       `;
     }).join('');

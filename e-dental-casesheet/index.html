@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="icon" type="image/png" href="assets/favicon.png?v=20261210">
   <meta name="theme-color" content="#0284c7">
   <title>امتحاناتي • بوابة الطالب للامتحانات والعيادات السريرية</title>
   
@@ -120,6 +120,86 @@
     .hover\:bg-slate-800:hover {
       background-color: #075985 !important;
     }
+    /* Android & Mobile-First Ergonomics (360px - 640px) */
+    @media screen and (max-width: 640px) {
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+        min-height: 44px;
+      }
+      button, a {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      table.mobile-card-table,
+      table.mobile-card-table tbody {
+        display: block !important;
+        width: 100% !important;
+      }
+      table.mobile-card-table thead {
+        display: none !important;
+      }
+      table.mobile-card-table tr {
+        display: block !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        border: 1px solid rgba(14, 165, 233, 0.2) !important;
+        border-radius: 1.15rem !important;
+        padding: 0.85rem 1rem !important;
+        margin-bottom: 0.75rem !important;
+        box-shadow: 0 3px 12px -4px rgba(2, 132, 199, 0.12) !important;
+      }
+      table.mobile-card-table td {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 0.75rem !important;
+        width: 100% !important;
+        padding: 0.5rem 0 !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+        text-align: left !important;
+        white-space: normal !important;
+      }
+      table.mobile-card-table td:last-child {
+        border-bottom: none !important;
+        padding-bottom: 0.15rem !important;
+      }
+      table.mobile-card-table td[data-label]::before {
+        content: attr(data-label);
+        font-weight: 800;
+        color: #64748b;
+        font-size: 0.75rem;
+        flex-shrink: 0;
+        text-align: right;
+      }
+      table.mobile-card-table td[colspan] {
+        display: block !important;
+        text-align: center !important;
+        border-bottom: none !important;
+      }
+      /* Stack embedded Case Sheet biography table cleanly on phones */
+      table.bio-mobile-stack,
+      table.bio-mobile-stack tbody,
+      table.bio-mobile-stack tr {
+        display: block !important;
+        width: 100% !important;
+        border: none !important;
+      }
+      table.bio-mobile-stack td {
+        display: block !important;
+        width: 100% !important;
+        border: none !important;
+        padding: 0.3rem 0.2rem !important;
+      }
+      table.bio-mobile-stack td.bg-slate-100 {
+        background: transparent !important;
+        color: #0369a1 !important;
+        font-size: 0.72rem !important;
+        padding-bottom: 0.1rem !important;
+        padding-top: 0.5rem !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-900 min-h-screen flex flex-col selection:bg-sky-100 selection:text-sky-900 overflow-x-hidden">
@@ -131,7 +211,7 @@
         
         <!-- Platform Logo & Identity (Right in RTL) -->
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-          <img src="assets/emtihanati-logo.png" alt="شعار امتحاناتي" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full shadow-md shadow-sky-500/25 ring-2 ring-sky-300/70 bg-white object-cover shrink-0">
+          <img src="assets/emtihanati-logo.png?v=20261210" alt="شعار امتحاناتي" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full shadow-md shadow-sky-500/25 ring-2 ring-sky-300/70 bg-white object-cover shrink-0">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="text-sm sm:text-lg md:text-xl font-black bg-gradient-to-l from-sky-600 to-emerald-600 bg-clip-text text-transparent tracking-tight leading-tight truncate">امتحاناتي</h1>
@@ -407,7 +487,7 @@
       </div>
 
       <!-- Detailed Clinical Records Table -->
-      <div class="glass-card rounded-[28px] p-6 space-y-4 overflow-hidden">
+      <div class="glass-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-4 overflow-hidden">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center">
@@ -421,7 +501,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-right text-xs">
+          <table class="mobile-card-table w-full text-right text-xs">
             <thead>
               <tr class="border-b border-slate-200/80 text-slate-500 font-bold bg-slate-50/70">
                 <th class="py-3 px-3">رمز الكيس</th>
@@ -481,7 +561,7 @@
       </div>
 
       <!-- 2. HISTORICAL GRADES ARCHIVE (سجل الدرجات السابقة) -->
-      <div class="glass-card rounded-[28px] p-6 space-y-4 overflow-hidden">
+      <div class="glass-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-4 overflow-hidden">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -495,7 +575,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-right text-xs">
+          <table class="mobile-card-table w-full text-right text-xs">
             <thead>
               <tr class="border-b border-slate-200/80 text-slate-500 font-bold bg-slate-50/70">
                 <th class="py-3 px-3">اسم التقييم / الامتحان</th>
@@ -529,40 +609,40 @@
     <!-- Backdrop -->
     <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs modal-backdrop transition-opacity"></div>
 
-    <div class="min-h-full flex items-center justify-center p-3 sm:p-6">
-      <div class="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden modal-dialog modal-content flex flex-col max-h-[92vh]">
+    <div class="min-h-full flex items-center justify-center p-1.5 sm:p-6">
+      <div class="relative w-full max-w-5xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden modal-dialog modal-content flex flex-col max-h-[96dvh] sm:max-h-[92vh]">
         
         <!-- Modal Top Bar -->
-        <div class="px-6 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300">
-              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+        <div class="px-4 py-3.5 sm:px-6 sm:py-4 bg-gradient-to-r from-sky-900 via-sky-800 to-emerald-800 text-white flex flex-wrap items-center justify-between gap-2 border-b border-sky-900 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-emerald-200 shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-sky-300 font-latin" id="modal-sheet-code">CODE-00</span>
-                <span class="text-slate-400 text-xs">•</span>
-                <h3 class="text-base font-extrabold text-white" id="modal-sheet-title">عنوان الكيس شيت</h3>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-bold text-sky-200 font-latin" id="modal-sheet-code">CODE-00</span>
+                <span class="text-sky-300 text-xs">•</span>
+                <h3 class="text-sm sm:text-base font-extrabold text-white truncate" id="modal-sheet-title">عنوان الكيس شيت</h3>
               </div>
-              <p class="text-[11px] text-slate-300 font-latin" id="modal-sheet-en">Department Title</p>
+              <p class="text-[10px] sm:text-[11px] text-sky-100/80 font-latin truncate" id="modal-sheet-en">Department Title</p>
             </div>
           </div>
 
-          <div class="flex items-center gap-3">
-            <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-lg font-medium" id="modal-req-badge">
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="hidden sm:inline-block text-xs bg-emerald-500/25 text-emerald-100 border border-emerald-300/35 px-2.5 py-1 rounded-lg font-medium" id="modal-req-badge">
               متطلب سريري
             </span>
-            <span class="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-lg text-slate-200 font-latin" id="modal-case-id">
+            <span class="text-[11px] font-mono bg-white/15 px-2 py-1 rounded-lg text-white font-latin" id="modal-case-id">
               #CS-2026-0000
             </span>
-            <button id="modal-close-btn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
+            <button id="modal-close-btn" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
 
         <!-- Modal Body (Scrollable) -->
-        <div class="p-6 overflow-y-auto space-y-6 flex-1 text-slate-900 text-right">
+        <div class="p-3 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 flex-1 text-slate-900 text-right">
           
           <!-- Department Context Banner -->
           <div class="p-3.5 bg-sky-50/70 rounded-2xl border border-sky-200/80 flex items-center justify-between">
@@ -617,43 +697,43 @@
               <div class="border-2 border-slate-800 p-4 sm:p-5 rounded-xl bg-white shadow-xs">
                 
                 <!-- Master College & Department Header -->
-                <div class="grid grid-cols-12 items-center border-b-2 border-slate-800 pb-3 mb-3 gap-2">
-                  <div class="col-span-4 text-right">
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center border-b-2 border-slate-800 pb-3 mb-3 gap-2.5">
+                  <div class="sm:col-span-4 text-center sm:text-right">
                     <h3 class="text-xs font-black text-slate-900 font-latin uppercase">AL-QABAS PRIVATE COLLEGE</h3>
                     <p class="text-[11px] font-bold text-slate-700 font-latin">Department of Dentistry</p>
                     <p class="text-[10px] font-semibold text-slate-500 font-latin">Oral & Maxillofacial Surgery Branch</p>
                   </div>
-                  <div class="col-span-5 text-center">
+                  <div class="sm:col-span-5 text-center">
                     <h2 class="text-xs sm:text-sm font-black text-[#0f2d59] font-latin uppercase">ORAL & MAXILLOFACIAL SURGERY EXAMINATION</h2>
                     <p class="text-[10px] font-bold text-slate-600 font-latin">Dental Charting & Clinical Case Record (Undergraduate Training)</p>
                     <span class="inline-block border-b-2 border-red-600 px-3 py-0.5 text-xs font-black text-red-600 font-latin tracking-wider uppercase">
                       COMPLETE CLINICAL EXAMINATION RECORD
                     </span>
                   </div>
-                  <div class="col-span-3 text-left font-latin text-[10px] space-y-1">
+                  <div class="sm:col-span-3 text-center sm:text-left font-latin text-[11px] sm:text-[10px] space-y-1.5 bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-xl">
                     <div><span class="font-bold">Academic Year:</span> 2026–2027</div>
                     <div><span class="font-bold">Patient File:</span> <span class="font-bold text-sky-700">AQ-2026-841</span></div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center justify-center sm:justify-start gap-1 flex-wrap">
                       <span class="font-bold">Clinic No:</span>
-                      <select class="p-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold">
+                      <select class="p-1 sm:p-0.5 bg-white sm:bg-slate-100 border border-slate-300 rounded text-xs sm:text-[10px] font-bold max-w-full">
                         <option>Clinic 01</option>
                         <option selected>Clinic 02 (Chair 14)</option>
                         <option>Clinic 03</option>
                       </select>
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center justify-center sm:justify-start gap-1">
                       <span class="font-bold">Date:</span>
-                      <input type="text" id="p2-date" class="w-20 p-0.5 border border-slate-300 rounded text-[10px] font-bold text-center" value="21 / 09 / 2026">
+                      <input type="text" id="p2-date" class="w-24 sm:w-20 p-1 sm:p-0.5 border border-slate-300 rounded text-xs sm:text-[10px] font-bold text-center" value="21 / 09 / 2026">
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center justify-center sm:justify-start gap-1">
                       <span class="font-bold">Group:</span>
-                      <input type="text" id="p2-group" class="w-16 p-0.5 border border-slate-300 rounded text-[10px] font-bold text-center" value="Group B3">
+                      <input type="text" id="p2-group" class="w-24 sm:w-16 p-1 sm:p-0.5 border border-slate-300 rounded text-xs sm:text-[10px] font-bold text-center" value="Group B3">
                     </div>
                   </div>
                 </div>
 
               <!-- Patient Biography with Smart Dropdowns -->
-              <table class="sheet-table mb-3 text-xs w-full border border-slate-800">
+              <table class="sheet-table bio-mobile-stack mb-3 text-xs w-full border border-slate-800">
                 <tbody>
                   <tr>
                     <td class="w-28 font-bold bg-slate-100 p-1.5 border border-slate-800">Patient Name:</td>
@@ -2290,7 +2370,7 @@
   <footer class="mt-auto bg-gradient-to-l from-sky-50/90 via-white to-emerald-50/90 border-t border-sky-200/80 py-5 text-sky-900/75 text-xs overflow-hidden">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
       <div class="flex items-center gap-2.5">
-        <img src="assets/emtihanati-logo.png" alt="امتحاناتي" class="w-8 h-8 rounded-full shadow-xs ring-1 ring-sky-300 bg-white shrink-0">
+        <img src="assets/emtihanati-logo.png?v=20261210" alt="امتحاناتي" class="w-8 h-8 rounded-full shadow-xs ring-1 ring-sky-300 bg-white shrink-0">
         <div class="min-w-0">
           <p class="font-black text-sky-900 leading-tight">تطبيق امتحاناتي • منظومة الامتحانات والعيادات التعليمية لطب الأسنان</p>
           <p class="text-[10px] text-sky-700/70 font-latin leading-tight">Emtihanati • Clinical &amp; Exams Information System 2026–2027</p>
@@ -2387,7 +2467,7 @@
   <script src="js/supabase.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/app.js?v=20261203_grading_tab_v3"></script>
-  <script src="js/mcq-exam-system.js?v=20261203_grading_tab_v3"></script>
+  <script src="js/app.js?v=20261210_play_ready"></script>
+  <script src="js/mcq-exam-system.js?v=20261210_play_ready"></script>
 </body>
 </html>
