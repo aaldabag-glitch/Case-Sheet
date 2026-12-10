@@ -607,32 +607,24 @@
 
   </main>
 
-  <!-- Floating / Compact App Download Strip (Auto-hidden inside installed App) -->
+  <!-- Compact 1-Tap App Install Strip (Auto-hidden inside installed App) -->
   <div id="stu-app-download-banner" class="max-w-6xl mx-auto px-4 sm:px-6 mb-4">
     <div class="p-3.5 rounded-2xl bg-gradient-to-l from-emerald-50 via-teal-50 to-sky-50 border border-teal-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
       <div class="flex items-center gap-3">
         <img src="assets/emtihanati-logo.png" alt="امتحاناتي" class="w-10 h-10 rounded-xl shadow-xs shrink-0">
         <div>
-          <div class="text-xs sm:text-sm font-black text-slate-900">تطبيق «امتحاناتي» للهاتف (Android &amp; iOS)</div>
-          <div class="text-[11px] font-semibold text-slate-600">ثبّت التطبيق على هاتفك للدخول السريع بالـ NFC وأداء الامتحانات والكيس شيت بسهولة</div>
+          <div class="text-xs sm:text-sm font-black text-slate-900">ثبّت تطبيق «امتحاناتي» (App) على هاتفك</div>
+          <div class="emt-install-ready-badge text-[11px] font-bold text-emerald-700">تثبيت فوري بضغطة واحدة بدون ملفات APK وبمزامنة كاملة</div>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-        <a href="downloads/emtihanati.apk" download="Emtihanati.apk" class="flex-1 sm:flex-initial px-4 py-2.5 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-black shadow-sm flex items-center justify-center gap-1.5 transition-all">
+        <button type="button" onclick="window.installEmtihanatiApp && window.installEmtihanatiApp()" class="flex-1 sm:flex-initial px-5 py-2.5 bg-gradient-to-l from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-700 hover:to-sky-700 text-white rounded-xl text-xs font-black shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer">
           <span>📲</span>
-          <span>تحميل تطبيق الأندرويد</span>
-        </a>
+          <span>تثبيت التطبيق الآن (App)</span>
+        </button>
       </div>
     </div>
   </div>
-  <script>
-    (function(){
-      try {
-        const inApp = !!(window.AndroidNativeNfc || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone);
-        if (inApp) document.getElementById('stu-app-download-banner')?.classList.add('hidden');
-      } catch(e){}
-    })();
-  </script>
 
   <!-- ========================================================================
        INTERACTIVE DIGITAL CASE SHEET MODAL / WORKSPACE (الطبلة الإلكترونية)
@@ -2349,5 +2341,6 @@
       }
     });
   </script>
+  <script src="js/pwa-install.js?v=20261210_pwa"></script>
 </body>
 </html>

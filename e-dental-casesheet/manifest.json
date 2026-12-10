@@ -1,13 +1,23 @@
 {
+  "id": "/e-dental-casesheet/college-portal.html",
   "name": "امتحاناتي — بوابة الامتحانات والكيس شيت السريري",
   "short_name": "امتحاناتي",
+  "description": "منصة الامتحانات الإلكترونية والكيس شيت السريري لطب الأسنان مع بطاقة NFC.",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "/e-dental-casesheet/college-portal.html",
-  "scope": "/",
+  "scope": "/e-dental-casesheet/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ecfeff",
   "theme_color": "#059669",
   "icons": [
+    {
+      "src": "/e-dental-casesheet/assets/emtihanati-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/e-dental-casesheet/assets/emtihanati-logo.png",
       "sizes": "512x512",
