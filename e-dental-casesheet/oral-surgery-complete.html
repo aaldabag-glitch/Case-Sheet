@@ -616,48 +616,7 @@
             <tr>
               <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800 text-red-700">Target Tooth #:</td>
               <td class="w-2/6 p-1.5 border border-slate-800">
-                <select id="p2-target-tooth" class="select-clean font-bold text-[#0f2d59]">
-                  <optgroup label="Lower Right Quadrant (الفك السفلي يمين)">
-                    <option value="48">#48 - Lower Right 3rd Molar / Wisdom (ضرس العقل سفلي يمين)</option>
-                    <option value="47">#47 - Lower Right 2nd Molar (الرحى الثانية السفلية يمين)</option>
-                    <option value="46" selected>#46 - Lower Right 1st Molar (الرحى الأولى السفلية يمين)</option>
-                    <option value="45">#45 - Lower Right 2nd Premolar (الضاحك الثاني سفلي يمين)</option>
-                    <option value="44">#44 - Lower Right 1st Premolar (الضاحك الأول سفلي يمين)</option>
-                    <option value="43">#43 - Lower Right Canine (الناب سفلي يمين)</option>
-                    <option value="42">#42 - Lower Right Lateral Incisor (الرباعية السفلية يمين)</option>
-                    <option value="41">#41 - Lower Right Central Incisor (الثنية السفلية يمين)</option>
-                  </optgroup>
-                  <optgroup label="Lower Left Quadrant (الفك السفلي يسار)">
-                    <option value="31">#31 - Lower Left Central Incisor (الثنية السفلية يسار)</option>
-                    <option value="32">#32 - Lower Left Lateral Incisor (الرباعية السفلية يسار)</option>
-                    <option value="33">#33 - Lower Left Canine (الناب سفلي يسار)</option>
-                    <option value="34">#34 - Lower Left 1st Premolar (الضاحك الأول سفلي يسار)</option>
-                    <option value="35">#35 - Lower Left 2nd Premolar (الضاحك الثاني سفلي يسار)</option>
-                    <option value="36">#36 - Lower Left 1st Molar (الرحى الأولى السفلية يسار)</option>
-                    <option value="37">#37 - Lower Left 2nd Molar (الرحى الثانية السفلية يسار)</option>
-                    <option value="38">#38 - Lower Left 3rd Molar / Wisdom (ضرس العقل سفلي يسار)</option>
-                  </optgroup>
-                  <optgroup label="Upper Right Quadrant (الفك العلوي يمين)">
-                    <option value="18">#18 - Upper Right 3rd Molar / Wisdom (ضرس العقل علوي يمين)</option>
-                    <option value="17">#17 - Upper Right 2nd Molar (الرحى الثانية العلوية يمين)</option>
-                    <option value="16">#16 - Upper Right 1st Molar (الرحى الأولى العلوية يمين)</option>
-                    <option value="15">#15 - Upper Right 2nd Premolar (الضاحك الثاني علوي يمين)</option>
-                    <option value="14">#14 - Upper Right 1st Premolar (الضاحك الأول علوي يمين)</option>
-                    <option value="13">#13 - Upper Right Canine (الناب علوي يمين)</option>
-                    <option value="12">#12 - Upper Right Lateral Incisor (الرباعية العلوية يمين)</option>
-                    <option value="11">#11 - Upper Right Central Incisor (الثنية العلوية يمين)</option>
-                  </optgroup>
-                  <optgroup label="Upper Left Quadrant (الفك العلوي يسار)">
-                    <option value="21">#21 - Upper Left Central Incisor (الثنية العلوية يسار)</option>
-                    <option value="22">#22 - Upper Left Lateral Incisor (الرباعية العلوية يسار)</option>
-                    <option value="23">#23 - Upper Left Canine (الناب علوي يسار)</option>
-                    <option value="24">#24 - Upper Left 1st Premolar (الضاحك الأول علوي يسار)</option>
-                    <option value="25">#25 - Upper Left 2nd Premolar (الضاحك الثاني علوي يسار)</option>
-                    <option value="26">#26 - Upper Left 1st Molar (الرحى الأولى العلوية يسار)</option>
-                    <option value="27">#27 - Upper Left 2nd Molar (الرحى الثانية العلوية يسار)</option>
-                    <option value="28">#28 - Upper Left 3rd Molar / Wisdom (ضرس العقل علوي يسار)</option>
-                  </optgroup>
-                </select>
+                <div id="complete-target-tooth-mount"></div>
               </td>
               <td class="w-1/6 font-bold bg-slate-100 p-1.5 border border-slate-800">Tooth Condition:</td>
               <td class="w-2/6 p-1.5 border border-slate-800">
@@ -1037,7 +996,7 @@
     })();
   </script>
   <script src="js/medical-history-engine.js?v=20261210_med_en"></script>
-  <script src="js/hard-tissue-charting.js?v=20261210_htc"></script>
+  <script src="js/hard-tissue-charting.js?v=20261210_htc2"></script>
   <script>
     if (window.MedicalHistoryEngine) {
       window.MedicalHistoryEngine.mount('complete-medical-history-mount', {
@@ -1047,6 +1006,9 @@
     if (window.HardTissueCharting) {
       window.HardTissueCharting.mount('complete-hard-tissue-mount', {
         idPrefix: 'p2'
+      });
+      window.HardTissueCharting.mountTargetTooth('complete-target-tooth-mount', {
+        inputId: 'p2-target-tooth'
       });
     }
   </script>

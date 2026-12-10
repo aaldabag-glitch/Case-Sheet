@@ -304,9 +304,258 @@
     };
   }
 
+  const QUAD_LABEL = {
+    UR: 'Upper Right',
+    UL: 'Upper Left',
+    LR: 'Lower Right',
+    LL: 'Lower Left'
+  };
+
+  const TOOTH_NAME = {
+    '1': 'Central Incisor',
+    '2': 'Lateral Incisor',
+    '3': 'Canine',
+    '4': '1st Premolar',
+    '5': '2nd Premolar',
+    '6': '1st Molar',
+    '7': '2nd Molar',
+    '8': '3rd Molar / Wisdom',
+    'A': 'Primary Central Incisor',
+    'B': 'Primary Lateral Incisor',
+    'C': 'Primary Canine',
+    'D': 'Primary 1st Molar',
+    'E': 'Primary 2nd Molar'
+  };
+
+  function formatToothFull(sym) {
+    if (!sym || sym.length < 3) return sym || '';
+    const q = sym.slice(0, 2);
+    const num = sym.slice(2);
+    const qName = QUAD_LABEL[q] || q;
+    const tName = TOOTH_NAME[num] || '';
+    return tName ? `${sym} — ${qName} ${num} (${tName})` : `${sym} — ${qName} ${num}`;
+  }
+
+  function ensureTargetModal() {
+    let modal = document.getElementById('htc-target-tooth-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'htc-target-tooth-modal';
+    modal.className = 'fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5 no-print font-latin';
+    modal.setAttribute('dir', 'ltr');
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl border-2 border-[#0f2d59] w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden text-left">
+        <div class="bg-gradient-to-r from-[#0f2d59] to-rose-700 text-white px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] font-bold text-rose-200 uppercase tracking-wider">Offending / Target Tooth Selection</div>
+            <h3 class="text-sm sm:text-base font-extrabold">Select Target Tooth (UR / UL / LR / LL)</h3>
+          </div>
+          <button type="button" id="htc-tm-close-x" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-lg flex items-center justify-center" aria-label="Close">×</button>
+        </div>
+        <div id="htc-tm-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div id="htc-tm-preview" class="text-[11px] font-bold text-[#0f2d59] truncate">Select one or more offending teeth</div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="htc-tm-clear" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Clear</button>
+            <button type="button" id="htc-tm-done" class="px-4 py-1.5 rounded-lg bg-[#0f2d59] hover:bg-slate-800 text-white text-xs font-bold">Done ✓</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    const hide = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    modal.querySelector('#htc-tm-close-x').addEventListener('click', hide);
+    modal.querySelector('#htc-tm-done').addEventListener('click', hide);
+    modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) hide();
+    });
+    return modal;
+  }
+
+  function mountTargetTooth(containerId, options = {}) {
+    const root = document.getElementById(containerId);
+    if (!root) return null;
+
+    const inputId = options.inputId || 'p2-target-tooth';
+    const selected = new Set(options.initial || []);
+    let showPrimary = false;
+
+    function getValueString() {
+      const arr = sortTeeth(Array.from(selected));
+      if (!arr.length) return '';
+      if (arr.length === 1) return formatToothFull(arr[0]);
+      return arr.map((s) => `${s} (${QUAD_LABEL[s.slice(0, 2)]} ${s.slice(2)})`).join(' + ');
+    }
+
+    function syncInput(fireChange) {
+      const inp = document.getElementById(inputId);
+      if (inp) {
+        inp.value = getValueString();
+        if (fireChange) inp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    function renderTargetModal() {
+      const modal = ensureTargetModal();
+      const body = modal.querySelector('#htc-tm-body');
+      const preview = modal.querySelector('#htc-tm-preview');
+      const clearBtn = modal.querySelector('#htc-tm-clear');
+      const arr = sortTeeth(Array.from(selected));
+
+      preview.textContent = arr.length
+        ? `Selected: ${arr.map(formatToothFull).join('  •  ')}`
+        : 'No target tooth selected — click any tooth symbol below';
+
+      const renderQuad = (qCode, label, syms) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-extrabold text-slate-600 mb-1.5 flex items-center justify-between">
+            <span>${label}</span>
+            <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[#0f2d59]">${qCode}</span>
+          </div>
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+            ${syms.map((sym) => {
+              const isSel = selected.has(sym);
+              return `
+                <label class="flex flex-col items-center justify-center py-1.5 px-1 rounded-lg border cursor-pointer select-none transition ${isSel ? 'bg-rose-600 text-white border-rose-700 shadow-sm scale-[1.03]' : 'bg-white text-slate-800 border-slate-300 hover:bg-rose-50 hover:border-rose-400'}" title="${formatToothFull(sym)}">
+                  <input type="checkbox" class="htc-tm-cb hidden" data-sym="${sym}" ${isSel ? 'checked' : ''}>
+                  <span class="text-[11px] font-extrabold">${sym}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200">
+          <span class="text-[11px] font-bold text-slate-600">Choose one or more target teeth (e.g., UR1 = Upper Right 1, LR6 = Lower Right 6):</span>
+          <button type="button" id="htc-tm-prim" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border ${showPrimary ? 'bg-teal-600 text-white border-teal-700' : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'}">
+            ${showPrimary ? 'Primary Teeth (A–E) ✓' : '+ Primary Teeth (A–E)'}
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${renderQuad('UR', 'Upper Right Quadrant', PERMANENT_QUADRANTS.UR)}
+          ${renderQuad('UL', 'Upper Left Quadrant', PERMANENT_QUADRANTS.UL)}
+          ${renderQuad('LR', 'Lower Right Quadrant', PERMANENT_QUADRANTS.LR)}
+          ${renderQuad('LL', 'Lower Left Quadrant', PERMANENT_QUADRANTS.LL)}
+        </div>
+        ${showPrimary ? `
+          <div class="pt-2 border-t border-dashed border-slate-300 space-y-2">
+            <div class="text-[10px] font-extrabold text-teal-800 uppercase">Primary / Deciduous Teeth (A–E)</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${renderQuad('UR', 'Primary Upper Right', PRIMARY_QUADRANTS.UR)}
+              ${renderQuad('UL', 'Primary Upper Left', PRIMARY_QUADRANTS.UL)}
+              ${renderQuad('LR', 'Primary Lower Right', PRIMARY_QUADRANTS.LR)}
+              ${renderQuad('LL', 'Primary Lower Left', PRIMARY_QUADRANTS.LL)}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      body.querySelectorAll('.htc-tm-cb').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const sym = cb.dataset.sym;
+          if (selected.has(sym)) selected.delete(sym);
+          else selected.add(sym);
+          renderButton();
+          syncInput(true);
+          renderTargetModal();
+        });
+      });
+
+      const primBtn = body.querySelector('#htc-tm-prim');
+      if (primBtn) {
+        primBtn.addEventListener('click', () => {
+          showPrimary = !showPrimary;
+          renderTargetModal();
+        });
+      }
+
+      clearBtn.onclick = () => {
+        selected.clear();
+        renderButton();
+        syncInput(true);
+        renderTargetModal();
+      };
+    }
+
+    function openModal() {
+      const modal = ensureTargetModal();
+      renderTargetModal();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderButton() {
+      const arr = sortTeeth(Array.from(selected));
+      root.innerHTML = `
+        <div class="font-latin text-left" dir="ltr">
+          <input type="hidden" id="${inputId}" value="${getValueString().replace(/"/g, '&quot;')}">
+          <div class="flex items-center gap-1">
+            <button type="button" class="htc-target-open w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-md border text-[11px] font-bold transition text-left ${arr.length ? 'border-rose-400 bg-rose-50/70 text-[#0f2d59]' : 'border-slate-300 bg-slate-50 text-slate-600 hover:border-[#0f2d59]'}">
+              <span class="truncate">
+                ${arr.length === 1
+                  ? formatToothFull(arr[0])
+                  : arr.length > 1
+                    ? `${arr.length} Teeth: ${arr.join(', ')}`
+                    : 'Select Target Tooth (e.g., UR1, LR6)...'}
+              </span>
+              <span class="shrink-0 text-[9px] px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-700 no-print">▼ Select</span>
+            </button>
+            ${arr.length ? `<button type="button" class="htc-target-clear px-1.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold no-print" title="Clear">✕</button>` : ''}
+          </div>
+          ${arr.length > 1 ? `
+            <div class="flex flex-wrap gap-1 mt-1">
+              ${arr.map((sym) => `
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold">
+                  <span>${sym}</span>
+                  <button type="button" class="htc-target-rm no-print leading-none hover:opacity-75" data-sym="${sym}">×</button>
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      root.querySelector('.htc-target-open')?.addEventListener('click', openModal);
+      root.querySelector('.htc-target-clear')?.addEventListener('click', () => {
+        selected.clear();
+        renderButton();
+        syncInput(true);
+      });
+      root.querySelectorAll('.htc-target-rm').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selected.delete(btn.dataset.sym);
+          renderButton();
+          syncInput(true);
+        });
+      });
+    }
+
+    renderButton();
+    syncInput(false);
+
+    return {
+      open: openModal,
+      getSelected: () => sortTeeth(Array.from(selected)),
+      setTooth: (sym) => {
+        selected.clear();
+        if (sym) selected.add(sym);
+        renderButton();
+        syncInput(true);
+      }
+    };
+  }
+
   window.HardTissueCharting = {
     PERMANENT_QUADRANTS,
     PRIMARY_QUADRANTS,
-    mount
+    formatToothFull,
+    mount,
+    mountTargetTooth
   };
 })();
