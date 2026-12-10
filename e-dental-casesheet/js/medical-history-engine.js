@@ -1,5 +1,5 @@
 /**
- * Interactive Medical History, Disease-Linked Medications & Oral Surgery Clinical Notes Engine
+ * Interactive Medical History, Disease-Linked Medications & Oral Surgery Clinical Notes Engine (English)
  * Supports multi-disease selection (checkbox dropdown), per-disease medications, and clickable
  * evidence-based Oral Surgery clinical interaction notes (modal reader).
  */
@@ -9,141 +9,137 @@
   const CONDITIONS = [
     {
       id: 'diabetes',
-      nameAr: 'داء السكري',
       nameEn: 'Diabetes Mellitus',
       category: 'Endocrine',
       risk: 'high',
       statuses: [
-        'Controlled (مسيطر عليه — HbA1c < 7%)',
-        'Uncontrolled / High Sugar (غير مسيطر عليه — RBS > 200 mg/dL)',
-        'Type 1 — Insulin Dependent (النوع الأول — معتمد على الإنسولين)',
-        'Type 2 — Oral Hypoglycemics (النوع الثاني — حبوب خافضة للسكر)',
-        'Gestational Diabetes (سكري الحمل)'
+        'Controlled (HbA1c < 7%, RBS 70–200 mg/dL)',
+        'Uncontrolled / Hyperglycemic (RBS > 200 mg/dL)',
+        'Type 1 — Insulin Dependent (IDDM)',
+        'Type 2 — Oral Hypoglycemics (NIDDM)',
+        'Gestational Diabetes'
       ],
       medications: [
         'Metformin (Glucophage)',
         'Insulin (Rapid / Basal / Mixed)',
-        'Glibenclamide / Glimepiride (Amaryl)',
-        'Sitagliptin / Vildagliptin (DPP-4i)',
-        'Empagliflozin / Dapagliflozin (SGLT2i)',
-        'Diet Controlled Only (حمية غذائية فقط)'
+        'Glibenclamide / Glimepiride (Sulfonylureas)',
+        'Sitagliptin / Vildagliptin (DPP-4 Inhibitors)',
+        'Empagliflozin / Dapagliflozin (SGLT2 Inhibitors)',
+        'Diet Controlled Only'
       ],
       note: {
-        summary: 'يؤثر السكري مباشرةً على التئام الجروح ومقاومة العدوى، كما يُعرّض المريض لهبوط سكر الدم الحاد (Hypoglycemia) أثناء القلع.',
+        summary: 'Diabetes impairs wound healing and host immunity, and places the patient at risk of acute hypoglycemia in the dental chair during oral surgery.',
         risks: [
-          'تأخر التئام الجرح (Delayed Healing) وزيادة احتمالية الالتهاب السنخي والعدوى البكتيرية بعد القلع.',
-          'خطر هبوط سكر الدم المفاجئ (Hypoglycemia) على كرسي الأسنان خاصة لدى مستخدمي الإنسولين أو السلفونيل يوريا إذا لم يتناول المريض وجبته.',
-          'ارتفاع خطر النزف أو العدوى الفطرية والالتهابات الحادة في الحالات غير المسيطر عليها.'
+          'Delayed wound healing, alveolar osteitis (dry socket), and increased risk of post-extraction bacterial or fungal infection.',
+          'Acute hypoglycemia on the dental chair—especially in patients on Insulin or Sulfonylureas who skipped a meal.',
+          'Severe post-operative infection or ketoacidosis in poorly controlled patients.'
         ],
         preOp: [
-          'قياس السكر العشوائي (RBS) قبل القلع: الآمن للقلع الروتيني عادةً بين 70 – 200 mg/dL (و HbA1c أقل من 7–8%).',
-          'إذا كان السكر غير مسيطر عليه (> 250–300 mg/dL أو وجود كيتونات) يُؤجّل القلع الاختياري ويُحال للطبيب الباطني.',
-          'جدولة الموعد صباحاً بعد أن يتناول المريض فطوره وجرعته الدوائية المعتادة.'
+          'Check Random Blood Sugar (RBS) before extraction: safe routine range is 70–200 mg/dL (HbA1c < 7–8%).',
+          'Defer elective extraction and refer to physician if RBS > 250–300 mg/dL or ketones/symptoms are present.',
+          'Schedule a short morning appointment after the patient has eaten breakfast and taken their usual medication.'
         ],
-        anesthesia: 'يفضّل استخدام التخدير الموضعي مع أدرينالين بتركيز منخفض (1:100,000) بجرعات محسوبة في المريض المسيطر عليه؛ وتجنب الجرعات العالية من الأدرينالين في غير المسيطر عليه لأنها ترفع سكر الدم.',
+        anesthesia: 'Lidocaine 2% with 1:100,000 Epinephrine is safe in controlled diabetics in standard doses; avoid excessive epinephrine in poorly controlled cases as it elevates blood glucose.',
         drugs: [
-          'توفير مصدر سكر سريع (عصير محلى أو جلوكوز) بجانب كرسي الأسنان للطوارئ.',
-          'المضاد الحيوي الوقائي/العلاجي يُصرف عند وجود عدوى حادة أو في السكري غير المسيطر عليه تماماً (مثل Amoxicillin أو Clindamycin عند التحسس).',
-          'الحذر مع الستيرويدات (تُرفع السكر) ومع الأسبرين/NSAIDs بجرعات عالية مع بعض خافضات السكر الفموية.'
+          'Keep a fast-acting oral glucose source (sweet juice / glucose gel) chairside for emergency hypoglycemia.',
+          'Prescribe prophylactic/therapeutic antibiotics (e.g., Amoxicillin, or Clindamycin if allergic) when active infection is present or glycemic control is poor.',
+          'Use caution with systemic corticosteroids (raise blood glucose) and high-dose Aspirin/NSAIDs with certain oral hypoglycemics.'
         ],
-        postOp: 'عناية فائقة بالنظافة الفموية، تعليمات واضحة للأكل الطري لمنع هبوط السكر بعد القلع، ومتابعة الجرح خلال 48–72 ساعة.'
+        postOp: 'Reinforce strict oral hygiene, provide soft-diet guidance so the patient does not skip meals, and review healing within 48–72 hours.'
       }
     },
     {
       id: 'hypertension',
-      nameAr: 'ارتفاع ضغط الدم',
       nameEn: 'Hypertension',
       category: 'Cardiovascular',
       risk: 'high',
       statuses: [
-        'Controlled on Medication (مسيطر عليه بالدواء — أقل من 140/90)',
-        'Stage 1–2 Elevated (مرتفع متوسط — 140/90 إلى 179/109)',
-        'Uncontrolled / Hypertensive Crisis (مرتفع جداً ≥ 180/110 — يُؤجّل القلع)',
-        'Borderline / White-Coat (مرتفع مؤقتاً بسبب التوتر)'
+        'Controlled on Medication (< 140/90 mmHg)',
+        'Stage 1–2 Elevated (140/90 – 179/109 mmHg)',
+        'Uncontrolled / Hypertensive Crisis (≥ 180/110 mmHg — Defer)',
+        'Borderline / White-Coat Hypertension'
       ],
       medications: [
         'Amlodipine (Calcium Channel Blocker)',
         'Losartan / Valsartan (ARBs)',
-        'Lisinopril / Captopril / Enalapril (ACEi)',
+        'Lisinopril / Captopril / Enalapril (ACE Inhibitors)',
         'Bisoprolol / Atenolol / Propranolol (Beta-Blockers)',
         'Hydrochlorothiazide / Furosemide (Diuretics)',
-        'Irregular / Not Taking Meds (غير منتظم على العلاج)'
+        'Irregular / Non-Compliant with Medication'
       ],
       note: {
-        summary: 'ارتفاع الضغط غير المسيطر عليه مع التوتر والأدرينالين قد يؤدي إلى نزف شديد ما بعد القلع أو أزمة قلبية/سكتة دماغية على كرسي الأسنان.',
+        summary: 'Uncontrolled hypertension combined with surgical stress and epinephrine can trigger severe post-extraction bleeding, hypertensive crisis, myocardial ischemia, or stroke.',
         risks: [
-          'نزف مطوّل بعد القلع نتيجة ارتفاع الضغط الوعائي.',
-          'خطر حدوث أزمة ارتفاع ضغط حادة (Hypertensive Crisis) أو ذبحة صدرية بسبب الألم والتوتر.',
-          'هبوط ضغط انتصابي (Orthostatic Hypotension) عند النهوض السريع من الكرسي بسبب أدوية الضغط.'
+          'Prolonged post-extraction hemorrhage due to elevated vascular pressure.',
+          'Acute hypertensive crisis, angina, or cerebrovascular event triggered by pain and anxiety.',
+          'Orthostatic hypotension (dizziness/syncope) when rising rapidly from the dental chair due to antihypertensives.'
         ],
         preOp: [
-          'قياس ضغط الدم قبل البدء: إذا كان ≥ 180/110 mmHg يُمنع القلع الاختياري فوراً ويُحال للطبيب الباطني.',
-          'التأكد من أخذ المريض دواء الضغط في موعده صباحاً وتقليل التوتر (Stress Reduction Protocol).'
+          'Measure blood pressure before treatment: if BP ≥ 180/110 mmHg, defer elective extraction immediately and refer to physician.',
+          'Confirm the patient took their morning antihypertensive dose and apply a Stress Reduction Protocol.'
         ],
-        anesthesia: 'الحد الأقصى للأدرينالين هو 0.04 mg (أي لا يزيد عن 2 كاربول Lidocaine 2% مع 1:100,000 Epinephrine) مع السحب قبل الحقن (Aspiration)؛ وتجنب الأدرينالين مع Beta-Blockers غير الانتقائية (مثل Propranolol) واستخدام Plain Mepivacaine 3% عند الحاجة.',
+        anesthesia: 'Limit Epinephrine to a maximum of 0.04 mg (max 2 cartridges of 2% Lidocaine with 1:100,000 Epinephrine) with slow aspiration. Avoid epinephrine with non-selective Beta-Blockers (e.g., Propranolol); use 3% Plain Mepivacaine when indicated.',
         drugs: [
-          'تجنب الإكثار من NSAIDs (مثل Ibuprofen / Diclofenac) لأكثر من 3–4 أيام لأنها ترفع الضغط وتُضعف فعالية ACEi/ARBs/Beta-Blockers؛ يُفضّل Paracetamol.',
-          'ملاحظة تضخم اللثة الدوائي لدى مستخدمي Amlodipine/Nifedipine.'
+          'Avoid prolonged NSAIDs (> 3–4 days, e.g., Ibuprofen/Diclofenac) as they elevate BP and antagonize ACEi/ARBs/Beta-Blockers; prefer Paracetamol.',
+          'Note possible drug-induced gingival hyperplasia in patients taking Amlodipine or Nifedipine.'
         ],
-        postOp: 'رفع الكرسي تدريجياً قبل وقوف المريض، التأكد من توقف النزف تماماً (Pressure Pack / Surgicel) قبل المغادرة.'
+        postOp: 'Raise the chair slowly before standing, and verify complete hemostasis (pressure pack / Surgicel) prior to dismissal.'
       }
     },
     {
       id: 'bleeding',
-      nameAr: 'اضطرابات النزف / مميعات الدم',
       nameEn: 'Bleeding Disorders & Anticoagulants',
       category: 'Hematologic',
       risk: 'critical',
       statuses: [
-        'On Antiplatelet Therapy (يتناول مميع صفائح — أسبرين / بلافيكس)',
-        'On Anticoagulant Therapy (يتناول مضاد تخثر — وارفارين / DOACs)',
-        'Hemophilia A / B (نزف وراثي — هيموفيليا)',
-        'von Willebrand Disease / Thrombocytopenia (نقص صفائح أو فون فيليبراند)',
-        'History of Prolonged Post-Extraction Bleeding (نزف مطوّل سابق)'
+        'On Antiplatelet Therapy (Aspirin / Clopidogrel)',
+        'On Anticoagulant Therapy (Warfarin / DOACs)',
+        'Hemophilia A or B',
+        'von Willebrand Disease / Thrombocytopenia',
+        'History of Prolonged Post-Extraction Bleeding'
       ],
       medications: [
         'Aspirin 75–100 mg (Low Dose)',
         'Clopidogrel (Plavix)',
-        'Dual Antiplatelet (Aspirin + Plavix)',
+        'Dual Antiplatelet Therapy (Aspirin + Plavix)',
         'Warfarin (Coumadin)',
         'Apixaban / Rivaroxaban / Dabigatran (DOACs)',
         'Heparin / Enoxaparin (Clexane)',
         'Factor VIII / IX Replacement'
       ],
       note: {
-        summary: 'القلع الجراحي قد يسبب نزفاً خطيراً ومستمراً ما لم تُفحص عوامل التخثر وتُطبق وسائل الإرقاء الموضعي بدقة، مع عدم إيقاف المميعات عشوائياً دون استشارة طبيب القلب.',
+        summary: 'Dental extraction can cause life-threatening hemorrhage unless coagulation status is verified and local hemostatic measures are prepared; never discontinue blood thinners without physician approval.',
         risks: [
-          'نزف حاد ومستمر (Post-Extraction Hemorrhage) وتكوّن ورم دموي (Hematoma) في قاع الفم قد يهدد مجرى التنفس عند حقن الإحصار العصبي.',
-          'خطر الجلطة القاتلة إذا أوقف المريض Aspirin أو Warfarin أو Plavix من تلقاء نفسه بدون موافقة طبيبه.'
+          'Severe prolonged post-extraction hemorrhage and deep floor-of-mouth hematoma (airway risk) after nerve blocks.',
+          'Fatal thromboembolism/stroke if the patient stops Aspirin, Warfarin, or Clopidogrel without cardiologist approval.'
         ],
         preOp: [
-          'لمستخدمي Warfarin: فحص INR قبل القلع بـ 24–72 ساعة — القلع البسيط آمن عادةً إذا كان INR ≤ 3.0 – 3.5 مع إرقاء موضعي ممتاز.',
-          'لمرضى الصفائح أو الهيموفيليا: فحص CBC (Platelets > 50,000) و PT/PTT واستشارة طبيب أمراض الدم لتعويض العامل الناقص.',
-          'لا يُوقف الأسبرين (75–100mg) للقلع البسيط؛ يُكتفى بوسائل الإرقاء الموضعي.'
+          'For Warfarin: check INR within 24–72 hours prior to surgery—simple extraction is generally safe at INR ≤ 3.0–3.5 with thorough local hemostasis.',
+          'For thrombocytopenia or hemophilia: check CBC (Platelets > 50,000), PT/PTT, and coordinate factor replacement with hematologist.',
+          'Do NOT stop low-dose Aspirin (75–100 mg) for routine simple extractions; rely on local hemostatic measures.'
         ],
-        anesthesia: 'يُفضّل التخدير بالارتشاح الموضعي (Infiltration) أو Intraligamentary؛ وتجنب Inferior Alveolar Nerve Block في حالات النزف الشديد (الهيموفيليا غير المعوضة أو INR مرتفع جداً) لتفادي النزف العميق.',
+        anesthesia: 'Prefer local infiltration or intraligamentary anesthesia; avoid Inferior Alveolar Nerve Block in severe coagulopathies (unreplaced hemophilia or very high INR) to prevent deep space hematoma.',
         drugs: [
-          'يُمنع تماماً صرف Aspirin أو NSAIDs (Ibuprofen / Diclofenac / Naproxen) لأنها تزيد النزف وتتداخل مع Warfarin؛ يُصرف Paracetamol فقط.',
-          'تجنب Metronidazole و Erythromycin/Clarithromycin مع Warfarin لأنها ترفع الـ INR بشدة.',
-          'تجهيز Tranexamic Acid 4.8% للمضمضة أو بلل الشاش.'
+          'Strictly AVOID Aspirin and NSAIDs (Ibuprofen, Diclofenac, Naproxen) due to bleeding risk and Warfarin interaction; prescribe Paracetamol only.',
+          'Avoid Metronidazole and Macrolides (Erythromycin/Clarithromycin) in Warfarin patients as they markedly elevate INR.',
+          'Prepare 4.8% Tranexamic Acid mouthwash or gauze soak.'
         ],
-        postOp: 'إرقاء موضعي إلزامي: Gelfoam أو Surgicel داخل السنخ، خياطة الجرح (Figure-of-8 Suture)، عضّ على شاش مبلل بحمض الترانيكساميك لمدة 30–45 دقيقة، وعدم مغادرة المريض قبل التأكد من توقف النزف.'
+        postOp: 'Mandatory local hemostasis: pack socket with Gelfoam/Surgicel, place figure-of-8 sutures, apply firm pressure with Tranexamic-acid-soaked gauze for 30–45 min, and confirm complete clot stability before dismissal.'
       }
     },
     {
       id: 'cardiac',
-      nameAr: 'أمراض القلب والشرايين والصمامات',
-      nameEn: 'Cardiac / IHD / Valvular Disease',
+      nameEn: 'Cardiovascular / IHD / Valvular Disease',
       category: 'Cardiovascular',
       risk: 'critical',
       statuses: [
-        'Stable Angina / Controlled IHD (ذبحة صدرية مستقرة)',
-        'Recent MI or Stent (< 6 Months — جلطة أو شبكة حديثة — يُؤجّل القلع)',
-        'Prosthetic Heart Valve / Past Infective Endocarditis (صمام صناعي — يحتاج وقاية)',
-        'Heart Failure / Arrhythmia / Pacemaker (قصور قلب أو منظم ضربات)'
+        'Stable Angina / Controlled IHD',
+        'Recent MI or Coronary Stent (< 6 Months — Defer Elective Surgery)',
+        'Prosthetic Heart Valve / History of Infective Endocarditis',
+        'Heart Failure / Arrhythmia / Pacemaker'
       ],
       medications: [
-        'Nitroglycerin (Angised / Spray)',
+        'Nitroglycerin (Sublingual Tablets / Spray)',
         'Aspirin / Clopidogrel (Plavix)',
         'Atorvastatin / Rosuvastatin (Statins)',
         'Bisoprolol / Carvedilol (Beta-Blockers)',
@@ -151,147 +147,143 @@
         'Warfarin / DOACs'
       ],
       note: {
-        summary: 'تتطلب حالات القلب بروتوكول تقليل التوتر، تقييد الأدرينالين، وتحديد الحاجة للمضاد الحيوي الوقائي (IE Prophylaxis) قبل أي إجراء دموي.',
+        summary: 'Cardiac patients require strict stress reduction, epinephrine limitation, chairside nitroglycerin availability, and evaluation for Infective Endocarditis (IE) antibiotic prophylaxis.',
         risks: [
-          'حدوث ذبحة صدرية (Angina) أو احتشاء عضلة القلب أثناء القلع بسبب الألم والتوتر.',
-          'التهاب شغاف القلب الجرثومي (Infective Endocarditis) لدى أصحاب الصمامات الصناعية أو تاريخ IE سابق.',
-          'تداخل أجهزة الكي الكهربائي أو الـ Ultrasonic مع منظم ضربات القلب (Pacemaker).'
+          'Acute angina attack, myocardial infarction, or arrhythmia precipitated by surgical pain and anxiety.',
+          'Infective Endocarditis (IE) in patients with prosthetic valves, previous IE, or unrepaired cyanotic congenital heart disease.',
+          'Electromagnetic interference with older pacemakers from electrosurgery or ultrasonic devices.'
         ],
         preOp: [
-          'تأجيل القلع الاختياري لمدة 6 أشهر بعد الجلطة القلبية (MI) أو زراعة الشبكة التاجية، والتنسيق مع طبيب القلب.',
-          'إحضار بخاخ/حبوب Nitroglycerin الخاصة بالمريض ووضعها بمتناول اليد أثناء الجلسة.',
-          'الوقاية من التهاب الشغاف (AHA Guidelines): Amoxicillin 2g فموياً قبل القلع بـ 30–60 دقيقة (أو Clindamycin 600mg / Azithromycin 500mg عند التحسس من البنسلين) للحالات عالية الخطورة فقط (صمام صناعي، IE سابق، عيوب خلقية مزرقة).'
+          'Defer elective oral surgery for 6 months following Myocardial Infarction (MI) or coronary stent placement; obtain cardiologist clearance.',
+          'Keep the patient’s sublingual Nitroglycerin immediately accessible on the bracket table.',
+          'AHA IE Prophylaxis (high-risk cardiac conditions only): Amoxicillin 2g PO 30–60 min pre-op (or Clindamycin 600mg / Azithromycin 500mg if penicillin-allergic).'
         ],
-        anesthesia: 'تخدير عميق بدون ألم مع تحديد الأدرينالين بحد أقصى 0.04 mg (كاربولان كحد أقصى 1:100,000) والحقن البطيء مع Aspiration.',
+        anesthesia: 'Achieve profound pain control while limiting Epinephrine to max 0.04 mg (max 2 cartridges of 1:100,000) with careful aspiration.',
         drugs: [
-          'تجنب Macrolides (Erythromycin/Clarithromycin) مع Digoxin أو Statins أو Amiodarone.',
-          'تجنب NSAIDs في قصور القلب أو مع مميعات الدم.'
+          'Avoid Macrolides (Erythromycin/Clarithromycin) with Digoxin, Statins, or Amiodarone (toxicity/arrhythmia risk).',
+          'Avoid NSAIDs in heart failure or patients on anticoagulants/antiplatelets.'
         ],
-        postOp: 'جلسات قصيرة مريحة صباحاً، إرقاء موضعي ممتاز، ومراقبة العلامات الحيوية.'
+        postOp: 'Keep appointments short and morning-scheduled, ensure meticulous local hemostasis, and monitor vital signs.'
       }
     },
     {
       id: 'asthma',
-      nameAr: 'الربو القصبي / أمراض التنفس',
       nameEn: 'Bronchial Asthma & COPD',
       category: 'Respiratory',
       risk: 'moderate',
       statuses: [
-        'Mild Intermittent Controlled (ربو خفيف مسيطر عليه)',
-        'Moderate Persistent on Inhalers (ربو متوسط يستخدم بخاخات يومياً)',
-        'Severe / Recent Attack or Steroid-Dependent (شديد أو نوبة قريبة)'
+        'Mild Intermittent — Well Controlled',
+        'Moderate Persistent — Daily Inhalers',
+        'Severe / Recent Exacerbation or Steroid-Dependent'
       ],
       medications: [
         'Salbutamol / Albuterol Inhaler (Ventolin)',
         'Budesonide / Fluticasone Inhaler (Symbicort / Seretide)',
         'Montelukast (Singulair)',
         'Theophylline',
-        'Oral Prednisolone (Steroids)'
+        'Oral Prednisolone (Systemic Steroids)'
       ],
       note: {
-        summary: 'التوتر أو بعض الأدوية (مثل الأسبرين والـ NSAIDs والسلفايت في البنج) قد تُطلق نوبة ربو حادة (Bronchospasm) على كرسي الأسنان.',
+        summary: 'Surgical stress, sulfite preservatives in local anesthetics, or Aspirin/NSAIDs can precipitate an acute bronchospasm attack in the dental chair.',
         risks: [
-          'نوبة ضيق تنفس وصفير حادة أثناء القلع بسبب التوتر أو استنشاق غبار/سوائل.',
-          'تحفيز نوبة ربو دوائية (Aspirin-Exacerbated Respiratory Disease) عند وصف NSAIDs أو أسبرين.'
+          'Acute asthma attack (wheezing, dyspnea, hypoxia) triggered by anxiety, dust, or fluid aspiration.',
+          'Aspirin-Exacerbated Respiratory Disease (AERD) triggered by Aspirin or NSAIDs.'
         ],
         preOp: [
-          'التأكد من إحضار المريض بخاخ الطوارئ (Ventolin / Salbutamol) ووضعه على الطاولة قبل البدء.',
-          'تأجيل القلع إذا كان المريض يعاني من صفير أو نوبة نشطة حالياً.'
+          'Confirm the patient brought their short-acting rescue inhaler (Salbutamol / Ventolin) and place it chairside.',
+          'Defer elective extraction if the patient is actively wheezing or recovering from an acute exacerbation.'
         ],
-        anesthesia: 'يفضّل استخدام تخدير خالٍ من المواد الحافظة (Sulfite-free / Plain Mepivacaine 3%) لدى مرضى الربو الشديد أو المتحسسين من السلفايت الموجود مع الأدرينالين.',
+        anesthesia: 'In severe or sulfite-sensitive asthmatics, prefer sulfite-free plain local anesthetic (e.g., 3% Plain Mepivacaine) because epinephrine cartridges contain sodium metabisulfite preservative.',
         drugs: [
-          'تجنب Aspirin و NSAIDs (Ibuprofen / Diclofenac) واستخدم Paracetamol كخيار أول آمن.',
-          'تجنب Erythromycin/Clarithromycin إذا كان المريض يتناول Theophylline (خطر سمية).',
-          'تجنب المهدئات المثبطة للتنفس.'
+          'Avoid Aspirin and NSAIDs (Ibuprofen, Diclofenac); prescribe Paracetamol as the safest first-line analgesic.',
+          'Avoid Erythromycin/Clarithromycin in patients taking Theophylline (risk of Theophylline toxicity).',
+          'Avoid respiratory-depressant sedatives/opioids.'
         ],
-        postOp: 'إبقاء المريض بوضعية نصف جالسة (Semi-upright) مع شفط جيد للسوائل لمنع استثارة القصبات.'
+        postOp: 'Maintain a semi-upright chair position with high-volume suction to prevent airway irritation.'
       }
     },
     {
       id: 'renal',
-      nameAr: 'أمراض الكلى والغسيل الكلوي',
       nameEn: 'Renal Disease / Hemodialysis',
       category: 'Renal',
       risk: 'high',
       statuses: [
-        'Mild–Moderate CKD (قصور كلوي مزمن خفيف–متوسط)',
-        'End-Stage Renal Disease on Hemodialysis (غسيل كلوي منتظم)',
-        'Renal Transplant Patient (زراعة كلية — يتناول مثبطات مناعة)'
+        'Mild–Moderate Chronic Kidney Disease (CKD)',
+        'End-Stage Renal Disease on Hemodialysis',
+        'Renal Transplant Recipient (On Immunosuppressants)'
       ],
       medications: [
-        'Hemodialysis with Heparin (غسيل كلوي + هيبارين)',
-        'Antihypertensives (أدوية ضغط)',
-        'Erythropoietin / Iron',
-        'Tacrolimus / Cyclosporine / Prednisolone (مثبطات مناعة)',
+        'Hemodialysis with Heparin',
+        'Antihypertensives',
+        'Erythropoietin / Iron Supplements',
+        'Tacrolimus / Cyclosporine / Prednisolone',
         'Vitamin D / Phosphate Binders'
       ],
       note: {
-        summary: 'مرضى الكلى عرضة للنزف بسبب خلل الصفائح والهيبارين أثناء الغسيل، كما يجب تعديل أو منع الأدوية السامة للكلية.',
+        summary: 'Renal patients carry high bleeding risk (uremic platelet dysfunction + dialysis heparin) and require avoidance/dose-adjustment of nephrotoxic or renally excreted drugs.',
         risks: [
-          'نزف شديد إذا تم القلع في نفس يوم الغسيل الكلوي (بسبب الهيبارين المستخدم بالجلسة).',
-          'تراكم وسمية الأدوية المطروحة كلوياً (خاصة NSAIDs وبعض المضادات).',
-          'ارتفاع ضغط الدم وفقر الدم الكلوي وزيادة خطر العدوى (خاصة في زراعة الكلى).'
+          'Severe post-extraction bleeding if surgery is performed on the same day as hemodialysis (circulating heparin).',
+          'Drug toxicity and worsening renal failure from nephrotoxic analgesics or unadjusted antibiotics.',
+          'Associated hypertension, anemia, and immunosuppression (in transplant recipients).'
         ],
         preOp: [
-          'أفضل وقت للقلع هو في **اليوم التالي لجلسة الغسيل الكلوي** (بعد زوال مفعول الهيبارين وتنقية الدم).',
-          'ممنوع تماماً قياس الضغط أو الحقن في الذراع التي تحتوي على وصلة الغسيل (AV Fistula).',
-          'فحص ضغط الدم و CBC/Bleeding Profile واستشارة طبيب الكلى.'
+          'Schedule extraction on the DAY AFTER hemodialysis when heparin effect has cleared and uremic toxins are lowest.',
+          'NEVER measure blood pressure or place an IV line in the arm containing the AV Dialysis Fistula.',
+          'Check BP, CBC/bleeding profile, and obtain nephrologist clearance.'
         ],
-        anesthesia: 'Lidocaine 2% آمن لأنه يُستقلب بالكبد؛ مع مراقبة جرعة الأدرينالين بسبب ارتفاع الضغط المرافق.',
+        anesthesia: 'Lidocaine 2% is safe (metabolized hepatically); monitor epinephrine dose carefully if hypertensive.',
         drugs: [
-          'يُمنع تماماً صرف NSAIDs (Ibuprofen / Diclofenac / Naproxen) لأنها سامة للكلية (Nephrotoxic) — استخدم Paracetamol بجرعة مخفضة.',
-          'تجنب Tetracycline و Aminoglycosides؛ وتعديل جرعة Amoxicillin / Clindamycin حسب كفاءة الكلى (GFR).'
+          'Strictly AVOID NSAIDs (Ibuprofen, Diclofenac, Naproxen — nephrotoxic); use dose-adjusted Paracetamol.',
+          'Avoid Tetracyclines and Aminoglycosides; adjust dosing interval of Amoxicillin or Clindamycin according to GFR.'
         ],
-        postOp: 'إرقاء موضعي دقيق جداً (Gelfoam + خياطة) ومراقبة التئام الجرح.'
+        postOp: 'Apply thorough local hemostasis (Gelfoam + sutures) and monitor healing closely for infection.'
       }
     },
     {
       id: 'liver',
-      nameAr: 'أمراض الكبد والتهاب الكبد الفيروسي',
       nameEn: 'Liver Disease / Hepatitis / Cirrhosis',
       category: 'Hepatic',
       risk: 'high',
       statuses: [
-        'Hepatitis B / C Carrier (حامل لفيروس الكبد B أو C)',
-        'Chronic Hepatitis / Mild Impairment (التهاب كبد مزمن)',
-        'Liver Cirrhosis / Advanced Failure (تليف كبدي متقدم — خطر نزف)'
+        'Hepatitis B or C Carrier',
+        'Chronic Hepatitis / Mild Hepatic Impairment',
+        'Liver Cirrhosis / Advanced Hepatic Failure (High Bleeding Risk)'
       ],
       medications: [
         'Entecavir / Tenofovir (Antivirals)',
         'Lactulose / Rifaximin',
         'Spironolactone / Furosemide',
         'Propranolol',
-        'No Current Meds (بدون علاج حالي)'
+        'No Current Medication'
       ],
       note: {
-        summary: 'يؤثر تليف الكبد على تصنيع عوامل التخثر وعلى استقلاب البنج الموضعي والمسكنات، كما يتطلب التهاب الكبد الفيروسي أقصى إجراءات مكافحة العدوى.',
+        summary: 'Advanced liver disease reduces clotting factor synthesis (bleeding risk) and impairs metabolism of amide anesthetics and analgesics, while viral hepatitis demands strict infection control.',
         risks: [
-          'نزف شديد بسبب نقص عوامل التخثر المصنعة في الكبد (ارتفاع PT/INR) ونقص الصفائح.',
-          'سمية دوائية من التخدير الموضعي (Amides) والمسكنات (خاصة Paracetamol بجرعات عالية).'
+          'Excessive post-extraction bleeding from impaired clotting factor synthesis (elevated PT/INR) and thrombocytopenia.',
+          'Systemic toxicity from amide local anesthetics and hepatotoxic drugs (high-dose Paracetamol).'
         ],
         preOp: [
-          'تطبيق إجراءات مكافحة العدوى الصارمة (Universal Precautions — قفازات مزدوجة، واقي عينين، تعقيم كامل) لحالات Hepatitis B/C.',
-          'فحص PT/INR و CBC و Liver Function Tests قبل القلع في حالات التليف الكبدي.'
+          'Enforce strict Universal Infection Control Precautions (double gloves, eye shield, rigorous sterilization) for Hepatitis B/C.',
+          'Check PT/INR, CBC (platelets), and Liver Function Tests prior to extraction in cirrhotic patients.'
         ],
-        anesthesia: 'استخدام أقل جرعة فعالة من التخدير الموضعي؛ يُفضّل Articaine (يُستقلب جزئياً بالبلازما) أو Lidocaine بجرعات محدودة جداً.',
+        anesthesia: 'Use the minimum effective dose of local anesthetic; Articaine (partially metabolized by plasma esterases) or conservative doses of Lidocaine are preferred.',
         drugs: [
-          'تخفيض جرعة Paracetamol (لا تتجاوز 2g/يوم) أو تجنبه في التليف الشديد، وتجنب NSAIDs (تزيد النزف).',
-          'تجنب Metronidazole و Erythromycin و Tetracycline في الفشل الكبدي الشديد.'
+          'Limit Paracetamol to max 2g/day (or avoid in severe cirrhosis) and avoid NSAIDs due to bleeding/GI risk.',
+          'Avoid Metronidazole, Erythromycin, and Tetracycline in severe hepatic failure.'
         ],
-        postOp: 'إرقاء موضعي محكم مع خياطة ومراقبة النزف بعد القلع.'
+        postOp: 'Ensure strict local hemostasis with suturing and monitor closely for delayed bleeding.'
       }
     },
     {
       id: 'allergy',
-      nameAr: 'الحساسية الدوائية',
       nameEn: 'Drug Allergy & Hypersensitivity',
       category: 'Immunologic',
       risk: 'critical',
       statuses: [
-        'Penicillin / Beta-Lactam Allergy (حساسية بنسلين / أموكسيسيلين)',
-        'NSAIDs / Aspirin Allergy (حساسية مسكنات / أسبرين)',
-        'Local Anesthesia / Sulfite Allergy (حساسية بنج موضعي أو سلفايت)',
-        'Latex / Multiple Allergies (حساسية لاتكس أو حساسية متعددة)'
+        'Penicillin / Beta-Lactam Allergy',
+        'NSAIDs / Aspirin Allergy',
+        'Local Anesthetic / Sulfite Allergy',
+        'Latex or Multiple Drug Allergies'
       ],
       medications: [
         'Allergic to Penicillin / Amoxicillin',
@@ -299,36 +291,35 @@
         'Allergic to Lidocaine / Preservatives',
         'Allergic to Latex',
         'Antihistamines (Cetirizine / Loratadine)',
-        'EpiPen (حساسية مفرطة سابقة)'
+        'Carries EpiPen (History of Anaphylaxis)'
       ],
       note: {
-        summary: 'توثيق نوع الحساسية بدقة يمنع حدوث الصدمة التأقية المهددة للحياة (Anaphylactic Shock) عند صرف المضاد الحيوي أو المسكن أو حقن البنج.',
+        summary: 'Accurate allergy documentation prevents life-threatening anaphylactic shock when prescribing antibiotics, analgesics, or administering local anesthesia.',
         risks: [
-          'طفح جلدي، وذمة وعائية (Angioedema)، ضيق تنفس، أو صدمة تأقية (Anaphylaxis) قاتلة.'
+          'Urticaria, facial/lip angioedema, bronchospasm, or fatal anaphylactic shock.'
         ],
         preOp: [
-          'التمييز بين الحساسية الحقيقية (طفح، تورم، اختناق) وبين الأعراض الجانبية العادية (غثيان أو دوار).',
-          'التأكد من توفر حقيبة الطوارئ (Adrenaline 1:1000 IM, Hydrocortisone, Antihistamine) واستخدام قفازات Nitrile خالية من اللاتكس عند حساسية اللاتكس.'
+          'Distinguish true IgE-mediated allergy (rash, swelling, wheezing) from minor side effects (GI upset, vasovagal syncope).',
+          'Ensure emergency kit is ready (Epinephrine 1:1000 IM, Hydrocortisone, Antihistamine) and use Latex-free Nitrile gloves if latex-allergic.'
         ],
-        anesthesia: 'عند الاشتباه بحساسية البنج الموضعي يُؤجّل القلع ويُحوّل المريض لاختبار حساسية (Allergy Testing) أو استخدام مجموعة كيميائية بديلة خالية من المواد الحافظة.',
+        anesthesia: 'If true local anesthetic allergy is suspected, defer elective extraction and refer for allergist skin-challenge testing or use preservative-free alternative class.',
         drugs: [
-          'بديل Penicillin / Amoxicillin: استخدم Clindamycin 300mg أو Azithromycin 500mg أو Erythromycin.',
-          'بديل NSAIDs / Aspirin: استخدم Paracetamol.'
+          'Penicillin alternative: prescribe Clindamycin 300mg, Azithromycin 500mg, or Erythromycin.',
+          'NSAIDs/Aspirin alternative: prescribe Paracetamol.'
         ],
-        postOp: 'تنبيه المريض للتوجه للطوارئ فوراً عند ظهور أي حكة أو تورم بالشفتين أو صعوبة تنفس.'
+        postOp: 'Instruct the patient to seek emergency care immediately if itching, lip/tongue swelling, or breathing difficulty occurs.'
       }
     },
     {
       id: 'steroids',
-      nameAr: 'تناول الكورتيزون / قصور الكظرية',
       nameEn: 'Steroid Therapy & Adrenal Suppression',
       category: 'Endocrine',
       risk: 'high',
       statuses: [
-        'Current Long-Term Oral Steroids (يتناول كورتيزون فموي مستمر)',
-        'Stopped Steroids Within Past 1 Year (أوقف الكورتيزون خلال آخر سنة)',
-        'Addison Disease / Primary Adrenal Insufficiency (قصور كظري أولي)',
-        'Immunosuppressants / Chemotherapy (مثبطات مناعة أو علاج كيماوي)'
+        'Current Long-Term Oral Corticosteroids',
+        'Stopped Systemic Steroids Within Past 1 Year',
+        'Addison Disease / Primary Adrenal Insufficiency',
+        'On Immunosuppressants / Chemotherapy'
       ],
       medications: [
         'Prednisolone (5mg – 20mg+)',
@@ -338,35 +329,34 @@
         'Biologic Immunosuppressants'
       ],
       note: {
-        summary: 'الاستخدام المزمن للستيرويدات يثبط الغدة الكظرية (خطر الأزمة الكظرية Adrenal Crisis أثناء القلع) كما يضعف المناعة والتئام الجروح.',
+        summary: 'Chronic corticosteroid use suppresses the HPA axis (risk of acute adrenal crisis during surgery) and impairs wound healing and immunity.',
         risks: [
-          'هبوط حاد في ضغط الدم وصدمة (Adrenal Crisis) نتيجة عدم قدرة الجسم على إفراز الكورتيزول لمواجهة ضغط القلع.',
-          'تأخر التئام الجرح وزيادة خطر العدوى بعد القلع.'
+          'Acute adrenal crisis (severe hypotension, collapse, shock) due to inability to mount a cortisol stress response.',
+          'Delayed socket healing and increased susceptibility to post-operative infection.'
         ],
         preOp: [
-          'التأكد من الجرعة والمدة (قاعدة 20mg Prednisolone يومياً لأكثر من أسبوعين خلال السنة الماضية).',
-          'للقَلع الجراحي الصعب أو مرضى Addison: استشارة الطبيب لمضاعفة الجرعة الصباحية أو إعطاء غطاء Hydrocortisone قبل الإجراء.',
-          'جدولة الموعد صباحاً وتقليل الألم والتوتر.'
+          'Evaluate dose and duration (e.g., ≥ 20mg Prednisolone daily for > 2 weeks within the past year).',
+          'For complex surgical extractions or primary Addison disease: consult physician regarding doubling the morning steroid dose or giving IV/IM Hydrocortisone cover.',
+          'Schedule a short morning appointment with strict pain and anxiety control.'
         ],
-        anesthesia: 'تخدير عميق وفعّال لتقليل التوتر الجسدي ومنع تحفيز الأزمة الكظرية.',
+        anesthesia: 'Provide profound local anesthesia to minimize physiological surgical stress.',
         drugs: [
-          'مراعاة الحاجة لمضاد حيوي عند وجود عدوى أو تثبيط مناعي واضح.',
-          'تجنب NSAIDs بجرعات عالية مع الكورتيزون لزيادة خطر قرحة المعدة والنزف الهضمي.'
+          'Consider antibiotic coverage if immunosuppressed or active infection is present.',
+          'Avoid combining high-dose NSAIDs with systemic steroids (high risk of peptic ulceration and GI bleed).'
         ],
-        postOp: 'مراقبة ضغط الدم بعد القلع، ومتابعة الجرح لسرعة اكتشاف أي عدوى.'
+        postOp: 'Monitor blood pressure post-operatively and follow up early to detect any wound infection.'
       }
     },
     {
       id: 'thyroid',
-      nameAr: 'اضطرابات الغدة الدرقية',
       nameEn: 'Thyroid Disorders (Hyper / Hypo)',
       category: 'Endocrine',
       risk: 'moderate',
       statuses: [
-        'Controlled Hypothyroidism (قصور درقية مسيطر عليه)',
-        'Controlled Hyperthyroidism (فرط نشاط درقية مسيطر عليه)',
-        'Uncontrolled Hyperthyroidism (فرط نشاط غير مسيطر عليه — خطر العاصفة الدرقية!)',
-        'Uncontrolled Hypothyroidism (قصور شديد غير مسيطر عليه)'
+        'Controlled Hypothyroidism (Euthyroid)',
+        'Controlled Hyperthyroidism (Euthyroid)',
+        'Uncontrolled Hyperthyroidism (Risk of Thyroid Storm — Defer!)',
+        'Uncontrolled Severe Hypothyroidism (Myxedema Risk — Defer!)'
       ],
       medications: [
         'Levothyroxine (Euthyrox)',
@@ -375,32 +365,31 @@
         'Propranolol (Beta-Blocker)'
       ],
       note: {
-        summary: 'فرط نشاط الغدة الدرقية غير المسيطر عليه مع الأدرينالين والتوتر قد يسبب العاصفة الدرقية القاتلة (Thyroid Storm).',
+        summary: 'Uncontrolled hyperthyroidism combined with epinephrine and surgical stress can trigger a fatal Thyroid Storm.',
         risks: [
-          'العاصفة الدرقية (تسارع قلب خطير، حرارة عالية، اضطراب نظم) في فرط الدرقية غير المسيطر عليه.',
-          'حساسية مفرطة للمهدئات والمخدرات المركزية وبطء الاستقلاب في القصور الشديد.'
+          'Thyroid storm (severe tachycardia, hyperthermia, arrhythmia, shock) in uncontrolled hyperthyroidism.',
+          'Exaggerated sensitivity to CNS depressants/opioids and delayed healing in severe uncontrolled hypothyroidism.'
         ],
         preOp: [
-          'في الحالات غير المسيطر عليها: يُمنع القلع الاختياري ويُحال لطبيب الغدد الصماء أولاً.',
-          'في الحالات المسيطر عليها (Euthyroid): القلع آمن مع متابعة النبض والضغط.'
+          'Defer all elective oral surgery in uncontrolled hyper- or hypothyroidism and refer to an endocrinologist first.',
+          'Controlled (euthyroid) patients may undergo routine extraction safely with vital sign monitoring.'
         ],
-        anesthesia: 'يُمنع استخدام الأدرينالين في فرط الدرقية غير المسيطر عليه — يُستخدم Plain Mepivacaine 3%؛ وفي المريض المسيطر عليه تُستخدم جرعة طبيعية بحذر.',
+        anesthesia: 'Strictly AVOID Epinephrine in uncontrolled hyperthyroidism—use 3% Plain Mepivacaine; in controlled euthyroid patients standard LA with epinephrine can be used cautiously.',
         drugs: [
-          'تجنب Aspirin بجرعات عالية في فرط الدرقية (يزيد هرمون الدرقية الحر).',
-          'تجنب المهدئات القوية والأفيونات في قصور الدرقية الشديد.'
+          'Avoid high-dose Aspirin in hyperthyroidism (displaces free thyroid hormone).',
+          'Avoid strong sedatives and opioid analgesics in severe hypothyroidism.'
         ],
-        postOp: 'السيطرة الممتازة على الألم لمنع التوتر بعد القلع.'
+        postOp: 'Ensure effective post-operative pain control to keep stress hormones low.'
       }
     },
     {
       id: 'epilepsy',
-      nameAr: 'الصرع والتشنجات',
       nameEn: 'Epilepsy / Seizure Disorders',
       category: 'Neurologic',
       risk: 'moderate',
       statuses: [
-        'Well-Controlled (مسيطر عليه — بدون نوبات منذ فترة طويلة)',
-        'Poorly Controlled / Recent Seizures (نوبات متكررة مؤخراً)'
+        'Well-Controlled (Seizure-Free)',
+        'Poorly Controlled / Recent Seizures'
       ],
       medications: [
         'Valproic Acid (Depakine)',
@@ -410,135 +399,132 @@
         'Lamotrigine'
       ],
       note: {
-        summary: 'قد تُثار نوبة صرع بسبب التوتر أو الإضاءة الساطعة أو نسيان الجرعة، كما أن بعض أدوية الصرع تسبب تضخم اللثة أو تؤثر على الصفائح والكبد.',
+        summary: 'Seizures may be provoked by stress, bright dental lights, or missed medication doses; several anticonvulsants also affect platelets, liver enzymes, or gingival tissue.',
         risks: [
-          'حدوث نوبة تشنج على كرسي الأسنان وخطر ابتلاع الأدوات أو عضّ اللسان.',
-          'نزف إضافي لدى مستخدمي Valproic Acid (Depakine) بسبب تأثيره على الصفائح الدموية.',
-          'تضخم اللثة (Gingival Hyperplasia) لدى مستخدمي Phenytoin.'
+          'Intra-operative tonic-clonic seizure with risk of instrument aspiration or tongue/soft-tissue trauma.',
+          'Increased bleeding tendency in patients on Valproic Acid (platelet dysfunction/thrombocytopenia).',
+          'Drug-induced gingival hyperplasia in patients taking Phenytoin.'
         ],
         preOp: [
-          'التأكد من تناول المريض جرعته الدوائية صباحاً، وحجز موعد صباحي قليل التوتر، وتجنب توجيه ضوء الكرسي مباشرة للعينين.',
-          'فحص CBC (الصفائح) لدى مستخدمي Valproic Acid أو Carbamazepine قبل الجراحة الواسعة.'
+          'Verify the patient took their morning anticonvulsant dose, keep the chair light out of their eyes, and minimize stress.',
+          'Order CBC (platelet count) before major oral surgery in patients on Valproic Acid or Carbamazepine.'
         ],
-        anesthesia: 'تجنب الجرعات العالية من Lidocaine (السمية العصبية قد تحفز التشنج) مع Aspiration دقيق لمنع الحقن الوريدي.',
+        anesthesia: 'Avoid excessive Lidocaine doses (CNS toxicity lowers seizure threshold) and aspirate carefully to prevent intravascular injection.',
         drugs: [
-          'تجنب Metronidazole و Erythromycin/Clarithromycin مع Carbamazepine (يرفع سميته بشكل خطير).',
-          'تجنب Aspirin/NSAIDs مع Valproic Acid (يزيد خطر النزف).'
+          'Avoid Metronidazole and Erythromycin/Clarithromycin with Carbamazepine (risk of severe Carbamazepine toxicity).',
+          'Avoid Aspirin/NSAIDs with Valproic Acid (additive bleeding risk).'
         ],
-        postOp: 'إزالة جميع الشاش والأدوات الفضفاضة بحذر وتجهيز الخطة الفورية لحماية مجرى التنفس لو حدثت نوبة.'
+        postOp: 'Keep loose gauze/instruments well secured and be prepared to clear the oral cavity and protect the airway if a seizure occurs.'
       }
     },
     {
       id: 'bisphosphonates',
-      nameAr: 'هشاشة العظام / البيسفوسفونيت',
       nameEn: 'Osteoporosis / Bisphosphonates (MRONJ Risk)',
       category: 'Musculoskeletal',
       risk: 'critical',
       statuses: [
-        'Oral Bisphosphonates < 4 Years (فموي أقل من 4 سنوات — خطر منخفض)',
-        'Oral Bisphosphonates > 4 Years or + Steroids (فموي > 4 سنوات — خطر متوسط)',
-        'IV Bisphosphonates / Denosumab for Cancer (وريدي/حقن — خطر عالٍ جداً لـ MRONJ!)'
+        'Oral Bisphosphonates < 4 Years (Low Risk)',
+        'Oral Bisphosphonates > 4 Years or + Steroids (Moderate Risk)',
+        'IV Bisphosphonates / Denosumab for Malignancy (High MRONJ Risk!)'
       ],
       medications: [
         'Alendronate (Fosamax — Oral)',
         'Risedronate / Ibandronate (Oral)',
         'Zoledronic Acid (Zometa — IV)',
         'Denosumab (Prolia / Xgeva — Injection)',
-        'Calcium & Vitamin D Only (كالسيوم وفيتامين د فقط)'
+        'Calcium & Vitamin D Only'
       ],
       note: {
-        summary: 'القلع لدى مستخدمي البيسفوسفونيت (خاصة الوريدي أو طويل الأمد) يحمل خطراً جدياً لحدوث نخر عظم الفك الدوائي (MRONJ).',
+        summary: 'Tooth extraction in patients receiving antiresorptive therapy (especially IV bisphosphonates or long-term oral use) carries a serious risk of Medication-Related Osteonecrosis of the Jaw (MRONJ).',
         risks: [
-          'نخر عظم الفك المرتبط بالأدوية (Medication-Related Osteonecrosis of the Jaw — MRONJ) مع عدم التئام العظم المكشوف لأكثر من 8 أسابيع.'
+          'MRONJ: exposed, non-healing necrotic jawbone persisting > 8 weeks post-extraction with secondary infection and fistula.'
         ],
         preOp: [
-          'في حالات البيسفوسفونيت الوريدي (IV Zometa) أو Denosumab للأورام: يُتجنب القلع قدر الإمكان (يُفضّل علاج جذور وبتر التاج Coronectomy) أو التحويل لأخصائي جراحة الوجه والفكين.',
-          'في الحالات الفموية لأكثر من 4 سنوات: استشارة الطبيب المعالج حول إمكانية Drug Holiday وتوقيع إقرار موافقة مستنيرة.'
+          'In IV Zoledronic Acid or oncology Denosumab patients: AVOID extraction whenever possible (prefer root canal therapy + coronectomy) or refer to an OMFS specialist.',
+          'In oral bisphosphonates > 4 years: consult prescribing physician regarding a possible drug holiday and obtain informed consent.'
         ],
-        anesthesia: 'يفضّل تقليل مضيقات الأوعية (الأدرينالين) لتعزيز التروية الدموية للعظم عند الحاجة.',
+        anesthesia: 'Minimize vasoconstrictor use around the surgical site if appropriate to preserve osseous blood supply.',
         drugs: [
-          'مضمضة Chlorhexidine 0.12% قبل وبعد القلع ومضاد حيوي وقائي في الحالات عالية الخطورة.'
+          'Prescribe 0.12% Chlorhexidine mouthwash pre- and post-op, plus prophylactic antibiotics in high-risk cases.'
         ],
-        postOp: 'قلع بأقل رضّ ممكن (Atraumatic Extraction)، تنعيم الحواف العظمية الحادة، إغلاق الجرح الأولي بالخياطة (Primary Closure)، ومتابعة أسبوعية حتى التئام الغشاء المخاطي تماماً.'
+        postOp: 'Perform strictly atraumatic extraction, smooth all sharp bony edges (alveoloplasty), achieve tension-free primary closure with sutures, and follow up weekly until full mucosal healing.'
       }
     },
     {
       id: 'peptic_ulcer',
-      nameAr: 'قرحة المعدة وأمراض الجهاز الهضمي',
       nameEn: 'Peptic Ulcer / GERD / GI Disease',
       category: 'Gastrointestinal',
       risk: 'moderate',
       statuses: [
-        'Active Peptic Ulcer / Gastritis (قرحة أو التهاب معدة نشط)',
-        'History of Peptic Ulcer / GI Bleeding (قرحة أو نزف هضمي سابق)',
-        'GERD / Acid Reflux (ارتجاع مريئي)'
+        'Active Peptic Ulcer / Gastritis',
+        'History of Peptic Ulcer / GI Bleeding',
+        'GERD / Gastroesophageal Reflux'
       ],
       medications: [
         'Omeprazole / Esomeprazole / Pantoprazole (PPIs)',
         'Famotidine (H2 Blocker)',
         'Antacids (Gaviscon)',
-        'H. Pylori Eradication Therapy'
+        'H. Pylori Eradication Regimen'
       ],
       note: {
-        summary: 'الاعتبار الأهم في جراحة الفم هو **الامتناع التام عن وصف NSAIDs والأسبرين والكورتيزون** لأنها تسبب نزفاً هضمياً حاداً أو ثقباً في القرحة.',
+        summary: 'The primary oral surgery precaution is strict avoidance of NSAIDs, Aspirin, and systemic corticosteroids to prevent acute GI hemorrhage or ulcer perforation.',
         risks: [
-          'نزف معدي حاد أو تفاقم القرحة فور تناول Ibuprofen أو Diclofenac أو Aspirin.',
-          'ارتجاع حمضي عند إمالة كرسي الأسنان بشكل مسطح تماماً (Supine).'
+          'Acute gastric bleeding or ulcer exacerbation triggered by Ibuprofen, Diclofenac, Naproxen, or Aspirin.',
+          'Acid reflux / aspiration risk if positioned completely supine in GERD.'
         ],
         preOp: [
-          'إبقاء كرسي الأسنان بزاوية شبه جالسة (Semi-upright) لمرضى الارتجاع المريئي.'
+          'Position the dental chair semi-upright for patients with active GERD.'
         ],
-        anesthesia: 'التخدير الموضعي القياسي آمن تماماً.',
+        anesthesia: 'Standard local anesthesia is completely safe.',
         drugs: [
-          'يُمنع تماماً صرف Aspirin و NSAIDs (Ibuprofen / Diclofenac / Naproxen / Meloxicam) والستيرويدات الفموية.',
-          'المسكن الآمن هو Paracetamol 500–1000mg، ويُصرف مع طعام خفيف.'
+          'Strictly AVOID Aspirin, NSAIDs (Ibuprofen, Diclofenac, Naproxen, Meloxicam), and oral steroids.',
+          'Prescribe Paracetamol 500–1000 mg as the safe analgesic of choice, taken with light food.'
         ],
-        postOp: 'التنبيه على المريض بعدم أخذ أي مسكنات من الصيدلية تحتوي على بروفين أو فولتارين بعد القلع.'
+        postOp: 'Warn the patient not to self-medicate with over-the-counter NSAIDs (Ibuprofen/Voltaren) after extraction.'
       }
     },
     {
       id: 'pregnancy',
-      nameAr: 'الحمل والرضاعة',
       nameEn: 'Pregnancy & Lactation',
       category: 'Obstetric',
       risk: 'moderate',
       statuses: [
-        '1st Trimester (الأشهر الثلاثة الأولى — يُؤجّل القلع الاختياري)',
-        '2nd Trimester (الثلث الثاني — الفترة الأكثر أماناً للقلع)',
-        '3rd Trimester (الأشهر الثلاثة الأخيرة — حذر من الاستلقاء المسطح)',
-        'Breastfeeding / Lactation (مرضع)'
+        '1st Trimester (Defer Elective Extraction)',
+        '2nd Trimester (Safest Period for Oral Surgery)',
+        '3rd Trimester (Avoid Supine Position)',
+        'Breastfeeding / Lactation'
       ],
       medications: [
         'Folic Acid / Prenatal Vitamins',
         'Iron / Calcium Supplements',
-        'Low-Dose Aspirin / Clexane (مثبتات / مميعات حمل)',
-        'Methyldopa / Labetalol (ضغط الحمل)'
+        'Low-Dose Aspirin / Enoxaparin (Clexane)',
+        'Methyldopa / Labetalol (Gestational HTN)'
       ],
       note: {
-        summary: 'الثلث الثاني (الأسبوع 14–27) هو الفترة الأكثر أماناً لإجراءات جراحة الفم، مع اختيار دقيق للأدوية والوضعية الصحيحة على الكرسي.',
+        summary: 'The 2nd trimester (weeks 14–27) is the safest period for dental extractions; proper chair positioning and pregnancy-safe drugs (FDA Category B) are essential.',
         risks: [
-          'خطر الإجهاض أو تشوه الجنين بالأدوية والأشعة في الثلث الأول.',
-          'متلازمة ضغط الوريد الأجوف السفلي (Supine Hypotensive Syndrome) عند الاستلقاء التام على الظهر في الثلث الثالث.'
+          'Teratogenicity or spontaneous abortion risk from unsafe medications/stress in the 1st trimester.',
+          'Supine Hypotensive Syndrome (compression of inferior vena cava) when lying flat in the 3rd trimester.'
         ],
         preOp: [
-          'تأجيل القلع الاختياري في الثلث الأول ونهاية الثلث الثالث؛ تُعالج حالات الطوارئ والألم الحاد بأي وقت بعد استشارة طبيبة النسائية.',
-          'تجنب الأشعة السينية إلا للضرورة القصوى مع استخدام المريول الرصاصي الواقي (Lead Apron + Thyroid Collar).',
-          'في الثلث الثالث: إمالة المريضة قليلاً نحو اليسار (Left Lateral Tilt) بوضع وسادة تحت الورك الأيمن.'
+          'Defer elective extractions in the 1st and late 3rd trimesters; manage acute pain/infection at any time in consultation with the OB/GYN.',
+          'Avoid radiographs unless strictly essential; if required, always use a Lead Apron and Thyroid Collar.',
+          'In the 3rd trimester: position with a Left Lateral Tilt (place a pillow/wedge under the right hip).'
         ],
-        anesthesia: 'Lidocaine 2% مع Epinephrine 1:100,000 هو الخيار الأكثر أماناً (FDA Category B)؛ يُتجنب Prilocaine و Mepivacaine و Articaine قدر الإمكان.',
+        anesthesia: 'Lidocaine 2% with 1:100,000 Epinephrine is the safest local anesthetic (FDA Category B); avoid Prilocaine, Mepivacaine, and Articaine where possible.',
         drugs: [
-          'المسكن الآمن: Paracetamol فقط — يُمنع تماماً Aspirin و NSAIDs (خاصة بالثلث الثالث لتأثيرها على القناة الشريانية للجنين).',
-          'المضاد الحيوي الآمن: Amoxicillin أو Cephalexin أو Clindamycin (Category B) — يُمنع تماماً Tetracycline / Doxycycline و Metronidazole في الثلث الأول.'
+          'Safe analgesic: Paracetamol ONLY—strictly AVOID Aspirin and NSAIDs (especially in the 3rd trimester due to premature closure of ductus arteriosus).',
+          'Safe antibiotics: Amoxicillin, Cephalexin, or Clindamycin (Category B)—strictly AVOID Tetracyclines/Doxycycline and 1st-trimester Metronidazole.'
         ],
-        postOp: 'جلسات قصيرة مريحة مع متابعة التئام الجرح والتأكيد على عدم تناول أي مسكن دون استشارة الطبيب.'
+        postOp: 'Keep visits brief and comfortable, ensure good hemostasis, and remind the patient not to take unprescribed painkillers.'
       }
     }
   ];
 
   const RISK_BADGE = {
-    critical: { label: 'عالي الخطورة • Critical', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
-    high: { label: 'انتباه سريري • High Alert', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
-    moderate: { label: 'احتياط طبي • Caution', cls: 'bg-sky-100 text-sky-900 border-sky-300' }
+    critical: { label: 'Critical Risk', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
+    high: { label: 'High Clinical Alert', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+    moderate: { label: 'Clinical Caution', cls: 'bg-sky-100 text-sky-900 border-sky-300' }
   };
 
   function ensureModal() {
@@ -546,22 +532,22 @@
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = 'mhe-clinical-note-modal';
-    modal.className = 'fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 sm:p-5 no-print';
-    modal.setAttribute('dir', 'rtl');
+    modal.className = 'fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 sm:p-5 no-print font-latin';
+    modal.setAttribute('dir', 'ltr');
     modal.innerHTML = `
-      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div class="bg-gradient-to-l from-[#0f2d59] to-[#0b6e4f] text-white px-4 py-3 flex items-center justify-between gap-2">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden text-left">
+        <div class="bg-gradient-to-r from-[#0f2d59] to-[#0b6e4f] text-white px-4 py-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-bold text-emerald-200">دليل التداخلات السريرية مع جراحة الفم والقلع (Oral Surgery Clinical Note)</div>
-            <h3 id="mhe-modal-title" class="text-sm sm:text-base font-extrabold truncate">ملاحظات المريض</h3>
+            <div class="text-[11px] font-bold text-emerald-200 uppercase tracking-wide">Oral &amp; Maxillofacial Surgery Clinical Interaction Note</div>
+            <h3 id="mhe-modal-title" class="text-sm sm:text-base font-extrabold truncate">Clinical Precautions</h3>
           </div>
-          <button type="button" id="mhe-modal-close" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold text-lg shrink-0" aria-label="إغلاق">×</button>
+          <button type="button" id="mhe-modal-close" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold text-lg shrink-0" aria-label="Close">×</button>
         </div>
         <div id="mhe-modal-tabs" class="hidden flex-wrap gap-1.5 px-4 py-2 bg-slate-100 border-b border-slate-200"></div>
         <div id="mhe-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
         <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-500 font-semibold">مرجع تعليمي لطلبة جراحة الفم — استشر المشرف السريري قبل البدء</span>
-          <button type="button" id="mhe-modal-ok" class="px-4 py-1.5 rounded-lg bg-[#0f2d59] hover:bg-slate-800 text-white text-xs font-bold">فهمت • إغلاق</button>
+          <span class="text-[11px] text-slate-500 font-semibold">Clinical Teaching Reference — Always confirm with your Oral Surgery Supervisor</span>
+          <button type="button" id="mhe-modal-ok" class="px-4 py-1.5 rounded-lg bg-[#0f2d59] hover:bg-slate-800 text-white text-xs font-bold">Understood • Close</button>
         </div>
       </div>
     `;
@@ -587,45 +573,45 @@
     return `
       <div class="p-3 rounded-xl border ${rb.cls} flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div class="font-extrabold text-sm">${cond.nameAr} <span class="font-latin text-xs opacity-80">(${cond.nameEn})</span></div>
-          ${stateItem?.status ? `<div class="text-[11px] font-bold mt-0.5">الحالة المحددة: ${stateItem.status}</div>` : ''}
-          ${medsList.length ? `<div class="text-[11px] mt-0.5"><strong>الأدوية المختارة:</strong> ${medsList.join(' • ')}</div>` : ''}
+          <div class="font-extrabold text-sm">${cond.nameEn} <span class="text-xs font-semibold opacity-75">(${cond.category})</span></div>
+          ${stateItem?.status ? `<div class="text-[11px] font-bold mt-0.5">Selected Status: ${stateItem.status}</div>` : ''}
+          ${medsList.length ? `<div class="text-[11px] mt-0.5"><strong>Patient Medications:</strong> ${medsList.join(' • ')}</div>` : ''}
         </div>
         <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/80 border">${rb.label}</span>
       </div>
 
       <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-semibold text-xs sm:text-sm">
-        💡 <strong>الخلاصة السريرية:</strong> ${cond.note.summary}
+        💡 <strong>Clinical Summary:</strong> ${cond.note.summary}
       </div>
 
       <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1">
-        <div class="font-extrabold text-rose-900 text-xs sm:text-sm">⚠️ ما الذي قد يحدث أثناء أو بعد جراحة الفم (Risks &amp; Complications):</div>
-        <ul class="list-disc pr-5 space-y-1 text-slate-800 text-xs">
+        <div class="font-extrabold text-rose-900 text-xs sm:text-sm">⚠️ Potential Oral Surgery Risks &amp; Complications:</div>
+        <ul class="list-disc pl-5 space-y-1 text-slate-800 text-xs">
           ${cond.note.risks.map((r) => `<li>${r}</li>`).join('')}
         </ul>
       </div>
 
       <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
-        <div class="font-extrabold text-sky-900 text-xs sm:text-sm">🔬 الإجراءات والفحوصات المطلوبة قبل القلع (Pre-Op Protocol):</div>
-        <ul class="list-disc pr-5 space-y-1 text-slate-800 text-xs">
+        <div class="font-extrabold text-sky-900 text-xs sm:text-sm">🔬 Pre-Operative Assessment &amp; Required Investigations:</div>
+        <ul class="list-disc pl-5 space-y-1 text-slate-800 text-xs">
           ${cond.note.preOp.map((p) => `<li>${p}</li>`).join('')}
         </ul>
       </div>
 
       <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
-        <div class="font-extrabold text-indigo-900 text-xs sm:text-sm mb-1">💉 بروتوكول التخدير الموضعي (Local Anesthesia):</div>
+        <div class="font-extrabold text-indigo-900 text-xs sm:text-sm mb-1">💉 Local Anesthesia Protocol:</div>
         <p class="text-slate-800 text-xs">${cond.note.anesthesia}</p>
       </div>
 
       <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
-        <div class="font-extrabold text-emerald-900 text-xs sm:text-sm">💊 التداخلات الدوائية والوصفة (Medications &amp; Avoidances):</div>
-        <ul class="list-disc pr-5 space-y-1 text-slate-800 text-xs">
+        <div class="font-extrabold text-emerald-900 text-xs sm:text-sm">💊 Drug Interactions, Prescriptions &amp; Contraindications:</div>
+        <ul class="list-disc pl-5 space-y-1 text-slate-800 text-xs">
           ${cond.note.drugs.map((d) => `<li>${d}</li>`).join('')}
         </ul>
       </div>
 
       <div class="p-3 rounded-xl bg-slate-100 border border-slate-300">
-        <div class="font-extrabold text-slate-900 text-xs sm:text-sm mb-1">🏥 العناية أثناء وبعد القلع (Intra-Op &amp; Post-Op):</div>
+        <div class="font-extrabold text-slate-900 text-xs sm:text-sm mb-1">🏥 Intra-Operative &amp; Post-Operative Management:</div>
         <p class="text-slate-800 text-xs">${cond.note.postOp}</p>
       </div>
     `;
@@ -644,15 +630,15 @@
     const render = () => {
       const activeCond = selectedConds.find((c) => c.id === currentId) || selectedConds[0];
       titleEl.textContent = selectedConds.length > 1
-        ? `تداخلات جراحة الفم (${selectedConds.length} حالات مختارة) — ${activeCond.nameAr}`
-        : `تداخلات جراحة الفم — ${activeCond.nameAr} (${activeCond.nameEn})`;
+        ? `Oral Surgery Interactions (${selectedConds.length} Conditions) — ${activeCond.nameEn}`
+        : `Oral Surgery Interactions — ${activeCond.nameEn}`;
 
       if (selectedConds.length > 1) {
         tabsEl.classList.remove('hidden');
         tabsEl.classList.add('flex');
         tabsEl.innerHTML = selectedConds.map((c) => {
           const isAct = c.id === activeCond.id;
-          return `<button type="button" data-tab-id="${c.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isAct ? 'bg-[#0f2d59] text-white border-[#0f2d59]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">${c.nameAr}</button>`;
+          return `<button type="button" data-tab-id="${c.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isAct ? 'bg-[#0f2d59] text-white border-[#0f2d59]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">${c.nameEn}</button>`;
         }).join('');
         tabsEl.querySelectorAll('button[data-tab-id]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -678,7 +664,6 @@
     const root = document.getElementById(containerId);
     if (!root) return null;
 
-    // State: map of conditionId -> { status, meds: [], customMed: '' }
     const state = {};
     let dropdownOpen = false;
     let searchTerm = '';
@@ -689,27 +674,25 @@
 
     function syncExternal() {
       const ids = getSelectedIds();
-      // Update optional external badge
       if (options.countBadgeId) {
         const b = document.getElementById(options.countBadgeId);
         if (b) {
           b.textContent = ids.length
-            ? `${ids.length} ${ids.length === 1 ? 'حالة مرضية محددة' : 'حالات مرضية محددة'}`
-            : 'Medically Fit (سليم طبياً)';
+            ? `${ids.length} Systemic ${ids.length === 1 ? 'Condition' : 'Conditions'} Selected`
+            : 'Medically Fit (No Systemic Disease)';
         }
       }
-      // Sync into legacy hidden/notes field if provided (so app.js saves full diseases & drugs automatically)
       if (options.syncNotesInputId) {
         const el = document.getElementById(options.syncNotesInputId);
         if (el) {
           if (!ids.length) {
-            el.value = 'Medically Fit — No systemic disease or medications reported.';
+            el.value = 'Medically Fit — No systemic disease or current medications reported.';
           } else {
             el.value = ids.map((id) => {
               const c = CONDITIONS.find((x) => x.id === id);
               const s = state[id];
-              const meds = [...(s.meds || []), s.customMed].filter(Boolean).join(', ') || 'No meds selected';
-              return `${c.nameEn} (${c.nameAr}) [${s.status}] — Meds: ${meds}`;
+              const meds = [...(s.meds || []), s.customMed].filter(Boolean).join(', ') || 'No meds specified';
+              return `${c.nameEn} [${s.status}] — Meds: ${meds}`;
             }).join(' | ');
           }
         }
@@ -724,7 +707,6 @@
         const c = CONDITIONS.find((x) => x.id === id);
         return {
           id,
-          nameAr: c.nameAr,
           nameEn: c.nameEn,
           status: state[id].status,
           medications: [...state[id].meds, state[id].customMed].filter(Boolean)
@@ -760,28 +742,28 @@
       const filtered = CONDITIONS.filter((c) => {
         if (!searchTerm.trim()) return true;
         const q = searchTerm.trim().toLowerCase();
-        return c.nameAr.toLowerCase().includes(q) || c.nameEn.toLowerCase().includes(q) || c.category.toLowerCase().includes(q);
+        return c.nameEn.toLowerCase().includes(q) || c.category.toLowerCase().includes(q);
       });
 
       root.innerHTML = `
-        <div class="space-y-2 text-xs" dir="rtl">
-          <!-- Top Selector Bar (Screen) -->
+        <div class="space-y-2 text-xs font-latin text-left" dir="ltr">
+          <!-- Top Multi-Select Bar (Screen) -->
           <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-lg border border-slate-300 no-print">
             <div class="relative flex-1 min-w-[220px]">
-              <button type="button" class="mhe-toggle-dd w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border-2 ${selectedIds.length ? 'border-rose-400 bg-rose-50/60 text-rose-900' : 'border-slate-300 bg-slate-50 text-slate-800'} font-bold text-xs hover:border-[#0f2d59] transition">
+              <button type="button" class="mhe-toggle-dd w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border-2 ${selectedIds.length ? 'border-rose-400 bg-rose-50/60 text-rose-900' : 'border-slate-300 bg-slate-50 text-slate-800'} font-bold text-xs hover:border-[#0f2d59] transition text-left">
                 <span class="truncate">
                   ${selectedIds.length
-                    ? `🩺 الأمراض المحددة (${selectedIds.length}): ${selectedIds.map((id) => CONDITIONS.find((c) => c.id === id)?.nameAr).join(' + ')}`
-                    : '📋 اضغط لاختيار الأمراض الجهازية للمريض (يمكن اختيار أكثر من مرض)...'}
+                    ? `🩺 Selected Conditions (${selectedIds.length}): ${selectedIds.map((id) => CONDITIONS.find((c) => c.id === id)?.nameEn).join(' + ')}`
+                    : '📋 Click to Select Systemic Diseases (Multiple Selection Allowed)...'}
                 </span>
-                <span class="shrink-0 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white border border-slate-300">${dropdownOpen ? '▲ إغلاق' : '▼ فتح القائمة'}</span>
+                <span class="shrink-0 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-white border border-slate-300">${dropdownOpen ? '▲ Close' : '▼ Select'}</span>
               </button>
 
               <!-- Multi-Checkbox Dropdown Panel -->
               <div class="mhe-dd-panel ${dropdownOpen ? '' : 'hidden'} mt-1.5 p-2 bg-white border-2 border-[#0f2d59] rounded-xl shadow-xl space-y-2">
                 <div class="flex items-center gap-1.5">
-                  <input type="text" class="mhe-search flex-1 px-2.5 py-1 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#0f2d59]" placeholder="🔍 ابحث عن مرض (مثال: سكري، Diabetes، ضغط، نزف، قلب...)" value="${searchTerm.replace(/"/g, '&quot;')}">
-                  <button type="button" class="mhe-close-dd px-2.5 py-1 rounded-lg bg-[#0f2d59] text-white text-[11px] font-bold">تم ✓</button>
+                  <input type="text" class="mhe-search flex-1 px-2.5 py-1 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#0f2d59]" placeholder="🔍 Search condition (e.g., Diabetes, Hypertension, Bleeding, Cardiac, Asthma...)" value="${searchTerm.replace(/"/g, '&quot;')}">
+                  <button type="button" class="mhe-close-dd px-2.5 py-1 rounded-lg bg-[#0f2d59] text-white text-[11px] font-bold">Done ✓</button>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto p-0.5">
                   ${filtered.map((c) => {
@@ -792,11 +774,11 @@
                         <span class="flex items-center gap-2 min-w-0">
                           <input type="checkbox" class="mhe-cond-cb w-4 h-4 accent-rose-600 shrink-0" data-id="${c.id}" ${checked ? 'checked' : ''}>
                           <span class="min-w-0">
-                            <span class="block font-bold text-slate-900 text-[11px] truncate">${c.nameAr}</span>
-                            <span class="block font-latin text-[10px] text-slate-500 truncate">${c.nameEn}</span>
+                            <span class="block font-bold text-slate-900 text-[11px] truncate">${c.nameEn}</span>
+                            <span class="block text-[10px] text-slate-500 truncate">${c.category}</span>
                           </span>
                         </span>
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border shrink-0 ${rb.cls}">${c.risk === 'critical' ? 'حرج' : c.risk === 'high' ? 'مهم' : 'حذر'}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border shrink-0 ${rb.cls}">${c.risk === 'critical' ? 'Critical' : c.risk === 'high' ? 'High' : 'Caution'}</span>
                       </label>
                     `;
                   }).join('')}
@@ -806,21 +788,21 @@
 
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
               <button type="button" class="mhe-fit-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${!selectedIds.length ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
-                ✅ سليم طبياً (No Disease)
+                ✅ Medically Fit (No Disease)
               </button>
               ${selectedIds.length ? `
                 <button type="button" class="mhe-open-all-notes px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-sm flex items-center gap-1">
-                  📖 قراءة تداخلات جراحة الفم (${selectedIds.length})
+                  📖 Read Oral Surgery Notes (${selectedIds.length})
                 </button>
               ` : ''}
             </div>
           </div>
 
-          <!-- Medically Fit Status Banner (when no diseases selected) -->
+          <!-- Medically Fit Status Banner -->
           ${!selectedIds.length ? `
             <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex flex-wrap items-center justify-between gap-2">
-              <span class="font-bold text-[11px]">✅ الحالة الطبية: سليم طبياً (Medically Fit — No Systemic Disease / No Current Medications)</span>
-              <span class="text-[10px] text-emerald-700 font-semibold no-print">اختر مرضاً أو أكثر من القائمة أعلاه لتحديد أدويته وقراءة تداخلاته مع جراحة الفم</span>
+              <span class="font-bold text-[11px]">✅ Status: Medically Fit — No Systemic Disease / No Current Medications</span>
+              <span class="text-[10px] text-emerald-700 font-semibold no-print">Select one or more conditions above to record medications &amp; view Oral Surgery interaction notes</span>
             </div>
           ` : `
             <!-- Selected Diseases Cards with Medications & Clickable Oral Surgery Notes -->
@@ -833,20 +815,20 @@
                   <div class="bg-white rounded-xl border-2 border-slate-300 p-2.5 space-y-2 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${rb.cls}">${c.nameAr} • ${c.nameEn}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${rb.cls}">${c.nameEn} • ${rb.label}</span>
                       </div>
                       <div class="flex items-center gap-1.5 no-print">
                         <button type="button" class="mhe-note-btn px-2.5 py-1 rounded-lg bg-[#0f2d59] hover:bg-sky-900 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm" data-id="${c.id}">
-                          📖 ملاحظة التداخل مع جراحة الفم (Note)
+                          📖 Oral Surgery Clinical Note
                         </button>
-                        <button type="button" class="mhe-remove-btn w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center" data-id="${c.id}" title="إزالة المرض">×</button>
+                        <button type="button" class="mhe-remove-btn w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center" data-id="${c.id}" title="Remove condition">×</button>
                       </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
                       <!-- Disease Status Dropdown -->
                       <div class="md:col-span-4">
-                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">حالة المرض / السيطرة (Status):</label>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Disease Status / Control:</label>
                         <select class="mhe-status-sel w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px] font-semibold text-slate-900" data-id="${c.id}">
                           ${c.statuses.map((st) => `<option ${st === s.status ? 'selected' : ''}>${st}</option>`).join('')}
                         </select>
@@ -854,7 +836,7 @@
 
                       <!-- Per-Disease Medications Multi-Select Checkboxes -->
                       <div class="md:col-span-8">
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">💊 الأدوية التي يتناولها المريض لهذا المرض (Medications Taken):</label>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-1">💊 Current Medications Taken for This Condition:</label>
                         <div class="flex flex-wrap gap-1.5 mb-1.5">
                           ${c.medications.map((med) => {
                             const mChecked = s.meds.includes(med);
@@ -866,14 +848,14 @@
                             `;
                           }).join('')}
                         </div>
-                        <input type="text" class="mhe-custom-med w-full px-2 py-1 rounded border border-slate-300 bg-slate-50 text-[11px]" data-id="${c.id}" placeholder="أدوية أخرى أو الجرعة (مثال: Glucophage 500mg مرتين يومياً)..." value="${(s.customMed || '').replace(/"/g, '&quot;')}">
+                        <input type="text" class="mhe-custom-med w-full px-2 py-1 rounded border border-slate-300 bg-slate-50 text-[11px]" data-id="${c.id}" placeholder="Other drugs / dosage (e.g., Metformin 500mg BID, Insulin 20 IU)..." value="${(s.customMed || '').replace(/"/g, '&quot;')}">
                       </div>
                     </div>
 
                     <!-- Quick Clinical Preview Note Strip (Clickable) -->
                     <div class="mhe-note-btn cursor-pointer p-1.5 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-950 text-[11px] flex items-center justify-between gap-2 transition" data-id="${c.id}">
-                      <span>⚠️ <strong>تنبيه جراحة الفم:</strong> ${c.note.summary}</span>
-                      <span class="shrink-0 font-extrabold text-[#0f2d59] underline no-print">اقرأ التفاصيل ←</span>
+                      <span>⚠️ <strong>Oral Surgery Alert:</strong> ${c.note.summary}</span>
+                      <span class="shrink-0 font-extrabold text-[#0f2d59] underline no-print">Read Full Note →</span>
                     </div>
                   </div>
                 `;
@@ -883,7 +865,6 @@
         </div>
       `;
 
-      // Wire events
       const toggleBtn = root.querySelector('.mhe-toggle-dd');
       if (toggleBtn) {
         toggleBtn.addEventListener('click', () => {
