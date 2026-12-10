@@ -723,7 +723,8 @@
         state[id] = {
           status: c.statuses[0],
           meds: [],
-          customMed: ''
+          customMed: '',
+          editing: true
         };
       }
       render();
@@ -811,13 +812,25 @@
                 const c = CONDITIONS.find((x) => x.id === id);
                 const s = state[id];
                 const rb = RISK_BADGE[c.risk] || RISK_BADGE.moderate;
+                const chosenMeds = [...(s.meds || []), s.customMed].filter(Boolean);
+                const isEditing = s.editing !== false;
                 return `
-                  <div class="bg-white rounded-xl border-2 border-slate-300 p-2.5 space-y-2 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
+                  <div class="bg-white rounded-xl border-2 ${isEditing ? 'border-[#0f2d59]' : 'border-slate-300'} p-2.5 space-y-2 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 ${isEditing ? 'pb-1.5 border-b border-slate-200' : ''}">
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${rb.cls}">${c.nameEn} • ${rb.label}</span>
+                        ${!isEditing ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-slate-800 text-[10px] font-bold">${s.status}</span>` : ''}
                       </div>
                       <div class="flex items-center gap-1.5 no-print">
+                        ${isEditing ? `
+                          <button type="button" class="mhe-done-card-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm" data-id="${c.id}">
+                            Done ✓
+                          </button>
+                        ` : `
+                          <button type="button" class="mhe-edit-card-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[10px] font-bold" data-id="${c.id}">
+                            ✏️ Edit
+                          </button>
+                        `}
                         <button type="button" class="mhe-note-btn px-2.5 py-1 rounded-lg bg-[#0f2d59] hover:bg-sky-900 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm" data-id="${c.id}">
                           📖 Oral Surgery Clinical Note
                         </button>
@@ -825,38 +838,54 @@
                       </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
-                      <!-- Disease Status Dropdown -->
-                      <div class="md:col-span-4">
-                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Disease Status / Control:</label>
-                        <select class="mhe-status-sel w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px] font-semibold text-slate-900" data-id="${c.id}">
-                          ${c.statuses.map((st) => `<option ${st === s.status ? 'selected' : ''}>${st}</option>`).join('')}
-                        </select>
+                    ${!isEditing ? `
+                      <!-- Compact Summary View (Only Disease + Status + Selected Medications) -->
+                      <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                        <span class="font-bold text-slate-600">💊 Medications:</span>
+                        ${chosenMeds.length
+                          ? chosenMeds.map((med) => `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">${med}</span>`).join('')
+                          : `<span class="text-slate-400 italic text-[10px]">No medications selected</span>`
+                        }
                       </div>
-
-                      <!-- Per-Disease Medications Multi-Select Checkboxes -->
-                      <div class="md:col-span-8">
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">💊 Current Medications Taken for This Condition:</label>
-                        <div class="flex flex-wrap gap-1.5 mb-1.5">
-                          ${c.medications.map((med) => {
-                            const mChecked = s.meds.includes(med);
-                            return `
-                              <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold cursor-pointer transition ${mChecked ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'}">
-                                <input type="checkbox" class="mhe-med-cb hidden" data-id="${c.id}" data-med="${med.replace(/"/g, '&quot;')}" ${mChecked ? 'checked' : ''}>
-                                <span>${mChecked ? '✓ ' : '+ '}${med}</span>
-                              </label>
-                            `;
-                          }).join('')}
+                    ` : `
+                      <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
+                        <!-- Disease Status Dropdown -->
+                        <div class="md:col-span-4">
+                          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Disease Status / Control:</label>
+                          <select class="mhe-status-sel w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px] font-semibold text-slate-900" data-id="${c.id}">
+                            ${c.statuses.map((st) => `<option ${st === s.status ? 'selected' : ''}>${st}</option>`).join('')}
+                          </select>
                         </div>
-                        <input type="text" class="mhe-custom-med w-full px-2 py-1 rounded border border-slate-300 bg-slate-50 text-[11px]" data-id="${c.id}" placeholder="Other drugs / dosage (e.g., Metformin 500mg BID, Insulin 20 IU)..." value="${(s.customMed || '').replace(/"/g, '&quot;')}">
-                      </div>
-                    </div>
 
-                    <!-- Quick Clinical Preview Note Strip (Clickable) -->
-                    <div class="mhe-note-btn cursor-pointer p-1.5 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-950 text-[11px] flex items-center justify-between gap-2 transition" data-id="${c.id}">
-                      <span>⚠️ <strong>Oral Surgery Alert:</strong> ${c.note.summary}</span>
-                      <span class="shrink-0 font-extrabold text-[#0f2d59] underline no-print">Read Full Note →</span>
-                    </div>
+                        <!-- Per-Disease Medications Multi-Select Checkboxes -->
+                        <div class="md:col-span-8">
+                          <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-[10px] font-bold text-slate-600">💊 Current Medications Taken for This Condition:</label>
+                          </div>
+                          <div class="flex flex-wrap gap-1.5 mb-1.5">
+                            ${c.medications.map((med) => {
+                              const mChecked = s.meds.includes(med);
+                              return `
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold cursor-pointer transition ${mChecked ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                                  <input type="checkbox" class="mhe-med-cb hidden" data-id="${c.id}" data-med="${med.replace(/"/g, '&quot;')}" ${mChecked ? 'checked' : ''}>
+                                  <span>${mChecked ? '✓ ' : '+ '}${med}</span>
+                                </label>
+                              `;
+                            }).join('')}
+                          </div>
+                          <div class="flex items-center gap-1.5">
+                            <input type="text" class="mhe-custom-med flex-1 px-2 py-1 rounded border border-slate-300 bg-slate-50 text-[11px]" data-id="${c.id}" placeholder="Other drugs / dosage (e.g., Metformin 500mg BID, Insulin 20 IU)..." value="${(s.customMed || '').replace(/"/g, '&quot;')}">
+                            <button type="button" class="mhe-done-card-btn px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shrink-0 no-print" data-id="${c.id}">Done ✓</button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Quick Clinical Preview Note Strip (Clickable) -->
+                      <div class="mhe-note-btn cursor-pointer p-1.5 px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-amber-950 text-[11px] flex items-center justify-between gap-2 transition" data-id="${c.id}">
+                        <span>⚠️ <strong>Oral Surgery Alert:</strong> ${c.note.summary}</span>
+                        <span class="shrink-0 font-extrabold text-[#0f2d59] underline no-print">Read Full Note →</span>
+                      </div>
+                    `}
                   </div>
                 `;
               }).join('')}
@@ -908,6 +937,23 @@
       });
       root.querySelectorAll('.mhe-remove-btn').forEach((btn) => {
         btn.addEventListener('click', () => toggleCondition(btn.dataset.id));
+      });
+      root.querySelectorAll('.mhe-done-card-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state[btn.dataset.id]) {
+            state[btn.dataset.id].editing = false;
+            render();
+            syncExternal();
+          }
+        });
+      });
+      root.querySelectorAll('.mhe-edit-card-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state[btn.dataset.id]) {
+            state[btn.dataset.id].editing = true;
+            render();
+          }
+        });
       });
       root.querySelectorAll('.mhe-status-sel').forEach((sel) => {
         sel.addEventListener('change', () => {

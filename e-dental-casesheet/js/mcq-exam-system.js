@@ -358,7 +358,10 @@
       }
     }, 2500);
 
-    syncMcqFromCloud(false);
+    if (mcqState.expirySweepTimerId) clearInterval(mcqState.expirySweepTimerId);
+    mcqState.expirySweepTimerId = setInterval(sweepExpiredExams, 3000);
+
+    syncMcqFromCloud(false).then(sweepExpiredExams).catch(() => {});
   }
 
   function refreshMcqUiForCurrentRole() {
@@ -666,6 +669,8 @@
 
     const step2Wrap = document.getElementById('mcq-step2-parser-section');
     const step1Badge = document.getElementById('mcq-step1-confirmed-badge');
+    const step1Form = document.getElementById('mcq-step1-form');
+    const step1EditBtn = document.getElementById('mcq-step1-edit-btn');
     if (step2Wrap) {
       step2Wrap.classList.remove('hidden');
       step2Wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -674,10 +679,71 @@
       step1Badge.classList.remove('hidden');
       step1Badge.innerHTML = `✅ ${escapeHtml(subject)} • ${calc.numQuestions} أسئلة (${calc.totalScore} درجة) • ${durationMinutes} دقيقة • (${selectedStudents.length} طالب)`;
     }
+    // Collapse step 1 into a compact summary so the page stays clean
+    if (step1Form) step1Form.classList.add('hidden');
+    if (step1EditBtn) step1EditBtn.classList.remove('hidden');
 
     updateActivateButtonVisibility();
   }
   window.confirmMcqMetadataStep = confirmMcqMetadataStep;
+
+  function editMcqMetadataStep() {
+    document.getElementById('mcq-step1-form')?.classList.remove('hidden');
+    document.getElementById('mcq-step1-edit-btn')?.classList.add('hidden');
+    document.getElementById('mcq-step1-confirmed-badge')?.classList.add('hidden');
+  }
+  window.editMcqMetadataStep = editMcqMetadataStep;
+
+  // Start a brand-new exam draft after a broadcast (resets and re-opens step 1)
+  function startNewMcqExamDraft() {
+    mcqState.parsedQuestions = [];
+    mcqState.draftMeta = null;
+    document.getElementById('mcq-broadcast-result')?.classList.add('hidden');
+    document.getElementById('mcq-step1-card')?.classList.remove('hidden');
+    document.getElementById('mcq-step1-form')?.classList.remove('hidden');
+    document.getElementById('mcq-step1-edit-btn')?.classList.add('hidden');
+    document.getElementById('mcq-step1-confirmed-badge')?.classList.add('hidden');
+    document.getElementById('mcq-step2-parser-section')?.classList.add('hidden');
+    document.getElementById('mcq-activate-wrapper')?.classList.add('hidden');
+    renderInstructorTargetStudentsChecklist();
+    document.getElementById('mcq-step1-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  window.startNewMcqExamDraft = startNewMcqExamDraft;
+
+  function showMcqBroadcastResult(exam, sending) {
+    const box = document.getElementById('mcq-broadcast-result');
+    if (!box) return;
+    if (window.__mcqBroadcastCountdownId) { clearInterval(window.__mcqBroadcastCountdownId); window.__mcqBroadcastCountdownId = null; }
+    const endsAtMs = new Date(exam.endsAt).getTime();
+    const endClock = new Date(endsAtMs).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="rounded-2xl sm:rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-emerald-50 via-teal-50 to-sky-50 border-2 border-emerald-300 text-center space-y-3">
+        <div class="text-4xl">${sending ? '⏳' : '✅'}</div>
+        <h3 class="text-base sm:text-lg font-black text-emerald-900">${sending ? 'جاري بث الامتحان للطلبة...' : 'تم بث الامتحان للطلبة'}</h3>
+        <p class="text-xs sm:text-sm font-bold text-slate-700">${escapeHtml(exam.subject)} • ${escapeHtml(exam.examType)} • ${exam.totalQuestions} سؤال • ${exam.totalScore} درجة</p>
+        <div class="inline-flex flex-wrap items-center justify-center gap-2 text-xs font-black">
+          <span class="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-900">⏱ المدة: ${exam.durationMinutes} دقيقة</span>
+          <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-amber-900">ينتهي تلقائياً الساعة ${endClock}</span>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-latin" id="mcq-broadcast-countdown">--:--</span>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+          <button type="button" onclick="document.getElementById('mcq-live-monitor-container')?.scrollIntoView({behavior:'smooth',block:'start'})" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black cursor-pointer">📡 مراقبة الامتحان مباشرة</button>
+          <button type="button" onclick="startNewMcqExamDraft()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-black cursor-pointer">➕ إنشاء امتحان جديد</button>
+        </div>
+      </div>
+    `;
+    const tick = () => {
+      const el = document.getElementById('mcq-broadcast-countdown');
+      if (!el) { clearInterval(window.__mcqBroadcastCountdownId); window.__mcqBroadcastCountdownId = null; return; }
+      const left = Math.max(0, endsAtMs - Date.now());
+      const s = Math.floor(left / 1000);
+      el.textContent = left <= 0 ? 'انتهى الامتحان' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      if (left <= 0) { clearInterval(window.__mcqBroadcastCountdownId); window.__mcqBroadcastCountdownId = null; }
+    };
+    tick();
+    window.__mcqBroadcastCountdownId = setInterval(tick, 1000);
+  }
 
   // ============================================================================
   // 3. SMART 5-OPTION MCQs PARSER (PDF & TEXT AREA)
@@ -1299,11 +1365,17 @@ Answer: D`;
     saveLocalMcqData();
     broadcastRealtimeEvent('EXAM_ACTIVATED', newExam);
 
+    // Hide the broadcast button + whole builder IMMEDIATELY (also blocks a double-click from publishing twice)
     const btn = document.getElementById('btn-activate-mcq-exam');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span>جاري التفعيل...</span>';
-    }
+    if (btn) btn.disabled = true;
+    document.getElementById('mcq-activate-wrapper')?.classList.add('hidden');
+    document.getElementById('mcq-step1-card')?.classList.add('hidden');
+    document.getElementById('mcq-step2-parser-section')?.classList.add('hidden');
+    showMcqBroadcastResult(newExam, true);
+
+    // Clear the draft now so a second click hits the "complete details first" guard
+    mcqState.parsedQuestions = [];
+    mcqState.draftMeta = null;
 
     await cloudPushItem('exams', newExam);
 
@@ -1312,8 +1384,9 @@ Answer: D`;
       btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>تفعيل الامتحان وبثه للطلبة</span>';
       if (window.lucide) window.lucide.createIcons();
     }
+    showMcqBroadcastResult(newExam, false);
 
-    // IMMEDIATELY close & reset the questions builder panel so the broadcast exam replaces the draft cleanly
+    // Reset the builder fields
     mcqState.parsedQuestions = [];
     mcqState.draftMeta = null;
     const rawTextEl = document.getElementById('mcq-raw-text');
@@ -1333,13 +1406,45 @@ Answer: D`;
     renderInstructorGradingPanel();
     renderInstructorExamHistory();
 
-    const monitorEl = document.getElementById('mcq-live-monitor-container');
-    if (monitorEl) {
-      monitorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    alert(`✅ تم تفعيل الامتحان وبثه للطلبة وإغلاق لوحة إعداد الأسئلة بنجاح!\nالمادة: ${newExam.subject}\nالمدة: ${durationMinutes} دقيقة\nعدد الأسئلة: ${actualCount} سؤال`);
+    document.getElementById('mcq-broadcast-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   window.activateAndBroadcastExam = activateAndBroadcastExam;
+
+  // ============================================================================
+  // AUTO-CLOSE: an exam ends exactly when its time is up (for everyone)
+  // ============================================================================
+  const examExpirySeen = new Set();
+  const examExpiryInFlight = new Set();
+
+  function isExamTimeExpired(exam) {
+    if (!exam || !exam.endsAt) return false;
+    const t = new Date(exam.endsAt).getTime();
+    return Number.isFinite(t) && Date.now() >= t;
+  }
+
+  async function sweepExpiredExams() {
+    const sess = getSession();
+    let needsRefresh = false;
+    for (const exam of mcqState.exams) {
+      if (exam.status !== 'ACTIVE' || !isExamTimeExpired(exam)) continue;
+      if (!examExpirySeen.has(exam.id)) { examExpirySeen.add(exam.id); needsRefresh = true; }
+
+      const isOwner = sess && sess.role === 'INSTRUCTOR' && exam.collegeId === sess.collegeId && exam.instructorId === sess.id;
+      if (!isOwner || examExpiryInFlight.has(exam.id)) continue;
+
+      examExpiryInFlight.add(exam.id);
+      exam.status = 'COMPLETED';
+      exam.autoClosed = true;
+      exam.closedAt = exam.endsAt;
+      exam.updatedAt = new Date().toISOString();
+      saveLocalMcqData();
+      broadcastRealtimeEvent('EXAM_CLOSED', exam);
+      try { await cloudPushItem('exams', exam); } catch (e) {}
+      examExpiryInFlight.delete(exam.id);
+      needsRefresh = true;
+    }
+    if (needsRefresh) refreshMcqUiForCurrentRole();
+  }
 
   async function closeActiveExam(examId) {
     const exam = mcqState.exams.find(e => e.id === examId);
@@ -1401,7 +1506,8 @@ Answer: D`;
     const activeExams = mcqState.exams.filter(e =>
       e.collegeId === sess.collegeId &&
       e.instructorId === sess.id &&
-      e.status === 'ACTIVE'
+      e.status === 'ACTIVE' &&
+      !isExamTimeExpired(e)
     );
 
     if (activeExams.length === 0) {
@@ -1704,7 +1810,7 @@ Answer: D`;
     const studentUsername = (student.username || '').trim().toLowerCase();
 
     return mcqState.exams.find(ex => {
-      if (ex.status !== 'ACTIVE') return false;
+      if (ex.status !== 'ACTIVE' || isExamTimeExpired(ex)) return false;
       // 1. Strict College Isolation
       if (ex.collegeId !== student.collegeId) return false;
 
@@ -2933,7 +3039,7 @@ Answer: D`;
 
     tbody.innerHTML = enriched.map(({ exam, subs, count, avgScore, avgPct }) => {
       const pendingCnt = subs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
-      const isLive = exam.status === 'ACTIVE';
+      const isLive = exam.status === 'ACTIVE' && !isExamTimeExpired(exam);
       return `
       <tr class="hover:bg-slate-50/80 transition-colors">
         <td data-label="المادة ونوع الامتحان" class="p-3">
@@ -3855,6 +3961,8 @@ Answer: D`;
     init: initRealtimeListeners,
     sync: syncMcqFromCloud,
     refreshUI: refreshMcqUiForCurrentRole,
+    sweepExpiredExams,
+    isExamTimeExpired,
     switchInstructorTab,
     parseMcqQuestionsAlgorithm
   };
