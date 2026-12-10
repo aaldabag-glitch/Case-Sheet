@@ -594,42 +594,19 @@
 
       <table class="sheet-table text-xs border border-slate-800">
         <tbody>
-          <!-- Row 1: Differential Diagnosis -->
+          <!-- Row 1: Differential Diagnosis (Multi-Select + Smart Clinical Suggestion) -->
           <tr>
             <td class="w-1/5 font-bold bg-amber-50 p-1.5 border border-slate-800 text-amber-900">Differential Diagnosis:</td>
             <td colspan="3" class="p-1.5 border border-slate-800">
-              <div class="flex flex-col sm:flex-row gap-2">
-                <select id="p2-diff-dropdown" class="select-clean sm:w-1/2 font-bold text-amber-950" onchange="if(this.value) document.getElementById('p2-diff-text').value = this.value;">
-                  <option value="Chronic Apical Periodontitis vs Periapical Granuloma / Cyst" selected>Chronic Apical Periodontitis vs Periapical Granuloma / Cyst</option>
-                  <option value="Acute Dentoalveolar Abscess vs Infected Radicular Cyst">Acute Dentoalveolar Abscess vs Infected Radicular Cyst</option>
-                  <option value="Pericoronitis of 3rd Molar vs Distal Caries of 2nd Molar">Pericoronitis of 3rd Molar vs Distal Caries of 2nd Molar</option>
-                  <option value="Retained Root with Chronic Periodontitis vs Residual Cyst">Retained Root with Chronic Periodontitis vs Residual Cyst</option>
-                  <option value="Severe Periodontal Breakdown vs Combined Endo-Perio Lesion">Severe Periodontal Breakdown vs Combined Endo-Perio Lesion</option>
-                  <option value="Unrestorable Crown-Root Fracture vs Vertical Root Fracture">Unrestorable Crown-Root Fracture vs Vertical Root Fracture</option>
-                  <option value="Irreversible Pulpitis vs Reversible Pulpitis / Cracked Tooth">Irreversible Pulpitis vs Reversible Pulpitis / Cracked Tooth</option>
-                </select>
-                <input type="text" id="p2-diff-text" class="input-clean sm:w-1/2 font-semibold font-latin text-xs" value="Chronic Apical Periodontitis vs Periapical Granuloma / Cyst">
-              </div>
+              <div id="page2-diff-diag-mount"></div>
             </td>
           </tr>
 
-          <!-- Row 2: Definitive Diagnosis -->
+          <!-- Row 2: Definitive Diagnosis (42 Categorized Clinical Options) -->
           <tr>
             <td class="w-1/5 font-bold bg-slate-100 p-1.5 border border-slate-800 text-red-700">Definitive Diagnosis:</td>
             <td colspan="3" class="p-1.5 border border-slate-800">
-              <div class="flex flex-col sm:flex-row gap-2">
-                <select id="p2-diag-dropdown" class="select-clean sm:w-1/2 font-bold text-[#0f2d59]" onchange="if(this.value) document.getElementById('p2-diag-text').value = this.value;">
-                  <option value="Chronic Apical Periodontitis with Periapical Granuloma">Chronic Apical Periodontitis with Granuloma</option>
-                  <option value="Acute Dentoalveolar Abscess">Acute Dentoalveolar Abscess</option>
-                  <option value="Retained Root with Chronic Periapical Pathology">Retained Root with Periapical Pathology</option>
-                  <option value="Irreversible Pulpitis with Partial Necrosis">Irreversible Pulpitis with Partial Necrosis</option>
-                  <option value="Pericoronitis of Impacted Mandibular 3rd Molar">Pericoronitis of Impacted 3rd Molar</option>
-                  <option value="Severe Periodontal Breakdown (Grade III Mobility)">Severe Periodontal Breakdown / Mobility</option>
-                  <option value="Orthodontic Extraction for Arch Crowding">Orthodontic Extraction for Arch Crowding</option>
-                  <option value="Unrestorable Crown-Root Fracture">Unrestorable Crown-Root Fracture</option>
-                </select>
-                <input type="text" id="p2-diag-text" class="input-clean sm:w-1/2 font-bold font-latin" value="Chronic Apical Periodontitis with Periapical Granuloma">
-              </div>
+              <div id="page2-def-diag-mount"></div>
             </td>
           </tr>
 
@@ -1067,10 +1044,17 @@
     });
   </script>
   <script src="js/hard-tissue-charting.js?v=20261210_htc3"></script>
+  <script src="js/diagnosis-engine.js?v=20261210_dx1"></script>
   <script>
     if (window.HardTissueCharting) {
       window.HardTissueCharting.mount('page2-hard-tissue-mount', { idPrefix: 'p2', odontogramMountId: 'page2-odontogram-mount' });
       window.HardTissueCharting.mountTargetTooth('page2-target-tooth-mount', { inputId: 'p2-target-tooth' });
+    }
+    if (window.DentalDiagnosisEngine) {
+      window.DentalDiagnosisEngine.mount({
+        diffMountId: 'page2-diff-diag-mount',
+        defMountId: 'page2-def-diag-mount'
+      });
     }
   </script>
   <script src="js/casesheet-app-bar.js?v=20261210_mobprint"></script>
