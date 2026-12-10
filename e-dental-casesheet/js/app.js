@@ -1262,7 +1262,8 @@ document.addEventListener('DOMContentLoaded', () => {
           analgesics: document.getElementById('p2-med-analgesics')?.checked || false,
           antibiotics: document.getElementById('p2-med-antibiotics')?.checked || false,
           mouthwash: document.getElementById('p2-med-mouthwash')?.checked || false,
-          gauze: document.getElementById('p2-med-gauze')?.checked || false
+          gauze: document.getElementById('p2-med-gauze')?.checked || false,
+          prescription: window.EmtihanatiRxEngine ? window.EmtihanatiRxEngine.getCurrentPrescription() : []
         },
         notes: document.getElementById('p2-notes')?.value || '',
         evaluation: {
@@ -1453,6 +1454,7 @@ document.addEventListener('DOMContentLoaded', () => {
           treatmentPlan: document.getElementById('p2-treatment-plan')?.value || '',
           laTechnique: document.getElementById('p2-la-tech')?.value || '',
           laAgent: document.getElementById('p2-la-agent')?.value || '',
+          prescription: window.EmtihanatiRxEngine ? window.EmtihanatiRxEngine.getCurrentPrescription() : [],
           notes: finalNotes,
           odontogramData: state.odontogramData || {}
         };
@@ -2100,6 +2102,21 @@ document.addEventListener('DOMContentLoaded', () => {
             <div><span class="text-slate-500 font-bold">Definitive Diagnosis:</span> <strong class="text-rose-800">${valOr(d.diagnosis || targetCase.diagnosis)}</strong></div>
             <div><span class="text-slate-500 font-bold">Treatment Plan:</span> <strong class="text-emerald-800">${valOr(d.treatmentPlan)}</strong></div>
             ${(d.laTechnique || d.laAgent) ? `<div><span class="text-slate-500 font-bold">Local Anesthesia:</span> <strong>${valOr(d.laTechnique)} ${d.laAgent ? '• ' + escapeHtml(d.laAgent) : ''}</strong></div>` : ''}
+            ${Array.isArray(d.prescription) && d.prescription.length ? `
+              <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-teal-800 font-extrabold text-xs">&#8478; Prescribed Medications (${d.prescription.length})</span>
+                  <button type="button" id="ro-print-rx-btn" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold cursor-pointer">🖨️ Print Rx</button>
+                </div>
+                ${d.prescription.map((rx, i) => `
+                  <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div class="font-extrabold text-slate-900">${i + 1}. ${escapeHtml(rx.drug)} <span class="text-sky-700">— ${escapeHtml(rx.strength)}</span></div>
+                    <div class="text-[10px] text-slate-600">${escapeHtml(rx.freq)} • ${escapeHtml(rx.duration)}</div>
+                    <div class="text-[10px] text-slate-800 mt-0.5"><strong>Sig:</strong> ${escapeHtml(rx.instructions)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
             ${d.notes ? `<div class="pt-1 border-t border-slate-100"><span class="text-slate-500 font-bold">Clinical Notes:</span> ${valOr(d.notes)}</div>` : ''}
           </div>
         </div>
@@ -2114,6 +2131,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+
+    const roPrintRxBtn = document.getElementById('ro-print-rx-btn');
+    if (roPrintRxBtn && Array.isArray(d.prescription) && d.prescription.length && window.EmtihanatiRxEngine) {
+      roPrintRxBtn.addEventListener('click', () => {
+        window.EmtihanatiRxEngine.printPrescriptionSlip(d.prescription, {
+          patientName: targetCase.patientName || 'Patient',
+          patientAge: d.patientAge || '—',
+          patientSex: d.patientSex || '—',
+          diagnosis: d.diagnosis || targetCase.diagnosis || '—',
+          caseId: targetCase.id || 'Rx',
+          dateStr: dateDisplay
+        });
+      });
+    }
   };
 
   // Sync latest instructor-approved cases & grades from cloud so student always sees updated status, grade & date

@@ -685,28 +685,14 @@
             </td>
           </tr>
 
-          <!-- Row 4: Medications / Post-Op -->
+          <!-- Row 4: Medications / Smart Prescription (Rx) -->
           <tr>
-            <td class="font-bold bg-slate-100 p-1.5 border border-slate-800">Medications / Post-Op:</td>
-            <td colspan="3" class="p-1.5 border border-slate-800">
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-                <label class="flex items-center gap-1.5 p-1.5 bg-slate-50 rounded border border-slate-200 cursor-pointer">
-                  <input type="checkbox" id="p2-med-analgesics" class="rounded text-sky-600" checked>
-                  <span class="text-[11px] font-semibold">Analgesics (Ibuprofen / Paracetamol)</span>
-                </label>
-                <label class="flex items-center gap-1.5 p-1.5 bg-slate-50 rounded border border-slate-200 cursor-pointer">
-                  <input type="checkbox" id="p2-med-antibiotics" class="rounded text-sky-600">
-                  <span class="text-[11px] font-semibold">Antibiotics (Amoxicillin / Clindamycin)</span>
-                </label>
-                <label class="flex items-center gap-1.5 p-1.5 bg-slate-50 rounded border border-slate-200 cursor-pointer">
-                  <input type="checkbox" id="p2-med-mouthwash" class="rounded text-sky-600" checked>
-                  <span class="text-[11px] font-semibold">Antiseptic Mouthwash (CHX 0.12%)</span>
-                </label>
-                <label class="flex items-center gap-1.5 p-1.5 bg-slate-50 rounded border border-slate-200 cursor-pointer">
-                  <input type="checkbox" id="p2-med-gauze" class="rounded text-sky-600" checked>
-                  <span class="text-[11px] font-semibold">Hemostatic Gauze & Strict Post-Op Instructions</span>
-                </label>
-              </div>
+            <td class="font-bold bg-slate-100 p-1.5 border border-slate-800 align-top">
+              <div>Medications / Rx:</div>
+              <div class="text-[9px] font-normal text-slate-500 mt-0.5">Printable Prescription</div>
+            </td>
+            <td colspan="3" class="p-2 border border-slate-800">
+              <div id="p2-prescription-mount"></div>
             </td>
           </tr>
         </tbody>
@@ -1045,6 +1031,7 @@
   </script>
   <script src="js/hard-tissue-charting.js?v=20261210_tablet1"></script>
   <script src="js/diagnosis-engine.js?v=20261210_dx1"></script>
+  <script src="js/prescription-engine.js?v=20261210_rx1"></script>
   <script>
     if (window.HardTissueCharting) {
       window.HardTissueCharting.mount('page2-hard-tissue-mount', { idPrefix: 'p2', odontogramMountId: 'page2-odontogram-mount' });
@@ -1055,6 +1042,9 @@
         diffMountId: 'page2-diff-diag-mount',
         defMountId: 'page2-def-diag-mount'
       });
+    }
+    if (window.EmtihanatiRxEngine) {
+      window.EmtihanatiRxEngine.mount('p2-prescription-mount');
     }
   </script>
   <script src="js/casesheet-app-bar.js?v=20261210_mobprint"></script>
