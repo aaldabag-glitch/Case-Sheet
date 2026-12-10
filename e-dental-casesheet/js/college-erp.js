@@ -1455,7 +1455,7 @@ function openUniversalNfcModal(config) {
             uid = config.defaultUid || generateHardwareStyleNfcUid('MIFARE_TAG');
           }
 
-          // If binding a card in Dean / Instructor panel, write BOTH URL and JSON credentials to card and wait for write!
+          // If binding a card in Dean / Instructor panel, write Universal NDEF URL (works on iPhone Safari, Samsung Internet, Edge, Firefox, Chrome & App!)
           if ((config.mode === 'BIND_USER' || config.mode === 'FILL_INPUT') && config.userPayload) {
             try {
               const u = config.userPayload.username || '';
@@ -1469,15 +1469,34 @@ function openUniversalNfcModal(config) {
                 id: config.userPayload.id || '',
                 uid
               });
-              await Promise.race([
-                ndef.write({
-                  records: [
-                    { recordType: 'url', data: credUrl },
-                    { recordType: 'text', data: credJson }
-                  ]
-                }).catch(e => console.warn('NFC Write warning:', e)),
-                new Promise(r => setTimeout(r, 450))
-              ]);
+              let wroteOk = false;
+              try {
+                await Promise.race([
+                  ndef.write({
+                    records: [
+                      { recordType: 'url', data: credUrl },
+                      { recordType: 'text', data: credJson }
+                    ]
+                  }).then(() => { wroteOk = true; }),
+                  new Promise(r => setTimeout(r, 2500))
+                ]);
+              } catch (e1) {
+                console.warn('NFC dual-record write failed (trying compact URL-only for NTAG213):', e1);
+              }
+              // Fallback for compact 144-byte NTAG213 cards: write ONLY the universal URL record so iPhone & Samsung read it natively!
+              if (!wroteOk) {
+                try {
+                  await Promise.race([
+                    ndef.write({
+                      records: [{ recordType: 'url', data: credUrl }]
+                    }).then(() => { wroteOk = true; }),
+                    new Promise(r => setTimeout(r, 2000))
+                  ]);
+                } catch (e2) {
+                  console.warn('NFC compact URL write warning:', e2);
+                }
+              }
+              cardData.universalUrlWritten = wroteOk;
             } catch (e) {}
           }
 
@@ -1492,11 +1511,23 @@ function openUniversalNfcModal(config) {
       }).catch((err) => {
         const msg = document.getElementById('nfc-feedback-msg');
         if (msg) {
-          msg.className = 'text-xs font-bold text-center text-rose-600';
-          msg.textContent = 'يرجى تفعيل الـ NFC في الهاتف واستخدام متصفح Chrome';
+          msg.className = 'text-xs font-bold text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5';
+          msg.innerHTML = '📡 <strong>للدخول من أي متصفح (آيفون / سامسونج / سفاري / إيدج):</strong><br>فعّل الـ NFC ثم قرّب البطاقة مباشرةً من أعلى الآيفون أو خلف هاتف سامسونج واضغط على الإشعار الذي يظهر — سيقوم بملء اسم المستخدم وكلمة المرور والدخول تلقائياً.';
         }
       });
     } catch (e) {}
+  } else {
+    // Non-Chrome browser (iOS Safari, Samsung Internet, Firefox, Edge): guide user to native OS background NFC tap!
+    const badge = document.getElementById('nfc-live-status-badge');
+    const msg = document.getElementById('nfc-feedback-msg');
+    if (badge) {
+      badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-black bg-sky-100 text-sky-900';
+      badge.innerHTML = '<span>📡 وضع الدخول الشامل لجميع المتصفحات (آيفون / سامسونج / سفاري / إيدج)</span>';
+    }
+    if (msg) {
+      msg.className = 'text-xs font-bold text-center text-teal-900 bg-teal-50 border border-teal-200 rounded-xl p-3 leading-relaxed';
+      msg.innerHTML = 'قرّب بطاقة الهوية الذكية مباشرةً من <strong>أعلى الآيفون</strong> أو <strong>ظهر هاتف سامسونج</strong>، ثم اضغط على إشعار الرابط الذي يظهر على الشاشة — سيتم تعبئة <strong>اسم المستخدم وكلمة المرور</strong> والدخول تلقائياً في أي متصفح!';
+    }
   }
 
   // Also support external 13.56MHz NFC Reader hardware (HID UID burst)
@@ -6370,6 +6401,66 @@ async function handleDeanForgotPasswordSave() {
 }
 window.handleDeanForgotPasswordSave = handleDeanForgotPasswordSave;
 
+// Universal Cross-Browser NFC Tap Auto-Login (?nfc_u=...&nfc_p=... or #nfc_u=...&nfc_p=...)
+// Works on ALL browsers & phones: iPhone (Safari/Chrome/Edge), Samsung Internet, Firefox, Xiaomi, Android App!
+async function handleUniversalNfcUrlAutoLogin() {
+  try {
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const hashStr = (window.location.hash || '').replace(/^#/, '');
+    const hashParams = new URLSearchParams(hashStr.includes('=') ? hashStr : '');
+
+    const u = (searchParams.get('nfc_u') || searchParams.get('u') || hashParams.get('nfc_u') || hashParams.get('u') || '').trim();
+    const p = (searchParams.get('nfc_p') || searchParams.get('p') || hashParams.get('nfc_p') || hashParams.get('p') || '').trim();
+    if (!u || !p) return false;
+
+    // Immediately clean credentials from the browser URL bar for privacy
+    try {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch (e) {}
+
+    // Clear any previous session so the tapped NFC card always logs into its own account
+    try {
+      sessionStorage.removeItem('cosmo_dental_college_session');
+      localStorage.removeItem('cosmo_dental_college_session');
+    } catch (e) {}
+
+    // Show login screen and visibly fill Username & Password immediately
+    renderApp();
+    const userEl = document.getElementById('login-username');
+    const passEl = document.getElementById('login-password');
+    const errEl = document.getElementById('login-error');
+    if (userEl) userEl.value = u;
+    if (passEl) passEl.value = p;
+    if (errEl) {
+      errEl.classList.remove('hidden', 'bg-rose-50', 'text-rose-700', 'border-rose-200');
+      errEl.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      errEl.textContent = `📡 تم قراءة بطاقة الهوية الذكية (${u}) — جاري تسجيل الدخول تلقائياً...`;
+    }
+    try { playNfcBeep(true); } catch (e) {}
+
+    // Ensure cloud student/instructor/college records are synced first (crucial for brand-new phones!)
+    try {
+      await Promise.race([
+        Promise.all([
+          syncPullCollegesFromCloud(),
+          syncPullStudentsFromCloud(),
+          syncPullInstructorsFromCloud()
+        ]),
+        new Promise(r => setTimeout(r, 3500))
+      ]);
+    } catch (e) {}
+
+    // Trigger standard login flow automatically
+    if (typeof handleLoginSubmit === 'function') {
+      handleLoginSubmit({ preventDefault: () => {} });
+    }
+    return true;
+  } catch (e) {
+    console.warn('Universal NFC URL auto-login error:', e);
+    return false;
+  }
+}
+
 // Auto init on page load
 window.addEventListener('DOMContentLoaded', () => {
   initSavedAccountsIfEmpty();
@@ -6383,6 +6474,7 @@ window.addEventListener('DOMContentLoaded', () => {
   syncPullStudentsFromCloud();
   syncPullCasesFromCloud();
   renderApp();
+  handleUniversalNfcUrlAutoLogin();
 
   // Periodic background check for colleges, apps, instructors, students, and cases
   setInterval(() => {
