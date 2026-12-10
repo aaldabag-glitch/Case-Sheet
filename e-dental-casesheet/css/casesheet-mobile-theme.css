@@ -1,0 +1,468 @@
+/* ==========================================================================
+   EMTIHANATI UNIFIED APP THEME & MOBILE-FIRST CASE SHEET / PRINT STYLESHEET
+   Colors: Sky Blue (#0284c7 / #0ea5e9) + Emerald Green (#059669 / #10b981)
+   Designed for crystal-clear reading & touch interaction on Android phones
+   (360px+) while printing as a crisp official A4 clinical document.
+   ========================================================================== */
+
+:root {
+  --emt-emerald: #059669;
+  --emt-teal: #0d9488;
+  --emt-sky: #0284c7;
+  --emt-sky-light: #e0f2fe;
+  --emt-emerald-light: #d1fae5;
+  --emt-border: #bae6fd;
+}
+
+/* 1. App-Unified Canvas & Soft Surfaces */
+html, body.emt-casesheet-body {
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+}
+
+body.emt-casesheet-body {
+  background: linear-gradient(155deg, #ecfeff 0%, #f0fdf4 48%, #f0f9ff 100%) !important;
+  color: #0f172a;
+  min-height: 100vh;
+  width: 100% !important;
+  padding: 0 0 88px 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.emt-casesheet-body * {
+  box-sizing: border-box;
+}
+
+/* Main Page Card Container */
+body.emt-casesheet-body .page-container {
+  background: #ffffff !important;
+  border: 1.5px solid #99f6e4 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 30px -12px rgba(2, 132, 199, 0.16), 0 4px 12px -4px rgba(5, 150, 105, 0.08) !important;
+  overflow: hidden;
+}
+
+/* Unified Section Headers — Sky Blue + Emerald Green Brand Gradient */
+.sheet-header-box,
+#modal-alqabas-view .sheet-header-box,
+#modal-alqabas-view .bg-\[\#0f2d59\] {
+  background: linear-gradient(90deg, #059669 0%, #0d9488 50%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  border-radius: 10px 10px 0 0 !important;
+  padding: 8px 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.16);
+}
+
+/* Softer, cleaner clinical borders instead of harsh black lines on screen */
+body.emt-casesheet-body .border-slate-800 {
+  border-color: #cbd5e1 !important;
+  border-radius: 0 0 10px 10px;
+}
+
+body.emt-casesheet-body .sheet-table {
+  border-collapse: collapse;
+  width: 100%;
+  border-color: #cbd5e1 !important;
+}
+
+body.emt-casesheet-body .sheet-table th,
+body.emt-casesheet-body .sheet-table td {
+  border-color: #cbd5e1 !important;
+}
+
+/* Crisp, readable controls on all screens */
+body.emt-casesheet-body .select-clean,
+body.emt-casesheet-body .input-clean,
+body.emt-casesheet-body textarea {
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 9px !important;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+body.emt-casesheet-body .select-clean:focus,
+body.emt-casesheet-body .input-clean:focus,
+body.emt-casesheet-body textarea:focus {
+  border-color: #0d9488 !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18) !important;
+}
+
+/* Hide legacy desktop-only nav box once unified Emtihanati App Bar is mounted */
+body.emt-casesheet-body .legacy-sheet-toolbar {
+  display: none !important;
+}
+
+/* Sticky Top App Header (Matches Emtihanati App 100%) */
+.emt-app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1.5px solid #bae6fd;
+  box-shadow: 0 4px 14px -4px rgba(2, 132, 199, 0.12);
+}
+
+.emt-app-topbar-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emt-app-pills-bar {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 12px 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.emt-app-pills-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.emt-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.emt-pill:hover {
+  border-color: #0ea5e9;
+  color: #0369a1;
+  background: #f0f9ff;
+}
+.emt-pill.active {
+  background: linear-gradient(90deg, #059669, #0284c7);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.28);
+}
+
+/* Sticky Mobile Bottom Print Action Bar */
+.emt-mobile-print-dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 55;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1.5px solid #bae6fd;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) 14px;
+  box-shadow: 0 -6px 20px -4px rgba(15, 23, 42, 0.12);
+}
+
+.emt-mobile-print-dock-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.emt-print-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(90deg, #059669 0%, #0d9488 50%, #0284c7 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -3px rgba(5, 150, 105, 0.35);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.emt-print-primary-btn:active {
+  transform: scale(0.98);
+}
+
+/* Main Content Wrapper Spacing */
+.emt-sheet-wrapper {
+  width: 100%;
+  max-width: 980px;
+  margin: 14px auto 0 auto;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   MOBILE PHONE OPTIMIZATION (<= 768px) — ULTRA-CLEAR, ZERO OVERFLOW!
+   Transforms cramped multi-column A4 tables into crisp vertical cards!
+   ========================================================================== */
+@media screen and (max-width: 768px) {
+  .emt-sheet-wrapper {
+    padding: 0 8px !important;
+    margin-top: 10px !important;
+  }
+
+  body.emt-casesheet-body .page-container {
+    padding: 14px 12px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Stack the 12-column college header cleanly centered */
+  body.emt-casesheet-body .page-container > div:first-child.grid {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 8px !important;
+    padding-bottom: 12px !important;
+    border-bottom: 2px solid #99f6e4 !important;
+  }
+
+  body.emt-casesheet-body .page-container > div:first-child.grid > div {
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  /* Stack multi-column A4 sheet-tables into clean full-width mobile field cards */
+  body.emt-casesheet-body table.sheet-table,
+  body.emt-casesheet-body table.sheet-table tbody,
+  body.emt-casesheet-body table.sheet-table tr,
+  body.emt-casesheet-body table.sheet-table td {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body.emt-casesheet-body table.sheet-table {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0 0 12px 12px !important;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  body.emt-casesheet-body table.sheet-table tr {
+    border-bottom: 1px solid #e2e8f0 !important;
+    padding: 4px 0 !important;
+  }
+
+  body.emt-casesheet-body table.sheet-table td {
+    border: none !important;
+    padding: 5px 10px !important;
+  }
+
+  /* Style label cells (bg-slate-100 / font-bold) distinctly as clean field titles */
+  body.emt-casesheet-body table.sheet-table td.bg-slate-100,
+  body.emt-casesheet-body table.sheet-table td.bg-slate-50 {
+    background: #f0fdfa !important;
+    color: #0f766e !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    text-align: left !important;
+    padding: 7px 10px 3px 10px !important;
+    border-top: 1px solid #e2e8f0 !important;
+  }
+
+  /* Ensure flex rows & evaluation boxes wrap cleanly inside 360px */
+  body.emt-casesheet-body .page-container .flex {
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+  }
+  body.emt-casesheet-body .page-container .grid > * {
+    min-width: 0 !important;
+  }
+  body.emt-casesheet-body table.sheet-table td select,
+  body.emt-casesheet-body table.sheet-table td input,
+  body.emt-casesheet-body table.sheet-table td textarea {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  body.emt-casesheet-body table.sheet-table td input[type="checkbox"] {
+    width: 18px !important;
+  }
+
+  /* Compact top bar on narrow phones (<= 420px) */
+  .emt-app-topbar-inner {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .emt-mobile-print-dock {
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px !important;
+  }
+  .emt-print-primary-btn {
+    padding: 10px 12px !important;
+    font-size: 12px !important;
+  }
+
+  /* Keep nested tables or evaluation score tables readable with horizontal scroll if needed */
+  body.emt-casesheet-body table.sheet-table table,
+  body.emt-casesheet-body table.eval-keep-table {
+    display: table !important;
+    width: 100% !important;
+  }
+  body.emt-casesheet-body table.sheet-table table tbody,
+  body.emt-casesheet-body table.eval-keep-table tbody {
+    display: table-row-group !important;
+  }
+  body.emt-casesheet-body table.sheet-table table tr,
+  body.emt-casesheet-body table.eval-keep-table tr {
+    display: table-row !important;
+  }
+  body.emt-casesheet-body table.sheet-table table td,
+  body.emt-casesheet-body table.eval-keep-table td {
+    display: table-cell !important;
+    width: auto !important;
+  }
+
+  /* Larger, crystal-clear touch-friendly inputs & dropdowns on phones */
+  body.emt-casesheet-body .select-clean,
+  body.emt-casesheet-body .input-clean,
+  body.emt-casesheet-body select,
+  body.emt-casesheet-body input[type="text"],
+  body.emt-casesheet-body input[type="number"],
+  body.emt-casesheet-body textarea {
+    font-size: 14px !important;
+    min-height: 40px !important;
+    padding: 8px 10px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* Avoid zooming tiny checkboxes */
+  body.emt-casesheet-body input[type="checkbox"] {
+    min-height: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* Header titles readable */
+  .sheet-header-box {
+    font-size: 13px !important;
+    padding: 10px 12px !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+
+  /* Grids stack cleanly on small phones */
+  body.emt-casesheet-body .grid.grid-cols-3,
+  body.emt-casesheet-body .grid.grid-cols-4,
+  body.emt-casesheet-body .grid.grid-cols-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Keep Quadrant 2x2 cross boxes & tooth button grids intact! */
+  body.emt-casesheet-body #complete-hard-tissue-mount .grid-cols-2,
+  body.emt-casesheet-body #page2-hard-tissue-mount .grid-cols-2,
+  body.emt-casesheet-body #aq-hard-tissue-mount .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  body.emt-casesheet-body #complete-hard-tissue-mount .grid-cols-4,
+  body.emt-casesheet-body #page2-hard-tissue-mount .grid-cols-4,
+  body.emt-casesheet-body #aq-hard-tissue-mount .grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  /* Horizontal scroll for odontogram / perio charts on narrow phones */
+  body.emt-casesheet-body .odontogram-scroll-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ==========================================================================
+   OFFICIAL A4 PRINT OUTPUT — CRISP SKY/EMERALD BRANDING + CLEAN 2-PAGE A4
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 9mm;
+  }
+
+  body.emt-casesheet-body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .no-print,
+  .emt-app-topbar,
+  .emt-mobile-print-dock {
+    display: none !important;
+  }
+
+  .emt-sheet-wrapper {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.emt-casesheet-body .page-container {
+    border: 1.5px solid #0d9488 !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    padding: 12px 14px !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .sheet-header-box {
+    background: linear-gradient(90deg, #059669 0%, #0d9488 50%, #0284c7 100%) !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    padding: 5px 10px !important;
+    font-size: 11px !important;
+  }
+
+  body.emt-casesheet-body .sheet-table th,
+  body.emt-casesheet-body .sheet-table td {
+    border: 1px solid #334155 !important;
+    padding: 3px 6px !important;
+  }
+
+  body.emt-casesheet-body .select-clean,
+  body.emt-casesheet-body .input-clean,
+  body.emt-casesheet-body textarea {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    min-height: auto !important;
+  }
+
+  .page-break {
+    page-break-after: always !important;
+    break-after: page !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+}
