@@ -439,88 +439,17 @@
     </div>
 
     <!-- ========================================================================
-         INTERACTIVE DENTAL ODONTOGRAM (FDI TWO-DIGIT SYSTEM)
+         LIVE VISUAL DENTAL ODONTOGRAM (AUTO-SYNCED FROM HARD TISSUE CHARTING)
          ======================================================================== -->
     <div class="mb-3 border border-slate-800 rounded-lg overflow-hidden bg-white shadow-xs">
       <div class="sheet-header-box flex items-center justify-between font-latin">
         <div class="flex items-center gap-2">
-          <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span>INTERACTIVE DENTAL ODONTOGRAM (FDI TWO-DIGIT SYSTEM)</span>
+          <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-emerald-200"></i>
+          <span>DENTAL ODONTOGRAM (LIVE VISUAL CHART)</span>
         </div>
-        <span class="text-[10px] font-normal text-sky-200">Click any tooth number to select its status</span>
+        <span class="text-[10px] font-normal text-sky-100">Color-coded automatically from Hard Tissue Charting above</span>
       </div>
-
-      <div class="p-3 bg-slate-50/80 space-y-3">
-        <!-- Odontogram Header Controls -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pb-2 border-b border-slate-200">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-700">Selected Tooth:</span>
-            <span id="p2-active-tooth-display" class="text-xs font-black text-sky-800 bg-sky-100 px-3 py-1 rounded-lg border border-sky-300 font-latin">
-              Tooth #46 (Lower Right 1st Molar)
-            </span>
-          </div>
-
-          <!-- Condition selector buttons -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] font-bold text-slate-500 ml-1">Set Status:</span>
-            <button type="button" data-p2-condition="sound" class="px-2 py-0.5 rounded text-[11px] font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 flex items-center gap-1 cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-slate-300"></span>
-              <span>Sound</span>
-            </button>
-            <button type="button" data-p2-condition="caries" class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 flex items-center gap-1 cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-              <span>Caries</span>
-            </button>
-            <button type="button" data-p2-condition="filled" class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-700 flex items-center gap-1 cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-              <span>Restored</span>
-            </button>
-            <button type="button" data-p2-condition="endo" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-700 flex items-center gap-1 cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span>RCT</span>
-            </button>
-            <button type="button" data-p2-condition="missing" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-500 flex items-center gap-1 cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span>Missing</span>
-            </button>
-            <button type="button" data-p2-condition="crowned" class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-700 flex items-center gap-1 cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-              <span>Crown</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Odontogram FDI Grids (4 quadrants) -->
-        <div class="space-y-2 overflow-x-auto py-1">
-          <!-- Upper Jaw -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-2 font-latin">
-              <span>Upper Right (18 - 11)</span>
-              <span class="text-sky-800 font-extrabold">Maxilla (Upper Arch)</span>
-              <span>Upper Left (21 - 28)</span>
-            </div>
-            <div class="flex items-center justify-center gap-2 p-2 bg-white rounded-lg border border-slate-200 min-w-[620px]">
-              <div class="flex items-center gap-1" id="p2-odont-ur"></div>
-              <div class="w-0.5 h-10 bg-slate-400 mx-1"></div>
-              <div class="flex items-center gap-1" id="p2-odont-ul"></div>
-            </div>
-          </div>
-
-          <!-- Lower Jaw -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-center gap-2 p-2 bg-white rounded-lg border border-slate-200 min-w-[620px]">
-              <div class="flex items-center gap-1" id="p2-odont-lr"></div>
-              <div class="w-0.5 h-10 bg-slate-400 mx-1"></div>
-              <div class="flex items-center gap-1" id="p2-odont-ll"></div>
-            </div>
-            <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-2 font-latin">
-              <span>Lower Right (48 - 41)</span>
-              <span class="text-teal-800 font-extrabold">Mandible (Lower Arch)</span>
-              <span>Lower Left (31 - 38)</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div id="page2-odontogram-mount"></div>
     </div>
 
     <!-- ========================================================================
@@ -1137,10 +1066,10 @@
       }
     });
   </script>
-  <script src="js/hard-tissue-charting.js?v=20261210_htc2"></script>
+  <script src="js/hard-tissue-charting.js?v=20261210_htc3"></script>
   <script>
     if (window.HardTissueCharting) {
-      window.HardTissueCharting.mount('page2-hard-tissue-mount', { idPrefix: 'p2' });
+      window.HardTissueCharting.mount('page2-hard-tissue-mount', { idPrefix: 'p2', odontogramMountId: 'page2-odontogram-mount' });
       window.HardTissueCharting.mountTargetTooth('page2-target-tooth-mount', { inputId: 'p2-target-tooth' });
     }
   </script>

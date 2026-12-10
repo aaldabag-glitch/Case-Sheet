@@ -26,38 +26,72 @@
     {
       key: 'missing',
       title: 'Missing Teeth',
+      shortLabel: 'Missing',
       prefix: 'missing',
       chipCls: 'bg-slate-700 text-white border-slate-800',
       activeBtnCls: 'border-slate-500 bg-slate-100 text-slate-900',
       cbActiveCls: 'bg-slate-700 text-white border-slate-800',
-      ringCls: 'ring-2 ring-slate-600 border-slate-600'
+      ringCls: 'ring-2 ring-slate-600 border-slate-600',
+      hex: '#334155',
+      odontCardCls: 'bg-slate-200 border-slate-600 text-slate-800',
+      odontFill: '#cbd5e1',
+      odontStroke: '#334155'
     },
     {
       key: 'caries',
-      title: 'Caries Teeth / Restorations',
+      title: 'Caries Teeth',
+      shortLabel: 'Caries',
       prefix: 'caries',
       chipCls: 'bg-amber-600 text-white border-amber-700',
       activeBtnCls: 'border-amber-400 bg-amber-50 text-amber-950',
       cbActiveCls: 'bg-amber-600 text-white border-amber-700',
-      ringCls: 'ring-2 ring-amber-500 border-amber-500'
+      ringCls: 'ring-2 ring-amber-500 border-amber-500',
+      hex: '#d97706',
+      odontCardCls: 'bg-amber-100 border-amber-500 text-amber-950',
+      odontFill: '#fde68a',
+      odontStroke: '#b45309'
     },
     {
       key: 'roots',
       title: 'Retained Roots',
+      shortLabel: 'Root',
       prefix: 'roots',
       chipCls: 'bg-rose-600 text-white border-rose-700',
       activeBtnCls: 'border-rose-400 bg-rose-50 text-rose-950',
       cbActiveCls: 'bg-rose-600 text-white border-rose-700',
-      ringCls: 'ring-2 ring-rose-500 border-rose-500'
+      ringCls: 'ring-2 ring-rose-500 border-rose-500',
+      hex: '#e11d48',
+      odontCardCls: 'bg-rose-100 border-rose-500 text-rose-950',
+      odontFill: '#fecdd3',
+      odontStroke: '#be123c'
     },
     {
       key: 'mob',
-      title: 'Mobile Teeth (Gr. I–III)',
+      title: 'Mobile Teeth',
+      shortLabel: 'Mobile',
       prefix: 'mob',
       chipCls: 'bg-sky-700 text-white border-sky-800',
       activeBtnCls: 'border-sky-400 bg-sky-50 text-sky-950',
       cbActiveCls: 'bg-sky-700 text-white border-sky-800',
-      ringCls: 'ring-2 ring-sky-600 border-sky-600'
+      ringCls: 'ring-2 ring-sky-600 border-sky-600',
+      hex: '#0284c7',
+      odontCardCls: 'bg-sky-100 border-sky-500 text-sky-950',
+      odontFill: '#bae6fd',
+      odontStroke: '#0369a1'
+    },
+    {
+      key: 'rct',
+      title: 'Root Canal (RCT)',
+      shortLabel: 'RCT',
+      prefix: 'rct',
+      chipCls: 'bg-purple-700 text-white border-purple-800',
+      activeBtnCls: 'border-purple-400 bg-purple-50 text-purple-950',
+      cbActiveCls: 'bg-purple-700 text-white border-purple-800',
+      ringCls: 'ring-2 ring-purple-600 border-purple-600',
+      hex: '#7e22ce',
+      odontCardCls: 'bg-purple-100 border-purple-500 text-purple-950',
+      odontFill: '#e9d5ff',
+      odontStroke: '#6b21a8'
     }
   ];
 
@@ -76,11 +110,13 @@
     if (!root) return null;
 
     const idPrefix = options.idPrefix || 'p2';
+    const odontogramMountId = options.odontogramMountId || '';
     const state = {
       missing: new Set(options.initial?.missing || []),
       caries: new Set(options.initial?.caries || []),
       roots: new Set(options.initial?.roots || []),
-      mob: new Set(options.initial?.mob || [])
+      mob: new Set(options.initial?.mob || []),
+      rct: new Set(options.initial?.rct || [])
     };
     let activeCatKey = null;
     let showPrimary = false;
@@ -137,13 +173,128 @@
       `;
     }
 
+    function getToothCategories(sym) {
+      return CATEGORIES.filter((c) => state[c.key].has(sym));
+    }
+
+    function renderOdontogramTooth(sym) {
+      const cats = getToothCategories(sym);
+      const primary = cats[0] || null;
+      const isMissing = cats.some((c) => c.key === 'missing');
+      const isRct = cats.some((c) => c.key === 'rct');
+      const isRoot = cats.some((c) => c.key === 'roots');
+      const cardCls = primary ? primary.odontCardCls + ' shadow-xs' : 'bg-white border-slate-200 text-slate-600';
+      const fill = primary ? primary.odontFill : '#ffffff';
+      const stroke = primary ? primary.odontStroke : '#94a3b8';
+      const label = cats.length === 0
+        ? 'Sound'
+        : cats.length === 1
+          ? primary.shortLabel
+          : cats.map((c) => c.shortLabel).join('+');
+      const titleTip = cats.length
+        ? `${formatToothFull(sym)} — ${cats.map((c) => c.title).join(', ')}`
+        : `${formatToothFull(sym)} — Sound`;
+
+      return `
+        <div class="flex flex-col items-center justify-between p-1 rounded-lg border min-w-[38px] transition-all ${cardCls}" title="${titleTip}">
+          <span class="text-[9px] font-extrabold leading-none">${sym}</span>
+          <svg viewBox="0 0 24 28" class="w-5 h-6 my-0.5 ${isMissing ? 'opacity-45' : ''}">
+            ${isRoot
+              ? `<path d="M7 12 L9 25 C10 26 11.5 23 12 19 C12.5 23 14 26 15 25 L17 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+                 <line x1="6" y1="12" x2="18" y2="12" stroke="${stroke}" stroke-width="2" stroke-dasharray="2 1"/>`
+              : `<path d="M5 7 C5 3.5 8 2.5 12 4 C16 2.5 19 3.5 19 7 C19 11 17.5 13 17 16 L15.5 25 C14.5 26 13 23 12 19 C11 23 9.5 26 8.5 25 L7 16 C6.5 13 5 11 5 7 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.7"/>`
+            }
+            ${isMissing ? `<line x1="4" y1="4" x2="20" y2="24" stroke="#334155" stroke-width="2.2"/><line x1="20" y1="4" x2="4" y2="24" stroke="#334155" stroke-width="2.2"/>` : ''}
+            ${isRct ? `<line x1="12" y1="6" x2="10.2" y2="23" stroke="#6b21a8" stroke-width="1.6"/><line x1="12" y1="6" x2="13.8" y2="23" stroke="#6b21a8" stroke-width="1.6"/>` : ''}
+          </svg>
+          <span class="text-[8px] font-extrabold leading-tight truncate max-w-[38px]">${label}</span>
+          ${cats.length > 1 ? `<div class="flex items-center gap-0.5 mt-0.5">${cats.map((c) => `<span style="background:${c.hex}" class="w-1.5 h-1.5 rounded-full inline-block"></span>`).join('')}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderOdontogram() {
+      if (!odontogramMountId) return;
+      const box = document.getElementById(odontogramMountId);
+      if (!box) return;
+
+      const hasAnyPrimary = CATEGORIES.some((c) =>
+        Array.from(state[c.key]).some((sym) => /[A-E]$/.test(sym))
+      );
+
+      box.innerHTML = `
+        <div class="p-3 bg-slate-50/80 space-y-2.5 font-latin text-left" dir="ltr">
+          <!-- Clear Color Legend Matching Hard Tissue Charting -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <span class="text-[11px] font-extrabold text-slate-700">Live Visual Chart (Auto-Synced from Hard Tissue Charting):</span>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400"></span>Sound</span>
+              ${CATEGORIES.map((c) => `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${c.odontCardCls}">
+                  <span style="background:${c.hex}" class="w-2.5 h-2.5 rounded-full"></span>
+                  <span>${c.title} (${state[c.key].size})</span>
+                </span>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Permanent 32-Tooth Arch (Upper & Lower) -->
+          <div class="space-y-2 overflow-x-auto pb-1 odontogram-scroll-wrap">
+            <!-- Upper Arch -->
+            <div class="space-y-1 min-w-[660px]">
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-1">
+                <span>Upper Right (UR8 – UR1)</span>
+                <span class="text-teal-800 font-extrabold">Maxilla (Upper Arch)</span>
+                <span>Upper Left (UL1 – UL8)</span>
+              </div>
+              <div class="flex items-center justify-center gap-1 p-2 bg-white rounded-xl border border-slate-200">
+                <div class="flex items-center gap-1">${PERMANENT_QUADRANTS.UR.map(renderOdontogramTooth).join('')}</div>
+                <div class="w-0.5 h-12 bg-teal-500/70 mx-1.5 rounded"></div>
+                <div class="flex items-center gap-1">${PERMANENT_QUADRANTS.UL.map(renderOdontogramTooth).join('')}</div>
+              </div>
+            </div>
+
+            <!-- Lower Arch -->
+            <div class="space-y-1 min-w-[660px]">
+              <div class="flex items-center justify-center gap-1 p-2 bg-white rounded-xl border border-slate-200">
+                <div class="flex items-center gap-1">${PERMANENT_QUADRANTS.LR.map(renderOdontogramTooth).join('')}</div>
+                <div class="w-0.5 h-12 bg-teal-500/70 mx-1.5 rounded"></div>
+                <div class="flex items-center gap-1">${PERMANENT_QUADRANTS.LL.map(renderOdontogramTooth).join('')}</div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 px-1">
+                <span>Lower Right (LR8 – LR1)</span>
+                <span class="text-sky-800 font-extrabold">Mandible (Lower Arch)</span>
+                <span>Lower Left (LL1 – LL8)</span>
+              </div>
+            </div>
+
+            ${hasAnyPrimary ? `
+              <div class="pt-2 border-t border-dashed border-slate-300 space-y-1.5 min-w-[480px]">
+                <div class="text-[10px] font-extrabold text-teal-800 text-center">Primary / Deciduous Dentition (A – E)</div>
+                <div class="flex items-center justify-center gap-1 p-1.5 bg-white rounded-xl border border-slate-200">
+                  <div class="flex items-center gap-1">${PRIMARY_QUADRANTS.UR.map(renderOdontogramTooth).join('')}</div>
+                  <div class="w-0.5 h-10 bg-teal-500/70 mx-1.5 rounded"></div>
+                  <div class="flex items-center gap-1">${PRIMARY_QUADRANTS.UL.map(renderOdontogramTooth).join('')}</div>
+                </div>
+                <div class="flex items-center justify-center gap-1 p-1.5 bg-white rounded-xl border border-slate-200">
+                  <div class="flex items-center gap-1">${PRIMARY_QUADRANTS.LR.map(renderOdontogramTooth).join('')}</div>
+                  <div class="w-0.5 h-10 bg-teal-500/70 mx-1.5 rounded"></div>
+                  <div class="flex items-center gap-1">${PRIMARY_QUADRANTS.LL.map(renderOdontogramTooth).join('')}</div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       const activeCat = CATEGORIES.find((c) => c.key === activeCatKey) || null;
 
       root.innerHTML = `
         <div class="space-y-2.5 text-xs font-latin text-left" dir="ltr">
-          <!-- 4 Category Summary Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-2">
+          <!-- 5 Category Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-5 gap-2">
             ${CATEGORIES.map((cat) => {
               const selected = sortTeeth(Array.from(state[cat.key]));
               const q = getQuadValues(cat.key);
@@ -288,6 +439,8 @@
           toggleTooth(btn.dataset.cat, btn.dataset.sym);
         });
       });
+
+      renderOdontogram();
     }
 
     render();
@@ -298,7 +451,8 @@
         missing: sortTeeth(Array.from(state.missing)),
         caries: sortTeeth(Array.from(state.caries)),
         roots: sortTeeth(Array.from(state.roots)),
-        mob: sortTeeth(Array.from(state.mob))
+        mob: sortTeeth(Array.from(state.mob)),
+        rct: sortTeeth(Array.from(state.rct))
       }),
       toggleTooth
     };

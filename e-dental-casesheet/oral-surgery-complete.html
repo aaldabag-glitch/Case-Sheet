@@ -605,6 +605,15 @@
         </div>
       </div>
 
+      <!-- 2b. Live Visual Dental Odontogram (Auto-Synced) -->
+      <div class="mb-3 border border-slate-800 rounded-lg overflow-hidden bg-white shadow-xs">
+        <div class="sheet-header-box flex items-center justify-between font-latin">
+          <span>DENTAL ODONTOGRAM (LIVE VISUAL CHART)</span>
+          <span class="text-[10px] font-normal text-sky-100">Color-coded automatically from Hard Tissue Charting above</span>
+        </div>
+        <div id="complete-odontogram-mount"></div>
+      </div>
+
       <!-- 3. Target Tooth -->
       <div class="mb-3">
         <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
@@ -997,7 +1006,7 @@
     })();
   </script>
   <script src="js/medical-history-engine.js?v=20261210_med_en"></script>
-  <script src="js/hard-tissue-charting.js?v=20261210_htc2"></script>
+  <script src="js/hard-tissue-charting.js?v=20261210_htc3"></script>
   <script>
     if (window.MedicalHistoryEngine) {
       window.MedicalHistoryEngine.mount('complete-medical-history-mount', {
@@ -1006,7 +1015,8 @@
     }
     if (window.HardTissueCharting) {
       window.HardTissueCharting.mount('complete-hard-tissue-mount', {
-        idPrefix: 'p2'
+        idPrefix: 'p2',
+        odontogramMountId: 'complete-odontogram-mount'
       });
       window.HardTissueCharting.mountTargetTooth('complete-target-tooth-mount', {
         inputId: 'p2-target-tooth'
