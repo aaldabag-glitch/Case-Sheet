@@ -468,16 +468,11 @@
       <!-- 2. Medical History Summary -->
       <div class="mb-3">
         <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
-          <span>2. MEDICAL HISTORY & SYSTEMIC REVIEW</span>
-          <span class="text-[10px] font-normal text-slate-300">24 Systemic Conditions Verified</span>
+          <span>2. MEDICAL HISTORY &amp; SYSTEMIC REVIEW</span>
+          <span id="complete-med-count-badge" class="text-[10px] font-normal text-emerald-200">Medically Fit (سليم طبياً)</span>
         </div>
         <div class="border border-slate-800 p-2 bg-slate-50/70 text-xs">
-          <div class="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-2">
-            <div class="bg-white p-1 rounded border border-slate-300"><span class="font-bold text-[10px] block">Bleeding:</span><select class="select-clean"><option selected>No (سليم)</option><option>Yes — Prolonged Bleeding (نزف مطوّل)</option><option>Yes — On Anticoagulants (يتناول مميعات دم)</option><option>Yes — Hemophilia / Coagulopathy (اضطراب تخثر)</option></select></div>
-            <div class="bg-white p-1 rounded border border-slate-300"><span class="font-bold text-[10px] block">Diabetes:</span><select class="select-clean"><option selected>No (سليم)</option><option>Yes — Controlled (سكري مسيطر عليه)</option><option>Yes — Uncontrolled (سكري غير مسيطر عليه)</option><option>Yes — Type 1 Insulin Dependent</option></select></div>
-            <div class="bg-white p-1 rounded border border-slate-300"><span class="font-bold text-[10px] block">Hypertension:</span><select class="select-clean"><option selected>No (سليم 120/80)</option><option>Yes — Controlled on Medication (مسيطر عليه)</option><option>Yes — Uncontrolled / High BP (مرتفع غير مسيطر عليه)</option></select></div>
-            <div class="bg-white p-1 rounded border border-slate-300"><span class="font-bold text-[10px] block">Allergy:</span><select class="select-clean"><option selected>No known allergy (لا توجد حساسية)</option><option>Yes — Penicillin / Antibiotics (حساسية بنسلين)</option><option>Yes — NSAIDs / Aspirin (حساسية مسكنات)</option><option>Yes — Local Anesthesia / Latex (حساسية تخدير/لاتكس)</option></select></div>
-          </div>
+          <div id="complete-medical-history-mount"></div>
         </div>
       </div>
 
@@ -1057,6 +1052,14 @@
         });
       }
     })();
+  </script>
+  <script src="js/medical-history-engine.js?v=20261210_med"></script>
+  <script>
+    if (window.MedicalHistoryEngine) {
+      window.MedicalHistoryEngine.mount('complete-medical-history-mount', {
+        countBadgeId: 'complete-med-count-badge'
+      });
+    }
   </script>
 </body>
 </html>
