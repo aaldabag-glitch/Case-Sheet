@@ -854,63 +854,95 @@
 
                     <div id="aq-hpi-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs transition-opacity duration-200">
                       <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Site & Radiation:</label>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Site &amp; Radiation:</label>
                         <select id="aq-hpi-site" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px] font-semibold">
-                          <option selected>Localized to tooth/quadrant (موضعي في سن محدد)</option>
-                          <option>Radiating to Ear & TMJ (يمتد للأذن والمفصل الصدغي)</option>
-                          <option>Radiating to Temporal & Head (يمتد للصدغ والرأس)</option>
-                          <option>Radiating to Neck & Submandibular (يمتد للرقبة)</option>
-                          <option>Radiating to Eye & Maxilla (يمتد للعين والفك العلوي)</option>
-                          <option>Non-radiating (موضعي غير ممتد)</option>
+                          <optgroup label="الموقع الموضعي (Localized — فوق / تحت / يمين / يسار)">
+                            <option>Localized — Upper Right (فوق - يمين / الفك العلوي الأيمن)</option>
+                            <option>Localized — Upper Left (فوق - يسار / الفك العلوي الأيسر)</option>
+                            <option selected>Localized — Lower Right (تحت - يمين / الفك السفلي الأيمن)</option>
+                            <option>Localized — Lower Left (تحت - يسار / الفك السفلي الأيسر)</option>
+                            <option>Localized — Upper Anterior (الفك العلوي الأمامي)</option>
+                            <option>Localized — Lower Anterior (الفك السفلي الأمامي)</option>
+                            <option>Localized to Specific Tooth — Non-radiating (موضعي في سن محدد فقط بدون انتشار)</option>
+                          </optgroup>
+                          <optgroup label="الألم المنتشر / الممتد (Radiated / Diffuse)">
+                            <option>Radiated / Diffuse — Whole Side of Jaw (منتشر — المنطقة/الجهة كلها تؤلمني)</option>
+                            <option>Radiated — Upper &amp; Lower Jaws Same Side (ممتد للفكين العلوي والسفلي بنفس الجهة)</option>
+                            <option>Radiated to Ear &amp; TMJ (ممتد إلى الأذن والمفصل الصدغي)</option>
+                            <option>Radiated to Temporal Region &amp; Head (ممتد إلى الصدغ والرأس / صداع)</option>
+                            <option>Radiated to Neck &amp; Submandibular Area (ممتد إلى الرقبة وتحت الفك)</option>
+                            <option>Radiated to Eye, Cheek &amp; Maxillary Sinus (ممتد إلى العين والخد والجيوب الأنفية)</option>
+                            <option>Radiated Bilateral / Both Sides (منتشر في الجهتين يميناً ويساراً)</option>
+                          </optgroup>
                         </select>
                       </div>
                       <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Severity (1 - 10):</label>
                         <select id="aq-hpi-severity" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px] font-bold text-red-700">
-                          <option>Score 1-2: Very Mild (خفيف جداً)</option>
-                          <option>Score 3-4: Mild to Moderate (خفيف إلى معتدل)</option>
-                          <option>Score 5-6: Moderate Pain (معتدل)</option>
-                          <option selected>Score 7-8: Severe Pain (شديد يمنع النوم)</option>
-                          <option>Score 9-10: Excruciating Emergency (ألم حاد لا يطاق)</option>
+                          <option>Score 1-2/10: Very Mild (خفيف جداً)</option>
+                          <option>Score 3-4/10: Mild to Moderate (خفيف إلى معتدل)</option>
+                          <option>Score 5-6/10: Moderate Pain (معتدل يؤثر على الأكل والتركيز)</option>
+                          <option selected>Score 7-8/10: Severe Pain (شديد يمنع النوم والعمل)</option>
+                          <option>Score 9-10/10: Excruciating Emergency (ألم حاد لا يُطاق / طارئ)</option>
                         </select>
                       </div>
                       <div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Onset:</label>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Onset of Pain:</label>
                         <select id="aq-hpi-onset" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px]">
                           <option selected>Spontaneous (تلقائي بدون محفز خارجي)</option>
-                          <option>Provoked (محفز باللمس أو الحرارة)</option>
-                          <option>Sudden Acute (مفاجئ وحاد منذ ساعات)</option>
-                          <option>Gradual Insidious (تدريجي متزايد)</option>
+                          <option>Provoked / Stimulated (محفّز بالبارد أو الساخن أو المضغ)</option>
+                          <option>Sudden / Acute Onset (مفاجئ وحاد — بدأ فجأة)</option>
+                          <option>Gradual / Insidious Onset (تدريجي يتزايد مع الأيام)</option>
+                          <option>Nocturnal / Night Onset (يبدأ ليلاً ويوقظ المريض من النوم)</option>
+                          <option>Post-Operative / Post-Extraction (بعد قلع أو إجراء سني سابق)</option>
+                          <option>Post-Traumatic (بعد ضربة أو رضّ على السن أو الفك)</option>
+                          <option>Intermittent / Recurrent Episodes (متقطع يأتي على شكل نوبات)</option>
                         </select>
                       </div>
                       <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Aggravating Factors:</label>
                         <select id="aq-hpi-aggravating" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px]">
-                          <option selected>Hot Foods & Drinks (المشروبات والأطعمة الساخنة)</option>
-                          <option>Cold Stimuli (المشروبات الباردة والمثلجة)</option>
-                          <option>Mastication / Biting (المضغ والعض المباشر)</option>
-                          <option>Sweet / Sugary Items (الحلويات والسكريات)</option>
-                          <option>Lying Down at Night (الاستلقاء والنوم)</option>
-                          <option>None (لا يوجد محفز محدد)</option>
+                          <option selected>Hot Foods &amp; Drinks (الأطعمة والمشروبات الساخنة)</option>
+                          <option>Cold Foods, Drinks &amp; Cold Air (المشروبات الباردة والهواء البارد)</option>
+                          <option>Hot &amp; Cold Thermal Stimuli (الساخن والبارد معاً)</option>
+                          <option>Mastication / Biting / Pressure (المضغ والعض والضغط على السن)</option>
+                          <option>Sweet &amp; Sugary Foods (الحلويات والسكريات)</option>
+                          <option>Sour / Acidic Foods (الأطعمة الحامضة)</option>
+                          <option>Lying Down / Sleeping at Night (الاستلقاء والنوم ليلاً)</option>
+                          <option>Touching / Brushing / Air Movement (اللمس أو التفريش أو تيار الهواء)</option>
+                          <option>Jaw Opening / Movement / Swallowing (فتح الفم أو حركة الفك أو البلع)</option>
+                          <option>Physical Exertion / Bending Forward (المجهود البدني أو الانحناء للأمام)</option>
+                          <option>Food Impaction in Cavity (دخول وتجمع الطعام داخل التسوس)</option>
+                          <option>None — Continuous Regardless of Stimuli (لا يوجد محفز محدد — مستمر)</option>
                         </select>
                       </div>
                       <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Duration:</label>
                         <select id="aq-hpi-duration" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px]">
-                          <option>Seconds (ثوانٍ معدودة يزول بسرعة)</option>
-                          <option>Minutes (عدة دقائق بعد زوال المؤثر)</option>
-                          <option selected>Hours (يستمر لساعات طويلة)</option>
-                          <option>Constant & Continuous (مستمر دون انقطاع)</option>
+                          <option>Fleeting / Few Seconds (ثوانٍ معدودة — يزول فور زوال المؤثر)</option>
+                          <option>1 – 5 Minutes (من دقيقة إلى 5 دقائق)</option>
+                          <option>10 – 15 Minutes / Quarter Hour (ربع ساعة — 10 إلى 15 دقيقة)</option>
+                          <option>30 Minutes / Half Hour (نصف ساعة تقريباً)</option>
+                          <option>1 Hour (ساعة واحدة تقريباً)</option>
+                          <option selected>Several Hours (عدة ساعات متواصلة)</option>
+                          <option>Constant / Continuous All Day (مستمر طوال اليوم دون انقطاع)</option>
+                          <option>Days (مستمر منذ عدة أيام)</option>
+                          <option>Weeks / Chronic (مزمن منذ أسابيع أو أكثر)</option>
                         </select>
                       </div>
                       <div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Relieving Factors:</label>
                         <select id="aq-hpi-relieving" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-[11px]">
-                          <option selected>Analgesics / NSAIDs (مسكنات الألم)</option>
-                          <option>Cold Water Rinses (المضمضة بالماء البارد)</option>
-                          <option>Warm Saline Mouthwash (الماء الدافئ والملح)</option>
-                          <option>Rest & Elevation (الراحة والجلوس عمودياً)</option>
-                          <option>None (لا شيء يخفف الألم)</option>
+                          <option selected>Analgesics / NSAIDs — Ibuprofen, Paracetamol (مسكنات الألم ومضادات الالتهاب)</option>
+                          <option>Cold Water / Ice Rinses (المضمضة بالماء البارد أو الثلج)</option>
+                          <option>Warm Saline Mouthwash (المضمضة بالماء الدافئ والملح)</option>
+                          <option>Removal of Stimulus / Stopping Eating (زوال المؤثر أو التوقف عن الأكل)</option>
+                          <option>Antibiotics + Analgesics (المضادات الحيوية مع المسكنات)</option>
+                          <option>Sitting Upright / Head Elevation (الجلوس عمودياً ورفع الرأس)</option>
+                          <option>Topical Clove Oil / Local Anesthetic Gel (زيت القرنفل أو مخدر موضعي)</option>
+                          <option>Rest &amp; Avoiding Chewing on Affected Side (الراحة وتجنب المضغ على الجهة المصابة)</option>
+                          <option>Drainage / Pus Discharge (خروج القيح أو تخفيف الضغط)</option>
+                          <option>None — Nothing Relieves the Pain (لا شيء يخفف الألم إطلاقاً)</option>
                         </select>
                       </div>
                       <div>
