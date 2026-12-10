@@ -1727,27 +1727,22 @@
 
 
                 <!-- Footer Signatures -->
-                <div class="border border-slate-800 p-2.5 rounded bg-slate-50/70 mb-2 font-latin text-xs">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
-                    <div>
-                      <span class="font-bold">Student Name:</span>
-                      <input type="text" id="p2-student-name" class="p-1 border-b border-slate-400 bg-transparent w-3/4 font-semibold" value="Ali Haider Al-Mousawi">
-                    </div>
-                    <div>
-                      <span class="font-bold">Senior / Supervisor Name:</span>
-                      <input type="text" id="p2-supervisor-name" class="p-1 border-b border-slate-400 bg-transparent w-2/3 font-semibold" value="Dr. Abdallah Al-Salihi">
-                    </div>
-                  </div>
+                <div class="border border-slate-800 p-3 rounded bg-slate-50/70 mb-2 font-latin text-xs space-y-2.5">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <span class="font-bold">Class / Group:</span>
-                      <span class="text-slate-700">5th Year BDS | Group: B3 | Chair: 14</span>
+                      <span class="font-bold text-slate-700">Student Name:</span>
+                      <input type="text" id="p2-student-name" class="p-1 border-b border-slate-400 bg-transparent w-3/4 font-extrabold text-slate-900" placeholder="Student Name">
                     </div>
                     <div>
-                      <span class="font-bold">Signature & Date:</span>
-                      <span class="font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
-                        VERIFIED & SIGNED 21/09/2026
-                      </span>
+                      <span class="font-bold text-slate-700">Senior / Supervisor Name:</span>
+                      <input type="text" id="p2-supervisor-name" class="p-1 border-b border-slate-400 bg-transparent w-2/3 font-extrabold text-slate-900" placeholder="Supervisor Name">
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-end gap-3 pt-1 border-t border-slate-200">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-slate-700">Signature &amp; Date:</span>
+                      <span class="inline-block w-36 border-b border-slate-500 h-4"></span>
+                      <span id="p2-sig-date" class="font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 text-[11px]"></span>
                     </div>
                   </div>
                 </div>
@@ -2253,7 +2248,7 @@
   <script src="js/hard-tissue-charting.js?v=20261210_tablet1"></script>
   <script src="js/diagnosis-engine.js?v=20261210_dx1"></script>
   <script src="js/prescription-engine.js?v=20261210_rx1"></script>
-  <script src="js/app.js?v=20261211_hdr1"></script>
+  <script src="js/app.js?v=20261211_sig1"></script>
   <script src="js/mcq-exam-system.js?v=20261210_play_ready"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {

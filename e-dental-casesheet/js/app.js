@@ -741,6 +741,29 @@ document.addEventListener('DOMContentLoaded', () => {
       setElemText('aq-case-number-display', caseNumLabel);
       setElemVal('aq-date', new Date().toLocaleDateString('en-GB'));
       setElemVal('p2-date', new Date().toLocaleDateString('en-GB'));
+      setElemText('p2-sig-date', new Date().toLocaleDateString('en-GB'));
+
+      // Sync real logged-in Student Name & actual selected Supervisor Name into signature block
+      try {
+        const erpSessRaw2 = sessionStorage.getItem('cosmo_dental_college_session') || localStorage.getItem('cosmo_dental_college_session');
+        const erpSess2 = erpSessRaw2 ? JSON.parse(erpSessRaw2) : null;
+        if (erpSess2 && erpSess2.name) {
+          setElemVal('p2-student-name', erpSess2.name);
+        }
+        const syncSupervisorSig = () => {
+          const sel = document.getElementById('footer-instructor-select');
+          if (!sel) return;
+          const opt = sel.options[sel.selectedIndex];
+          const label = opt ? opt.textContent.trim() : '';
+          setElemVal('p2-supervisor-name', label);
+        };
+        syncSupervisorSig();
+        const footerSel = document.getElementById('footer-instructor-select');
+        if (footerSel && !footerSel.dataset.sigBound) {
+          footerSel.dataset.sigBound = '1';
+          footerSel.addEventListener('change', syncSupervisorSig);
+        }
+      } catch (e) {}
 
       // Reset admission fields with intelligent defaults
       setElemVal('patient-name', '');
