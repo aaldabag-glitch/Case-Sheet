@@ -1470,81 +1470,15 @@
                   </table>
                 </div>
 
-                <!-- 2. DENTAL HARD TISSUE CHARTING (4 Quadrants Cross Diagrams) -->
+                <!-- 2. DENTAL HARD TISSUE CHARTING (Interactive Quadrant Checkbox Dropdowns) -->
                 <div class="mb-3">
                   <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
                     <span>DENTAL HARD TISSUE CHARTING</span>
-                    <span class="text-[10px] font-normal text-slate-300">Permanent Dentition Status</span>
+                    <span class="text-[10px] font-normal text-slate-300">Permanent &amp; Primary Dentition (UR / UL / LR / LL)</span>
                   </div>
 
                   <div class="border border-slate-800 p-2.5 bg-slate-50/70">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
-                      
-                      <!-- Box 1: Missing Teeth -->
-                      <div class="bg-white p-2 rounded border border-slate-300 shadow-xs">
-                        <div class="font-bold text-[#0f2d59] text-center border-b border-slate-200 pb-1 mb-1 font-latin">
-                          Missing Teeth
-                        </div>
-                        <div class="cross-chart-container">
-                          <div class="cross-line-v"></div>
-                          <div class="cross-line-h"></div>
-                          <input type="text" id="p2-missing-ur" class="cross-input absolute top-0 right-0" placeholder="UR..." title="Upper Right">
-                          <input type="text" id="p2-missing-ul" class="cross-input absolute top-0 left-0" placeholder="UL..." title="Upper Left">
-                          <input type="text" id="p2-missing-lr" class="cross-input absolute bottom-0 right-0" placeholder="LR..." title="Lower Right">
-                          <input type="text" id="p2-missing-ll" class="cross-input absolute bottom-0 left-0" placeholder="LL..." title="Lower Left">
-                        </div>
-                        <p class="text-[9px] text-slate-400 text-center mt-1 font-latin">e.g. 18, 28, 38, 48</p>
-                      </div>
-
-                      <!-- Box 2: Caries / Restorations -->
-                      <div class="bg-white p-2 rounded border border-slate-300 shadow-xs">
-                        <div class="font-bold text-[#0f2d59] text-center border-b border-slate-200 pb-1 mb-1 font-latin">
-                          Caries / Restorations
-                        </div>
-                        <div class="cross-chart-container">
-                          <div class="cross-line-v"></div>
-                          <div class="cross-line-h"></div>
-                          <input type="text" id="p2-caries-ur" class="cross-input absolute top-0 right-0" placeholder="UR..." title="Upper Right">
-                          <input type="text" id="p2-caries-ul" class="cross-input absolute top-0 left-0" placeholder="UL..." title="Upper Left">
-                          <input type="text" id="p2-caries-lr" class="cross-input absolute bottom-0 right-0" placeholder="LR..." title="Lower Right">
-                          <input type="text" id="p2-caries-ll" class="cross-input absolute bottom-0 left-0" placeholder="LL..." title="Lower Left">
-                        </div>
-                        <p class="text-[9px] text-slate-400 text-center mt-1 font-latin">e.g. 16(C), 24(F)</p>
-                      </div>
-
-                      <!-- Box 3: Retained Roots -->
-                      <div class="bg-white p-2 rounded border border-slate-300 shadow-xs">
-                        <div class="font-bold text-[#0f2d59] text-center border-b border-slate-200 pb-1 mb-1 font-latin">
-                          Retained Roots
-                        </div>
-                        <div class="cross-chart-container">
-                          <div class="cross-line-v"></div>
-                          <div class="cross-line-h"></div>
-                          <input type="text" id="p2-roots-ur" class="cross-input absolute top-0 right-0" placeholder="UR..." title="Upper Right">
-                          <input type="text" id="p2-roots-ul" class="cross-input absolute top-0 left-0" placeholder="UL..." title="Upper Left">
-                          <input type="text" id="p2-roots-lr" class="cross-input absolute bottom-0 right-0" placeholder="LR..." title="Lower Right">
-                          <input type="text" id="p2-roots-ll" class="cross-input absolute bottom-0 left-0" placeholder="LL..." title="Lower Left">
-                        </div>
-                        <p class="text-[9px] text-slate-400 text-center mt-1 font-latin">e.g. 36(RR), 46(RR)</p>
-                      </div>
-
-                      <!-- Box 4: Mobile Teeth -->
-                      <div class="bg-white p-2 rounded border border-slate-300 shadow-xs">
-                        <div class="font-bold text-[#0f2d59] text-center border-b border-slate-200 pb-1 mb-1 font-latin">
-                          Mobile Teeth (Gr. I-III)
-                        </div>
-                        <div class="cross-chart-container">
-                          <div class="cross-line-v"></div>
-                          <div class="cross-line-h"></div>
-                          <input type="text" id="p2-mob-ur" class="cross-input absolute top-0 right-0" placeholder="UR..." title="Upper Right">
-                          <input type="text" id="p2-mob-ul" class="cross-input absolute top-0 left-0" placeholder="UL..." title="Upper Left">
-                          <input type="text" id="p2-mob-lr" class="cross-input absolute bottom-0 right-0" placeholder="LR..." title="Lower Right">
-                          <input type="text" id="p2-mob-ll" class="cross-input absolute bottom-0 left-0" placeholder="LL..." title="Lower Left">
-                        </div>
-                        <p class="text-[9px] text-slate-400 text-center mt-1 font-latin">e.g. 31(II), 41(III)</p>
-                      </div>
-
-                    </div>
+                    <div id="aq-hard-tissue-mount"></div>
                   </div>
                 </div>
 
@@ -2506,6 +2440,7 @@
   <script src="js/supabase-client.js"></script>
   <script src="js/data.js"></script>
   <script src="js/medical-history-engine.js?v=20261210_med_en"></script>
+  <script src="js/hard-tissue-charting.js?v=20261210_htc"></script>
   <script src="js/app.js?v=20261210_play_ready"></script>
   <script src="js/mcq-exam-system.js?v=20261210_play_ready"></script>
   <script>
@@ -2513,6 +2448,11 @@
       if (window.MedicalHistoryEngine) {
         window.MedicalHistoryEngine.mount('aq-medical-history-mount', {
           syncNotesInputId: 'aq-meds-notes'
+        });
+      }
+      if (window.HardTissueCharting) {
+        window.HardTissueCharting.mount('aq-hard-tissue-mount', {
+          idPrefix: 'p2'
         });
       }
     });

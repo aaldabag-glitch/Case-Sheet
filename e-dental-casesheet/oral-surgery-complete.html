@@ -593,31 +593,14 @@
         </table>
       </div>
 
-      <!-- 2. Hard Tissue Charting (4 Crosses) -->
+      <!-- 2. Hard Tissue Charting (Interactive Quadrant Checkbox Dropdowns) -->
       <div class="mb-3">
         <div class="sheet-header-box rounded-t flex items-center justify-between font-latin">
           <span>DENTAL HARD TISSUE CHARTING</span>
-          <span class="text-[10px] font-normal text-slate-300">Permanent Dentition Status</span>
+          <span class="text-[10px] font-normal text-slate-300">Permanent &amp; Primary Dentition (UR / UL / LR / LL)</span>
         </div>
         <div class="border border-slate-800 p-2 bg-slate-50/70">
-          <div class="grid grid-cols-4 gap-2 text-xs">
-            <div class="bg-white p-1.5 rounded border border-slate-300 text-center font-latin">
-              <span class="font-bold block text-[#0f2d59] border-b pb-0.5 mb-1">Missing Teeth</span>
-              <div class="cross-chart-container"><div class="cross-line-v"></div><div class="cross-line-h"></div><input class="cross-input absolute top-0 right-0" value="18"><input class="cross-input absolute top-0 left-0" value="28"><input class="cross-input absolute bottom-0 right-0" value="48"><input class="cross-input absolute bottom-0 left-0" value="38"></div>
-            </div>
-            <div class="bg-white p-1.5 rounded border border-slate-300 text-center font-latin">
-              <span class="font-bold block text-[#0f2d59] border-b pb-0.5 mb-1">Caries / Restorations</span>
-              <div class="cross-chart-container"><div class="cross-line-v"></div><div class="cross-line-h"></div><input class="cross-input absolute top-0 right-0" value="16"><input class="cross-input absolute top-0 left-0" value="26"><input class="cross-input absolute bottom-0 right-0" value="46"><input class="cross-input absolute bottom-0 left-0" value=""></div>
-            </div>
-            <div class="bg-white p-1.5 rounded border border-slate-300 text-center font-latin">
-              <span class="font-bold block text-[#0f2d59] border-b pb-0.5 mb-1">Retained Roots</span>
-              <div class="cross-chart-container"><div class="cross-line-v"></div><div class="cross-line-h"></div><input class="cross-input absolute top-0 right-0"><input class="cross-input absolute top-0 left-0"><input class="cross-input absolute bottom-0 right-0" value="46"><input class="cross-input absolute bottom-0 left-0"></div>
-            </div>
-            <div class="bg-white p-1.5 rounded border border-slate-300 text-center font-latin">
-              <span class="font-bold block text-[#0f2d59] border-b pb-0.5 mb-1">Mobile Teeth</span>
-              <div class="cross-chart-container"><div class="cross-line-v"></div><div class="cross-line-h"></div><input class="cross-input absolute top-0 right-0"><input class="cross-input absolute top-0 left-0"><input class="cross-input absolute bottom-0 right-0"><input class="cross-input absolute bottom-0 left-0"></div>
-            </div>
-          </div>
+          <div id="complete-hard-tissue-mount"></div>
         </div>
       </div>
 
@@ -1054,10 +1037,16 @@
     })();
   </script>
   <script src="js/medical-history-engine.js?v=20261210_med_en"></script>
+  <script src="js/hard-tissue-charting.js?v=20261210_htc"></script>
   <script>
     if (window.MedicalHistoryEngine) {
       window.MedicalHistoryEngine.mount('complete-medical-history-mount', {
         countBadgeId: 'complete-med-count-badge'
+      });
+    }
+    if (window.HardTissueCharting) {
+      window.HardTissueCharting.mount('complete-hard-tissue-mount', {
+        idPrefix: 'p2'
       });
     }
   </script>
