@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderStudentRecentCases();
     renderStudentClinicalLog();
     renderStudentGradesHistory();
+    syncStudentCasesFromCloud();
     setupHpiPainController();
     initIcons();
   }
@@ -1412,7 +1413,8 @@ document.addEventListener('DOMContentLoaded', () => {
           patientOccupation: document.getElementById('aq-occ')?.value || '',
           patientAddress: document.getElementById('aq-address')?.value || '',
           chiefComplaint: document.getElementById('aq-cc')?.value || '',
-          chiefComplaintNotes: document.getElementById('aq-cc-notes')?.value || '',
+          chiefComplaintNotes: document.getElementById('aq-cc-text')?.value || document.getElementById('aq-cc-notes')?.value || '',
+          painStatus: document.getElementById('aq-pain-status')?.value || 'pain',
           hpi: {
             site: document.getElementById('aq-hpi-site')?.value || '',
             severity: document.getElementById('aq-hpi-severity')?.value || '',
@@ -1431,8 +1433,20 @@ document.addEventListener('DOMContentLoaded', () => {
             tmj: document.getElementById('aq-exam-tmj')?.value || '',
             mouthOpening: document.getElementById('aq-exam-opening')?.value || ''
           },
+          hardTissue: {
+            missing: ['ur','ul','lr','ll'].map(q => document.getElementById(`p2-missing-${q}`)?.value).filter(Boolean).join(', '),
+            caries: ['ur','ul','lr','ll'].map(q => document.getElementById(`p2-caries-${q}`)?.value).filter(Boolean).join(', '),
+            roots: ['ur','ul','lr','ll'].map(q => document.getElementById(`p2-roots-${q}`)?.value).filter(Boolean).join(', '),
+            mob: ['ur','ul','lr','ll'].map(q => document.getElementById(`p2-mob-${q}`)?.value).filter(Boolean).join(', '),
+            rct: ['ur','ul','lr','ll'].map(q => document.getElementById(`p2-rct-${q}`)?.value).filter(Boolean).join(', ')
+          },
           targetTooth: document.getElementById('p2-target-tooth')?.value || '',
           toothCondition: document.getElementById('p2-tooth-condition')?.value || '',
+          inspection: document.getElementById('p2-inspection')?.value || '',
+          percussion: document.getElementById('p2-ttp')?.value || '',
+          palpation: document.getElementById('p2-palpation')?.value || '',
+          mobility: document.getElementById('p2-mobility')?.value || '',
+          pulpVitality: document.getElementById('p2-vitality')?.value || '',
           radiographFindings: document.getElementById('p2-rad-findings')?.value || '',
           differentialDiagnosis: document.getElementById('p2-diff-text')?.value || '',
           diagnosis: document.getElementById('p2-diag-text')?.value || '',
@@ -1472,10 +1486,13 @@ document.addEventListener('DOMContentLoaded', () => {
               id: caseIdText,
               collegeId: user.collegeId,
               studentId: user.id,
+              studentUsername: user.username || '',
               studentName: user.name,
               stage: user.stage || '5th',
               type: state.currentOpenSheet.sheet.titleAr || 'جراحة الفم والقلع',
               deptName: state.currentOpenSheet.dept.nameAr || '',
+              department: state.currentOpenSheet.dept.nameAr || state.currentOpenSheet.sheet.titleAr || '',
+              sheetTitle: state.currentOpenSheet.sheet.titleAr || '',
               patientName: patientName,
               chiefComplaint: filledSnapshot.chiefComplaint || '',
               diagnosis: filledSnapshot.diagnosis || '',
@@ -1486,6 +1503,7 @@ document.addEventListener('DOMContentLoaded', () => {
               feedback: '',
               instructorId: matchedInst ? matchedInst.id : (db.instructors?.[0]?.id || 'inst_default'),
               instructorName: selectedSupervisor,
+              date: new Date().toISOString(),
               createdAt: new Date().toISOString()
             };
 
@@ -1782,7 +1800,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const previewList = combined.slice(0, 5);
+    const previewList = combined.slice(0, 6);
     listElem.innerHTML = previewList.map(item => {
       const isApproved = item.status === 'Approved' || item.status === 'معتمد';
       const isPending = item.status === 'Pending' || item.status === 'قيد التدقيق';
@@ -1794,26 +1812,39 @@ document.addEventListener('DOMContentLoaded', () => {
           ? 'bg-sky-50 text-sky-800 border-sky-200/80' 
           : 'bg-amber-50 text-amber-800 border-amber-200/80';
       const badgeText = isApproved ? 'معتمد ✅' : isPending ? 'قيد التدقيق ⏳' : 'مسودة 📝';
-      
-      const dateStr = item.date ? new Date(item.date).toLocaleDateString('ar-IQ', { month: 'short', day: 'numeric' }) : 'اليوم';
+
+      const rawDate = item.evaluatedAt || item.createdAt || item.date || item.timestamp;
+      const dateStr = rawDate ? new Date(rawDate).toLocaleDateString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+      const caseTitle = item.type || item.sheetTitle || item.deptName || item.department || 'حالة سريرية';
+      const deptLabel = item.deptName || item.department || '';
+      const rawMark = (item.assignedMark && item.assignedMark !== '-' && item.assignedMark !== 'Pending') ? item.assignedMark : item.score;
+      const markPill = isApproved && rawMark
+        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white font-latin">${escapeHtml(String(rawMark))} / 10</span>`
+        : '';
+      const clickAttr = !isDraft && item.id
+        ? `onclick="window.openStudentCaseReadOnlyModal('${escapeHtml(item.id)}')" role="button" tabindex="0"`
+        : '';
 
       return `
-        <div class="p-3.5 bg-slate-50/80 hover:bg-slate-100 rounded-2xl border border-slate-200/70 flex items-center justify-between gap-3 transition-all">
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-teal-700 shadow-xs shrink-0">
+        <div ${clickAttr} class="p-3.5 bg-slate-50/80 hover:bg-sky-50/70 rounded-2xl border border-slate-200/80 hover:border-teal-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all ${!isDraft ? 'cursor-pointer' : ''}">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-white border border-teal-200 flex items-center justify-center text-teal-700 shadow-xs shrink-0">
               <i data-lucide="${isDraft ? 'file-edit' : 'clipboard-check'}" class="w-4 h-4"></i>
             </div>
-            <div>
-              <div class="flex items-center gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-black text-slate-900">${escapeHtml(item.patientName || 'مريض')}</span>
                 <span class="text-[10px] font-mono text-slate-400 font-latin">${escapeHtml(item.id || '')}</span>
+                ${markPill}
               </div>
-              <p class="text-[11px] text-slate-500 font-semibold">${escapeHtml(item.department || 'العيادة التعليمية')} • المشرف: ${escapeHtml(item.instructorName || '-')}</p>
+              <p class="text-[11px] text-slate-600 font-bold truncate">${escapeHtml(caseTitle)}${deptLabel && deptLabel !== caseTitle ? ` • ${escapeHtml(deptLabel)}` : ''}</p>
+              <p class="text-[10px] text-slate-500 font-semibold truncate">المشرف: ${escapeHtml(item.instructorName || '-')}${item.diagnosis ? ` • <span class="font-latin">${escapeHtml(item.diagnosis)}</span>` : ''}</p>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center justify-end gap-2 shrink-0">
             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${badgeClass}">${badgeText}</span>
             <span class="text-[11px] font-semibold text-slate-400 font-latin">${dateStr}</span>
+            ${!isDraft ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-white border border-teal-300 text-teal-800">👁️ عرض</span>` : ''}
           </div>
         </div>
       `;
@@ -1883,24 +1914,242 @@ document.addEventListener('DOMContentLoaded', () => {
     tbody.innerHTML = studentCases.map(c => {
       const isApproved = c.status === 'Approved' || c.status === 'معتمد';
       const badge = isApproved
-        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">معتمد ✅</span>'
-        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">قيد التدقيق ⏳</span>';
-      
-      const dateStr = c.date ? new Date(c.date).toLocaleDateString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-      const scoreStr = c.score ? `${c.score} / 10` : '-';
+        ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">معتمد ✅</span>'
+        : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">قيد التدقيق ⏳</span>';
+
+      const rawDate = c.evaluatedAt || c.createdAt || c.submittedAt || c.date;
+      const dateStr = rawDate ? new Date(rawDate).toLocaleDateString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+      const rawMark = (c.assignedMark && c.assignedMark !== '-' && c.assignedMark !== 'Pending') ? c.assignedMark : c.score;
+      const scoreStr = rawMark ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-black">${escapeHtml(String(rawMark))} / 10</span>` : '<span class="text-slate-400 text-[11px]">قيد التقييم</span>';
+      const branchLabel = [c.deptName || c.department, c.type || c.sheetTitle].filter((v, i, arr) => v && arr.indexOf(v) === i).join(' • ') || '-';
+      const diagSub = c.diagnosis ? `<span class="block text-[10px] text-slate-500 font-latin mt-0.5">${escapeHtml(c.diagnosis)}</span>` : '';
 
       return `
-        <tr class="hover:bg-slate-50/70 transition-colors">
+        <tr onclick="window.openStudentCaseReadOnlyModal('${escapeHtml(c.id || '')}')" class="hover:bg-sky-50/70 transition-colors cursor-pointer group">
           <td data-label="رمز الكيس" class="py-3 px-3 font-mono font-bold text-slate-800 font-latin">${escapeHtml(c.id || '-')}</td>
-          <td data-label="اسم المريض" class="py-3 px-3 font-bold text-slate-900">${escapeHtml(c.patientName || '-')}</td>
-          <td data-label="الفرع / العيادة" class="py-3 px-3 text-slate-700">${escapeHtml(c.department || '-')}</td>
+          <td data-label="اسم المريض" class="py-3 px-3 font-bold text-slate-900">
+            <span>${escapeHtml(c.patientName || '-')}</span>
+            ${diagSub}
+          </td>
+          <td data-label="الفرع / العيادة" class="py-3 px-3 text-slate-700 font-semibold">${escapeHtml(branchLabel)}</td>
           <td data-label="الطبيب المشرف" class="py-3 px-3 text-slate-600">${escapeHtml(c.instructorName || '-')}</td>
           <td data-label="الدرجة" class="py-3 px-3 text-center font-bold text-teal-800 font-latin">${scoreStr}</td>
           <td data-label="التاريخ" class="py-3 px-3 text-slate-500 font-latin">${dateStr}</td>
-          <td data-label="حالة الاعتماد" class="py-3 px-3 text-center">${badge}</td>
+          <td data-label="حالة الاعتماد" class="py-3 px-3 text-center">
+            <div class="inline-flex items-center gap-1.5 justify-center">
+              ${badge}
+              <span class="px-2 py-0.5 rounded-lg bg-white group-hover:bg-teal-600 group-hover:text-white text-teal-800 border border-teal-300 text-[10px] font-extrabold transition-colors">👁️ عرض</span>
+            </div>
+          </td>
         </tr>
       `;
     }).join('');
+  }
+
+  // Strictly Read-Only Case Sheet Modal for Students (View Approved Grade/Date/Feedback or Pending Case — No Editing Allowed After Submit)
+  window.openStudentCaseReadOnlyModal = function (caseId) {
+    if (!caseId) return;
+    const student = getActiveStudentSession();
+    let targetCase = null;
+    try {
+      const rawDb = safeStorage.getItem('cosmo_dental_college_erp_v3');
+      if (rawDb) {
+        const db = JSON.parse(rawDb);
+        targetCase = (db.cases || []).find(c =>
+          c.id === caseId &&
+          (!student || c.studentId === student.id || c.studentUsername === student.username)
+        );
+      }
+    } catch (e) {}
+    if (!targetCase) {
+      alert('تعذر العثور على تفاصيل هذه الحالة.');
+      return;
+    }
+
+    let modal = document.getElementById('modal-student-case-readonly');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-student-case-readonly';
+      modal.className = 'fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-2.5 sm:p-5';
+      modal.setAttribute('dir', 'rtl');
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); } });
+    }
+
+    const isApproved = targetCase.status === 'Approved' || targetCase.status === 'معتمد';
+    const rawMark = (targetCase.assignedMark && targetCase.assignedMark !== '-' && targetCase.assignedMark !== 'Pending') ? targetCase.assignedMark : targetCase.score;
+    const submittedDate = targetCase.createdAt || targetCase.date
+      ? new Date(targetCase.createdAt || targetCase.date).toLocaleString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : '-';
+    const approvedDate = targetCase.evaluatedAt
+      ? new Date(targetCase.evaluatedAt).toLocaleString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : '-';
+    const d = targetCase.sheetData || {};
+    const hpi = d.hpi || {};
+    const ht = d.hardTissue || {};
+    const valOr = (v) => (v && String(v).trim() ? escapeHtml(String(v).trim()) : '<span class="text-slate-400">—</span>');
+
+    modal.innerHTML = `
+      <div class="bg-white rounded-3xl shadow-2xl border border-teal-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-gradient-to-l from-emerald-600 via-teal-600 to-sky-600 text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-lg bg-white/20 text-[11px] font-mono font-bold font-latin">${escapeHtml(targetCase.id)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${isApproved ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}">
+                ${isApproved ? 'معتمد ✅' : 'قيد التدقيق ⏳'}
+              </span>
+            </div>
+            <h3 class="text-sm sm:text-base font-black mt-1 truncate">
+              ${escapeHtml(targetCase.patientName || 'مريض')} — ${escapeHtml(targetCase.type || targetCase.deptName || 'Case Sheet')}
+            </h3>
+          </div>
+          <button type="button" onclick="document.getElementById('modal-student-case-readonly').classList.add('hidden');document.getElementById('modal-student-case-readonly').classList.remove('flex');" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-lg flex items-center justify-center shrink-0 cursor-pointer">×</button>
+        </div>
+
+        <!-- Body (100% Read-Only) -->
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs bg-slate-50/70">
+          <!-- Read-Only Lock Notice + Grade & Approval Banner -->
+          ${isApproved ? `
+            <div class="p-4 rounded-2xl bg-gradient-to-l from-emerald-50 to-teal-50 border-2 border-emerald-300 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-black text-emerald-900 text-sm">✅ تم اعتماد الحالة وتقييمها من قبل الطبيب المشرف</div>
+                <div class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-black text-sm font-latin shadow-sm">
+                  الدرجة: ${rawMark ? escapeHtml(String(rawMark)) + ' / 10' : 'معتمد'}
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] text-emerald-950 font-bold">
+                <div class="bg-white/80 p-2 rounded-xl border border-emerald-200">الطبيب المشرف: <span class="font-black">${escapeHtml(targetCase.instructorName || '-')}</span></div>
+                <div class="bg-white/80 p-2 rounded-xl border border-emerald-200">تاريخ الاعتماد: <span class="font-latin">${approvedDate}</span></div>
+                <div class="bg-white/80 p-2 rounded-xl border border-emerald-200">تاريخ الإرسال: <span class="font-latin">${submittedDate}</span></div>
+              </div>
+              ${targetCase.feedback ? `
+                <div class="p-2.5 rounded-xl bg-white border border-emerald-200 text-slate-800">
+                  <strong class="text-emerald-800">📝 ملاحظات الطبيب المشرف:</strong> ${escapeHtml(targetCase.feedback)}
+                </div>
+              ` : ''}
+              <div class="text-[11px] font-bold text-emerald-800">🔒 هذه الحالة معتمدة ومغلقة للعرض فقط (لا يمكن تعديلها بعد الاعتماد).</div>
+            </div>
+          ` : `
+            <div class="p-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-1.5">
+              <div class="font-black text-sky-900 text-xs sm:text-sm">🔒 الحالة مرسلة وقيد التدقيق لدى المشرف — للعرض فقط (لا يمكن التعديل بعد الإرسال)</div>
+              <div class="flex flex-wrap gap-3 text-[11px] font-bold text-slate-700">
+                <span>المشرف: <strong>${escapeHtml(targetCase.instructorName || '-')}</strong></span>
+                <span>تاريخ الإرسال: <strong class="font-latin">${submittedDate}</strong></span>
+                <span>الدرجة: <strong class="text-amber-700">بانتظار تصحيح واعتماد التدريسي</strong></span>
+              </div>
+            </div>
+          `}
+
+          <!-- Clinical Data Sections (Read-Only LTR English Clinical Record) -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2 font-latin text-left" dir="ltr">
+            <div class="text-xs font-extrabold text-teal-800 border-b border-slate-100 pb-1">1. Patient Biography &amp; Chief Complaint</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              <div><span class="text-slate-400 block text-[10px]">Patient Name</span><strong class="text-slate-900">${valOr(targetCase.patientName)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Age / Sex</span><strong>${valOr(d.patientAge)} ${d.patientSex ? '/ ' + escapeHtml(d.patientSex) : ''}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Phone</span><strong>${valOr(d.patientPhone)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Address / Occupation</span><strong>${valOr(d.patientAddress || d.patientOccupation)}</strong></div>
+            </div>
+            <div class="pt-1 border-t border-slate-100 text-[11px] space-y-1">
+              <div><span class="text-slate-500 font-bold">Chief Complaint:</span> <strong>${valOr(d.chiefComplaint || targetCase.chiefComplaint)}</strong></div>
+              ${d.chiefComplaintNotes ? `<div><span class="text-slate-500 font-bold">CC Details:</span> ${valOr(d.chiefComplaintNotes)}</div>` : ''}
+              <div><span class="text-slate-500 font-bold">Pain Status:</span> <strong>${d.painStatus === 'no-pain' ? 'No Pain (Elective / Asymptomatic)' : 'Pain Present'}</strong></div>
+              ${d.painStatus !== 'no-pain' && (hpi.site || hpi.severity || hpi.duration) ? `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1 text-[10px] bg-slate-50 p-2 rounded-xl border border-slate-200">
+                  <div><strong>Site:</strong> ${valOr(hpi.site)}</div>
+                  <div><strong>Severity:</strong> ${valOr(hpi.severity)}</div>
+                  <div><strong>Onset:</strong> ${valOr(hpi.onset)}</div>
+                  <div><strong>Aggravating:</strong> ${valOr(hpi.aggravating)}</div>
+                  <div><strong>Duration:</strong> ${valOr(hpi.duration)}</div>
+                  <div><strong>Relieving:</strong> ${valOr(hpi.relieving)}</div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-1.5 font-latin text-left text-[11px]" dir="ltr">
+            <div class="text-xs font-extrabold text-teal-800 border-b border-slate-100 pb-1">2. Medical History &amp; Medications</div>
+            <div><span class="text-slate-500 font-bold">Systemic History &amp; Drugs:</span> <strong>${valOr(d.medicationsNotes || (Array.isArray(d.medicalAlerts) && d.medicalAlerts.length ? d.medicalAlerts.join(', ') : d.medicalHistory || 'Medically Fit'))}</strong></div>
+            ${d.bloodPressure ? `<div><span class="text-slate-500 font-bold">Blood Pressure:</span> <strong>${valOr(d.bloodPressure)}</strong></div>` : ''}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2 font-latin text-left text-[11px]" dir="ltr">
+            <div class="text-xs font-extrabold text-teal-800 border-b border-slate-100 pb-1">3. Clinical Examination, Hard Tissue &amp; Target Tooth</div>
+            ${(ht.missing || ht.caries || ht.roots || ht.mob || ht.rct) ? `
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 text-[10px]">
+                <div><strong>Missing:</strong> ${valOr(ht.missing)}</div>
+                <div><strong>Caries:</strong> ${valOr(ht.caries)}</div>
+                <div><strong>Retained Roots:</strong> ${valOr(ht.roots)}</div>
+                <div><strong>Mobile:</strong> ${valOr(ht.mob)}</div>
+                <div><strong>Root Canal:</strong> ${valOr(ht.rct)}</div>
+              </div>
+            ` : ''}
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div><span class="text-slate-400 block text-[10px]">Target Tooth</span><strong class="text-rose-700">${valOr(d.targetTooth)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Tooth Condition</span><strong>${valOr(d.toothCondition)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Radiograph</span><strong>${valOr(d.radiographFindings)}</strong></div>
+              ${d.inspection ? `<div><span class="text-slate-400 block text-[10px]">Inspection</span><strong>${valOr(d.inspection)}</strong></div>` : ''}
+              ${d.percussion ? `<div><span class="text-slate-400 block text-[10px]">Percussion (TTP)</span><strong>${valOr(d.percussion)}</strong></div>` : ''}
+              ${d.pulpVitality ? `<div><span class="text-slate-400 block text-[10px]">Pulp Vitality</span><strong>${valOr(d.pulpVitality)}</strong></div>` : ''}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-1.5 font-latin text-left text-[11px]" dir="ltr">
+            <div class="text-xs font-extrabold text-teal-800 border-b border-slate-100 pb-1">4. Diagnosis &amp; Treatment Plan</div>
+            <div><span class="text-slate-500 font-bold">Differential Diagnosis:</span> <strong>${valOr(d.differentialDiagnosis)}</strong></div>
+            <div><span class="text-slate-500 font-bold">Definitive Diagnosis:</span> <strong class="text-rose-800">${valOr(d.diagnosis || targetCase.diagnosis)}</strong></div>
+            <div><span class="text-slate-500 font-bold">Treatment Plan:</span> <strong class="text-emerald-800">${valOr(d.treatmentPlan)}</strong></div>
+            ${(d.laTechnique || d.laAgent) ? `<div><span class="text-slate-500 font-bold">Local Anesthesia:</span> <strong>${valOr(d.laTechnique)} ${d.laAgent ? '• ' + escapeHtml(d.laAgent) : ''}</strong></div>` : ''}
+            ${d.notes ? `<div class="pt-1 border-t border-slate-100"><span class="text-slate-500 font-bold">Clinical Notes:</span> ${valOr(d.notes)}</div>` : ''}
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-4 sm:px-6 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-[11px] font-bold text-slate-500">🔒 سجل سريري مقفل — للعرض فقط</span>
+          <button type="button" onclick="document.getElementById('modal-student-case-readonly').classList.add('hidden');document.getElementById('modal-student-case-readonly').classList.remove('flex');" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer">إغلاق</button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  };
+
+  // Sync latest instructor-approved cases & grades from cloud so student always sees updated status, grade & date
+  async function syncStudentCasesFromCloud() {
+    const student = getActiveStudentSession();
+    if (!student) return;
+    try {
+      const endpoints = ['/api/cases', '/.netlify/functions/applications?type=cases'];
+      let remoteCases = null;
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, { cache: 'no-store' });
+          if (res.ok) {
+            const json = await res.json();
+            if (Array.isArray(json)) { remoteCases = json; break; }
+            if (json && Array.isArray(json.data)) { remoteCases = json.data; break; }
+          }
+        } catch (e) {}
+      }
+      if (!Array.isArray(remoteCases)) return;
+
+      const rawDb = safeStorage.getItem('cosmo_dental_college_erp_v3');
+      const db = rawDb ? JSON.parse(rawDb) : { cases: [] };
+      if (!Array.isArray(db.cases)) db.cases = [];
+      const byId = new Map(db.cases.map(c => [c.id, c]));
+      remoteCases.forEach(rc => {
+        if (!rc || !rc.id) return;
+        const existing = byId.get(rc.id);
+        byId.set(rc.id, existing ? { ...existing, ...rc } : rc);
+      });
+      db.cases = Array.from(byId.values());
+      safeStorage.setItem('cosmo_dental_college_erp_v3', JSON.stringify(db));
+      renderStudentRecentCases();
+      renderStudentClinicalLog();
+      renderStudentGradesHistory();
+    } catch (e) {}
   }
 
   function renderStudentGradesHistory() {
@@ -1932,18 +2181,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const db = JSON.parse(rawDb);
         if (db && Array.isArray(db.cases)) {
           clinicalEvaluations = db.cases
-            .filter(c => ((c.studentId === student.id) || (c.studentUsername === student.username)) && c.score)
-            .map(c => ({
-              id: c.id,
-              examTitle: `تقييم سريري: ${c.sheetTitle || c.department || 'حالة علاجية'}`,
-              examType: 'تقييم عملي سريري',
-              subject: c.department || 'العيادات التعليمية',
-              earnedScore: c.score,
-              totalScore: 10,
-              percentage: Math.round((c.score / 10) * 100),
-              submittedAt: c.date || new Date().toISOString(),
-              isClinicalCase: true
-            }));
+            .filter(c => {
+              const mine = (c.studentId === student.id) || (c.studentUsername === student.username);
+              const markVal = (c.assignedMark && c.assignedMark !== '-' && c.assignedMark !== 'Pending') ? parseFloat(c.assignedMark) : parseFloat(c.score);
+              return mine && !isNaN(markVal);
+            })
+            .map(c => {
+              const markVal = (c.assignedMark && c.assignedMark !== '-' && c.assignedMark !== 'Pending') ? parseFloat(c.assignedMark) : parseFloat(c.score);
+              return {
+                id: c.id,
+                examTitle: `تقييم سريري: ${c.patientName || ''} — ${c.type || c.sheetTitle || c.deptName || 'حالة علاجية'}`,
+                examType: 'تقييم عملي سريري',
+                subject: c.deptName || c.department || 'العيادات التعليمية',
+                earnedScore: markVal,
+                totalScore: 10,
+                percentage: Math.round((markVal / 10) * 100),
+                submittedAt: c.evaluatedAt || c.createdAt || c.date || new Date().toISOString(),
+                isClinicalCase: true
+              };
+            });
         }
       }
     } catch (e) {}
