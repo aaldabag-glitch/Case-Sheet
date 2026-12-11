@@ -93,6 +93,15 @@ body.emt-casesheet-body textarea:focus {
   box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18) !important;
 }
 
+/* Place dropdown chevron neatly on the RIGHT for English LTR Case Sheets (never overlaps text!) */
+[dir="ltr"] select,
+body.emt-casesheet-body select,
+#modal-alqabas-view select {
+  background-position: right 0.65rem center !important;
+  padding-right: 2rem !important;
+  padding-left: 0.65rem !important;
+}
+
 /* Hide legacy desktop-only nav box once unified Emtihanati App Bar is mounted */
 body.emt-casesheet-body .legacy-sheet-toolbar {
   display: none !important;
@@ -314,37 +323,69 @@ body.emt-casesheet-body .legacy-sheet-toolbar {
     text-align: center !important;
   }
 
-  /* Stack multi-column A4 sheet-tables into clean full-width mobile field cards */
+  /* Stack multi-column A4 sheet-tables into clean full-width mobile field cards (standalone AND modal!) */
   body.emt-casesheet-body table.sheet-table,
   body.emt-casesheet-body table.sheet-table tbody,
   body.emt-casesheet-body table.sheet-table tr,
-  body.emt-casesheet-body table.sheet-table td {
+  body.emt-casesheet-body table.sheet-table td,
+  #modal-alqabas-view table.sheet-table,
+  #modal-alqabas-view table.sheet-table tbody,
+  #modal-alqabas-view table.sheet-table tr,
+  #modal-alqabas-view table.sheet-table td {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     box-sizing: border-box !important;
   }
 
-  body.emt-casesheet-body table.sheet-table {
+  #modal-alqabas-view,
+  #modal-alqabas-view #alqabas-unified-sheet,
+  #modal-alqabas-view #alqabas-unified-sheet > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #modal-alqabas-view #alqabas-unified-sheet > div {
+    padding: 10px !important;
+    border-width: 1px !important;
+  }
+
+  #modal-alqabas-view #aq-odontogram-mount,
+  #modal-alqabas-view .odontogram-scroll-wrap {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.emt-casesheet-body table.sheet-table,
+  #modal-alqabas-view table.sheet-table {
     border: 1px solid #cbd5e1 !important;
     border-radius: 0 0 12px 12px !important;
     overflow: hidden;
     background: #ffffff;
   }
 
-  body.emt-casesheet-body table.sheet-table tr {
+  body.emt-casesheet-body table.sheet-table tr,
+  #modal-alqabas-view table.sheet-table tr {
     border-bottom: 1px solid #e2e8f0 !important;
     padding: 4px 0 !important;
   }
 
-  body.emt-casesheet-body table.sheet-table td {
+  body.emt-casesheet-body table.sheet-table td,
+  #modal-alqabas-view table.sheet-table td {
     border: none !important;
-    padding: 5px 10px !important;
+    padding: 5px 8px !important;
   }
 
   /* Style label cells (bg-slate-100 / font-bold) distinctly as clean field titles */
   body.emt-casesheet-body table.sheet-table td.bg-slate-100,
-  body.emt-casesheet-body table.sheet-table td.bg-slate-50 {
+  body.emt-casesheet-body table.sheet-table td.bg-slate-50,
+  #modal-alqabas-view table.sheet-table td.bg-slate-100,
+  #modal-alqabas-view table.sheet-table td.bg-slate-50 {
     background: #f0fdfa !important;
     color: #0f766e !important;
     font-size: 12px !important;
@@ -355,21 +396,35 @@ body.emt-casesheet-body .legacy-sheet-toolbar {
   }
 
   /* Ensure flex rows & evaluation boxes wrap cleanly inside 360px */
-  body.emt-casesheet-body .page-container .flex {
+  body.emt-casesheet-body .page-container .flex,
+  #modal-alqabas-view .flex {
     flex-wrap: wrap !important;
     min-width: 0 !important;
   }
-  body.emt-casesheet-body .page-container .grid > * {
+  body.emt-casesheet-body .page-container .grid > *,
+  #modal-alqabas-view .grid > * {
     min-width: 0 !important;
   }
   body.emt-casesheet-body table.sheet-table td select,
   body.emt-casesheet-body table.sheet-table td input,
-  body.emt-casesheet-body table.sheet-table td textarea {
+  body.emt-casesheet-body table.sheet-table td textarea,
+  #modal-alqabas-view table.sheet-table td select,
+  #modal-alqabas-view table.sheet-table td input,
+  #modal-alqabas-view table.sheet-table td textarea {
     max-width: 100% !important;
     width: 100% !important;
+    min-width: 0 !important;
+    font-size: 13.5px !important;
+    min-height: 38px !important;
+    padding: 6px 9px !important;
+    box-sizing: border-box !important;
   }
-  body.emt-casesheet-body table.sheet-table td input[type="checkbox"] {
+  body.emt-casesheet-body table.sheet-table td input[type="checkbox"],
+  #modal-alqabas-view table.sheet-table td input[type="checkbox"] {
     width: 18px !important;
+    min-height: 18px !important;
+    height: 18px !important;
+    padding: 0 !important;
   }
 
   /* Compact top bar on narrow phones (<= 420px) */
