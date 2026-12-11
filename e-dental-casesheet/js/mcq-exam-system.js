@@ -1989,27 +1989,10 @@ Answer: D`;
       <div class="bg-white rounded-t-[32px] sm:rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-0 sm:my-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 sm:hidden"></div>
 
-        <!-- Animated NFC Smart Card Tapping Back of Smartphone -->
-        <div id="exam-nfc-sheet-icon" class="py-1 flex items-center justify-center cursor-pointer transition-transform active:scale-95" title="انقر لتمرير الكارت تجريبياً">
-          <svg viewBox="0 0 180 130" class="w-44 h-32 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="72" cy="64" r="48" fill="${isViolation ? '#e11d48' : '#10b981'}" opacity="0.16"/>
-            <rect x="44" y="14" width="58" height="102" rx="13" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-            <rect x="52" y="22" width="20" height="22" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-            <circle cx="58" cy="29" r="3" fill="#38bdf8"/>
-            <circle cx="66" cy="37" r="3" fill="${isViolation ? '#fb7185' : '#10b981'}"/>
-            <g class="emt-nfc-wave-anim">
-              <circle cx="72" cy="46" r="14" stroke="${isViolation ? '#e11d48' : '#10b981'}" stroke-width="2.2" stroke-dasharray="4 3"/>
-              <circle cx="72" cy="46" r="24" stroke="#0ea5e9" stroke-width="1.8" opacity="0.75"/>
-            </g>
-            <g class="emt-nfc-card-anim">
-              <rect x="76" y="34" width="76" height="48" rx="9" fill="${isViolation ? '#be123c' : '#0d9488'}" stroke="#ffffff" stroke-width="2"/>
-              <rect x="85" y="45" width="14" height="10" rx="2.5" fill="#fde68a" opacity="0.95"/>
-              <path d="M132 51a9 9 0 0 1 0 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-              <path d="M137 47a14 14 0 0 1 0 20" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
-              <rect x="85" y="64" width="34" height="4" rx="2" fill="#ffffff" opacity="0.75"/>
-              <rect x="85" y="71" width="22" height="3.5" rx="1.75" fill="#ffffff" opacity="0.5"/>
-            </g>
-          </svg>
+        <!-- Premium 3D Floating NFC Card-to-Phone Animation -->
+        <div id="exam-nfc-sheet-icon" class="relative py-1 flex items-center justify-center cursor-pointer transition-transform active:scale-95" title="انقر لتمرير الكارت تجريبياً">
+          <div class="emt-nfc-glow-ring absolute w-36 h-36 rounded-full border-2 ${isViolation ? 'border-rose-400/60' : 'border-emerald-400/50'} pointer-events-none"></div>
+          <img src="assets/nfc-tap-3d.png" alt="NFC" class="emt-nfc-3d-img w-44 h-44 object-contain relative z-10 select-none pointer-events-none">
         </div>
 
         <div class="space-y-1">
