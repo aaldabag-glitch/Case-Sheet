@@ -3973,7 +3973,10 @@ Answer: D`;
   // 6.5 ACTIVE EXAM ANTI-CHEAT SHIELD (Blocks Copy, Right-Click, Print, DevTools)
   // ============================================================================
   function isStudentExamActivelyRunning() {
-    return Boolean(mcqState.studentExamSession && !mcqState.studentExamSession.submitted);
+    const s = mcqState.studentExamSession;
+    const modal = document.getElementById('modal-student-live-exam') || document.getElementById('student-mcq-exam-modal');
+    const isModalVisible = Boolean(modal && !modal.classList.contains('hidden'));
+    return Boolean(s && s.examId && !s.isTerminated && !s.submitted && isModalVisible);
   }
 
   function installExamAntiCheatListeners() {
