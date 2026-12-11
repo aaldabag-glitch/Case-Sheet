@@ -54,9 +54,9 @@
               <span>البوابة</span>
             </a>
             <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-              <img src="assets/emtihanati-logo.png" alt="امتحاناتي" style="width:32px;height:32px;border-radius:10px;object-fit:cover;flex-shrink:0;box-shadow:0 2px 6px rgba(5,150,105,0.25);">
+              <img src="assets/emtihanati-logo.png" alt="حالات" style="width:32px;height:32px;border-radius:10px;object-fit:cover;flex-shrink:0;box-shadow:0 2px 6px rgba(5,150,105,0.25);">
               <div style="min-width:0;">
-                <div style="font-size:14px;font-weight:900;background:linear-gradient(90deg,#059669,#0284c7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">امتحاناتي</div>
+                <div style="font-size:14px;font-weight:900;background:linear-gradient(90deg,#059669,#0284c7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">حالات</div>
                 <div style="font-size:10px;font-weight:700;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" dir="ltr">${titles[active]}</div>
               </div>
             </div>

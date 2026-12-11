@@ -123,7 +123,7 @@
               <span style="font-size:20px;">⚙️</span>
               <div>
                 <div style="font-size:15px;font-weight:900;line-height:1.2;">إعدادات الحساب والمظهر</div>
-                <div style="font-size:11px;opacity:0.9;">منظومة امتحاناتي</div>
+                <div style="font-size:11px;opacity:0.9;">منظومة حالات</div>
               </div>
             </div>
             <button type="button" id="emt-set-close" style="width:32px;height:32px;border-radius:10px;border:none;background:rgba(255,255,255,0.2);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">✕</button>

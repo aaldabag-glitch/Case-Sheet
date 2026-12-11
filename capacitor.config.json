@@ -1,6 +1,6 @@
 {
   "appId": "iq.dental.emtihanati",
-  "appName": "امتحاناتي",
+  "appName": "حالات",
   "webDir": "www-shell",
   "server": {
     "url": "https://dental-casesheet-erp.netlify.app",

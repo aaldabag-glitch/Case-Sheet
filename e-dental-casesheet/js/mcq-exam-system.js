@@ -2532,7 +2532,7 @@ Answer: D`;
 
     triggerDeviceExitWarningNotification(
       '⚠️ تنبيه هام: ممنوع الخروج من الامتحان!',
-      'دير بالك! عد إلى تطبيق امتحاناتي خلال 5 ثوانٍ وإلا سيتوقف الامتحان وتتجمد إجاباتك فوراً!'
+      'دير بالك! عد إلى تطبيق حالات خلال 5 ثوانٍ وإلا سيتوقف الامتحان وتتجمد إجاباتك فوراً!'
     );
 
     const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);

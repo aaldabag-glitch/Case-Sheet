@@ -1,7 +1,7 @@
 /**
  * Emtihanati 3D Animated Launch Splash Screen
  * Displays once per app launch with the official green tooth emblem in 3D perspective,
- * app name "امتحاناتي — بوابة الامتحانات والعيادات السريرية", and smooth 1.1s fade-out.
+ * app name "حالات — بوابة الامتحانات والعيادات السريرية", and smooth 1.1s fade-out.
  * Never blocks or hangs the app!
  */
 (function () {
@@ -66,12 +66,12 @@
         <div style="position:absolute;width:132px;height:132px;border-radius:50%;border:2.5px solid rgba(16,185,129,0.45);animation:emtSplashPulseRing 1.3s ease-out infinite;"></div>
         <div style="position:absolute;width:132px;height:132px;border-radius:50%;border:2px solid rgba(2,132,199,0.35);animation:emtSplashPulseRing 1.3s ease-out 0.45s infinite;"></div>
         <div style="width:116px;height:116px;border-radius:30px;padding:10px;background:linear-gradient(145deg,#ffffff,#d1fae5);box-shadow:0 22px 45px -10px rgba(5,150,105,0.38),0 8px 18px -6px rgba(2,132,199,0.22),inset 0 2px 4px rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;animation:emtSplashLogo3D 0.7s cubic-bezier(0.2,0.9,0.2,1) forwards;">
-          <img src="assets/icon-512.png" alt="امتحاناتي" style="width:94px;height:94px;border-radius:22px;object-fit:contain;">
+          <img src="assets/icon-512.png" alt="حالات" style="width:94px;height:94px;border-radius:22px;object-fit:contain;">
         </div>
       </div>
 
       <div style="text-align:center;animation:emtSplashTextUp 0.55s ease 0.18s both;">
-        <div style="font-size:32px;font-weight:900;background:linear-gradient(90deg,#059669,#0d9488,#0284c7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.25;">امتحاناتي</div>
+        <div style="font-size:32px;font-weight:900;background:linear-gradient(90deg,#059669,#0d9488,#0284c7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.25;">حالات</div>
         <div style="font-size:13px;font-weight:700;color:${isDark ? '#94a3b8' : '#475569'};margin-top:4px;">بوابة الامتحانات والعيادات السريرية</div>
       </div>
 

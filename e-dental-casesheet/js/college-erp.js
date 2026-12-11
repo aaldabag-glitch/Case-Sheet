@@ -1860,7 +1860,7 @@ function renderApp() {
   if (!user) {
     // Show login
     if (navbarBrandTitle) {
-      navbarBrandTitle.textContent = 'امتحاناتي';
+      navbarBrandTitle.textContent = 'حالات';
     }
     viewLogin?.classList.remove('hidden');
     if (roleBadge) {
@@ -1884,15 +1884,15 @@ function renderApp() {
     `;
   }
 
-  // Keep unified brand name "امتحاناتي" with college context
+  // Keep unified brand name "حالات" with college context
   if (navbarBrandTitle) {
     const isMobile = window.innerWidth <= 640;
     if (user.role === 'SUPER_ADMIN') {
-      navbarBrandTitle.textContent = isMobile ? 'امتحاناتي' : 'امتحاناتي • الإدارة المركزية';
+      navbarBrandTitle.textContent = isMobile ? 'حالات' : 'حالات • الإدارة المركزية';
     } else if (user.collegeName) {
-      navbarBrandTitle.textContent = isMobile ? 'امتحاناتي' : `امتحاناتي • ${user.collegeName}`;
+      navbarBrandTitle.textContent = isMobile ? 'حالات' : `حالات • ${user.collegeName}`;
     } else {
-      navbarBrandTitle.textContent = 'امتحاناتي';
+      navbarBrandTitle.textContent = 'حالات';
     }
   }
 

@@ -361,7 +361,7 @@
     <div class="rx-footer">
       <div>
         <div style="font-weight:800;color:#0f172a;">Treating Student: ${esc(meta.studentName || 'Dental Intern / Student')}</div>
-        <div style="font-size:11px;color:#64748b;margin-top:2px;">Generated via Emtihanati Clinical System</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px;">Generated via Halat Clinical System (halat.com)</div>
       </div>
       <div style="text-align:center;min-width:190px;">
         <div style="border-bottom:1.5px solid #334155;height:26px;margin-bottom:4px;"></div>

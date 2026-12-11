@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">امتحاناتي</string>
-    <string name="title_activity_main">امتحاناتي</string>
+    <string name="app_name">حالات</string>
+    <string name="title_activity_main">حالات</string>
     <string name="package_name">iq.dental.emtihanati</string>
     <string name="custom_url_scheme">iq.dental.emtihanati</string>
 </resources>
