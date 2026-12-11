@@ -1,0 +1,262 @@
+/* ==========================================================================
+   EMTIHANATI DARK MODE & PREMIUM MOBILE PHONE UI POLISH
+   Applies cleanly when html.emt-dark is active (saved in localStorage).
+   Always stays crisp white paper in @media print!
+   ========================================================================== */
+
+/* Persistent Floating/Top Settings Gear Trigger */
+#emt-settings-fab {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 95;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1.5px solid rgba(13, 148, 136, 0.35);
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f766e;
+  box-shadow: 0 6px 18px -4px rgba(2, 132, 199, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.16s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+#emt-settings-fab:hover {
+  transform: scale(1.06);
+  background: #f0fdfa;
+  box-shadow: 0 8px 22px -4px rgba(5, 150, 105, 0.3);
+}
+#emt-settings-fab:active {
+  transform: scale(0.95);
+}
+
+/* Give header breathing room on the left so the persistent gear never overlaps Logout/Buttons */
+@media screen and (max-width: 640px) {
+  #emt-settings-fab {
+    top: 10px;
+    left: 10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  header > div,
+  .emt-app-topbar-inner {
+    padding-left: 56px !important;
+  }
+}
+@media screen and (min-width: 641px) {
+  header > div,
+  .emt-app-topbar-inner {
+    padding-left: 60px !important;
+  }
+}
+
+/* ==========================================================================
+   MOBILE PHONE UI ELEVATION (<= 640px) — CRISP, NATIVE, ZERO CRAMPING
+   ========================================================================== */
+@media screen and (max-width: 640px) {
+  /* Clean compact sticky headers */
+  header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  header h1, header .text-xl, header .text-lg {
+    font-size: 1rem !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Smooth horizontal scrollable segmented tab bars on phones */
+  .segmented-bar,
+  [role="tablist"],
+  #student-main-tabs {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    padding: 5px !important;
+  }
+  .segmented-bar::-webkit-scrollbar,
+  #student-main-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .segmented-bar > button,
+  #student-main-tabs > button {
+    flex: 1 0 auto !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    padding: 9px 12px !important;
+    min-height: 40px !important;
+  }
+
+  /* Spacious, readable mobile cards */
+  .glass-card {
+    border-radius: 1.25rem !important;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  /* Prevent button text wrapping awkwardly on 360px screens */
+  main button {
+    line-height: 1.3;
+  }
+}
+
+/* ==========================================================================
+   DARK MODE THEME (html.emt-dark) — EYE-COMFORT SLATE/EMERALD/SKY PALETTE
+   ========================================================================== */
+html.emt-dark,
+html.emt-dark body {
+  background-color: #0b1120 !important;
+  background-image:
+    radial-gradient(at 88% 0%, rgba(14, 165, 233, 0.14) 0px, transparent 52%),
+    radial-gradient(at 10% 15%, rgba(16, 185, 129, 0.12) 0px, transparent 48%),
+    radial-gradient(at 50% 100%, rgba(2, 132, 199, 0.10) 0px, transparent 50%) !important;
+  color: #e2e8f0 !important;
+}
+
+html.emt-dark #emt-settings-fab {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(45, 212, 191, 0.45);
+  color: #2dd4bf;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+html.emt-dark header,
+html.emt-dark footer,
+html.emt-dark .emt-app-topbar,
+html.emt-dark .emt-mobile-print-dock {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+
+html.emt-dark .glass-card,
+html.emt-dark .clinical-glass-card,
+html.emt-dark .bg-white,
+html.emt-dark .bg-white\/95,
+html.emt-dark .bg-white\/90,
+html.emt-dark .bg-white\/80,
+html.emt-dark body.emt-casesheet-body .page-container {
+  background-color: #111827 !important;
+  border-color: #1f2937 !important;
+  color: #e2e8f0 !important;
+}
+
+html.emt-dark .bg-slate-50,
+html.emt-dark .bg-slate-50\/70,
+html.emt-dark .bg-slate-50\/80,
+html.emt-dark .bg-slate-100,
+html.emt-dark .bg-sky-50,
+html.emt-dark .bg-sky-50\/70,
+html.emt-dark .bg-emerald-50,
+html.emt-dark .bg-teal-50,
+html.emt-dark .bg-teal-50\/70 {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+html.emt-dark .segmented-bar,
+html.emt-dark #student-main-tabs,
+html.emt-dark .bg-gradient-to-r.from-sky-50,
+html.emt-dark .bg-gradient-to-r.from-emerald-50,
+html.emt-dark .bg-gradient-to-l.from-sky-50,
+html.emt-dark .bg-gradient-to-l.from-emerald-50,
+html.emt-dark header .rounded-2xl,
+html.emt-dark header .rounded-full,
+html.emt-dark main nav {
+  background: #1e293b !important;
+  background-image: none !important;
+  border-color: #334155 !important;
+}
+
+html.emt-dark .text-slate-900,
+html.emt-dark .text-slate-800,
+html.emt-dark .text-slate-700,
+html.emt-dark .text-\[\#0f2d59\] {
+  color: #f1f5f9 !important;
+}
+
+html.emt-dark .text-slate-600,
+html.emt-dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html.emt-dark .text-teal-900,
+html.emt-dark .text-teal-800,
+html.emt-dark .text-emerald-900,
+html.emt-dark .text-emerald-800 {
+  color: #34d399 !important;
+}
+
+html.emt-dark .text-sky-900,
+html.emt-dark .text-sky-800,
+html.emt-dark .text-sky-700 {
+  color: #38bdf8 !important;
+}
+
+html.emt-dark .border-slate-200,
+html.emt-dark .border-slate-300,
+html.emt-dark .border-slate-800,
+html.emt-dark .border-sky-200,
+html.emt-dark .border-teal-200,
+html.emt-dark .border-emerald-200 {
+  border-color: #334155 !important;
+}
+
+html.emt-dark input:not([type="checkbox"]):not([type="radio"]),
+html.emt-dark select,
+html.emt-dark textarea,
+html.emt-dark .apple-input,
+html.emt-dark .select-clean,
+html.emt-dark .input-clean {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+html.emt-dark input::placeholder,
+html.emt-dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+html.emt-dark table.mobile-card-table tr,
+html.emt-dark table.mobile-card-table thead th,
+html.emt-dark table.sheet-table td {
+  background-color: #111827 !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+html.emt-dark table.sheet-table td.bg-slate-100,
+html.emt-dark table.sheet-table td.bg-slate-50 {
+  background-color: #1e293b !important;
+  color: #5eead4 !important;
+}
+
+html.emt-dark .emt-pill {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Always force clean white paper when printing, even in Dark Mode! */
+@media print {
+  #emt-settings-fab,
+  #emt-settings-modal {
+    display: none !important;
+  }
+  html.emt-dark,
+  html.emt-dark body,
+  html.emt-dark .page-container,
+  html.emt-dark .bg-white,
+  html.emt-dark table.sheet-table td {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #334155 !important;
+  }
+}

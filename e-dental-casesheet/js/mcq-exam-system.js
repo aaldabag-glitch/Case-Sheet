@@ -351,12 +351,18 @@
     } catch (e) {}
 
     if (mcqState.pollTimerId) clearInterval(mcqState.pollTimerId);
+    let lastMcqPollAt = 0;
     mcqState.pollTimerId = setInterval(() => {
+      if (document.hidden) return;
       const sess = getSession();
-      if (sess && (sess.role === 'INSTRUCTOR' || sess.role === 'STUDENT')) {
-        syncMcqFromCloud(true);
-      }
-    }, 2500);
+      if (!sess || (sess.role !== 'INSTRUCTOR' && sess.role !== 'STUDENT')) return;
+      const hasLive = Array.isArray(mcqState.exams) && mcqState.exams.some((e) => e && e.status === 'LIVE');
+      const minIntervalMs = hasLive ? 12000 : 45000;
+      const now = Date.now();
+      if (now - lastMcqPollAt < minIntervalMs) return;
+      lastMcqPollAt = now;
+      syncMcqFromCloud(true);
+    }, 4000);
 
     if (mcqState.expirySweepTimerId) clearInterval(mcqState.expirySweepTimerId);
     mcqState.expirySweepTimerId = setInterval(sweepExpiredExams, 3000);
