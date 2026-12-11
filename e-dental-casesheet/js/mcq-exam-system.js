@@ -356,7 +356,7 @@
       if (document.hidden) return;
       const sess = getSession();
       if (!sess || (sess.role !== 'INSTRUCTOR' && sess.role !== 'STUDENT')) return;
-      const hasLive = Array.isArray(mcqState.exams) && mcqState.exams.some((e) => e && e.status === 'LIVE');
+      const hasLive = Array.isArray(mcqState.exams) && mcqState.exams.some((e) => e && (e.status === 'ACTIVE' || e.status === 'LIVE'));
       const minIntervalMs = hasLive ? 12000 : 45000;
       const now = Date.now();
       if (now - lastMcqPollAt < minIntervalMs) return;
@@ -432,6 +432,20 @@
   }
   window.switchInstructorTab = switchInstructorTab;
 
+  function normalizeStageCode(val) {
+    const s = String(val || '').trim().toLowerCase();
+    if (!s || s === 'all' || s.includes('جميع')) return 'ALL';
+    if (s === '4' || s.includes('4th') || s.includes('رابع') || s.includes('الرابعة')) return '4th';
+    if (s === '5' || s.includes('5th') || s.includes('خامس') || s.includes('الخامسة')) return '5th';
+    return s;
+  }
+
+  function normalizeGroupCode(val) {
+    const s = String(val || '').trim().toLowerCase();
+    if (!s || s === 'all' || s.includes('جميع')) return 'ALL';
+    return s.replace(/^(group|section|شعبة|كروب|جروب)\s*[-:]?\s*/i, '').trim();
+  }
+
   function getFilteredCollegeStudentsForExamTarget() {
     const sess = getSession();
     if (!sess) return [];
@@ -444,15 +458,17 @@
       }
     } catch (e) {}
 
-    const stageVal = (document.getElementById('mcq-meta-stage')?.value || 'ALL').trim();
+    const stageCode = normalizeStageCode(document.getElementById('mcq-meta-stage')?.value || 'ALL');
     const groupSel = document.getElementById('mcq-meta-group')?.value || 'ALL';
     const customGroup = (document.getElementById('mcq-meta-custom-group')?.value || '').trim();
-    const groupVal = (groupSel === '__CUSTOM__' ? customGroup : groupSel).trim().toLowerCase();
+    const groupCode = normalizeGroupCode(groupSel === '__CUSTOM__' ? customGroup : groupSel);
 
     return (db.students || []).filter(s => {
       if (s.collegeId !== sess.collegeId) return false;
-      const stageMatch = stageVal === 'ALL' || !stageVal || (s.stage || '').toLowerCase() === stageVal.toLowerCase();
-      const groupMatch = groupVal === 'all' || !groupVal || (s.group || '').trim().toLowerCase() === groupVal;
+      const sStage = normalizeStageCode(s.stage);
+      const sGroup = normalizeGroupCode(s.group);
+      const stageMatch = stageCode === 'ALL' || sStage === stageCode;
+      const groupMatch = groupCode === 'ALL' || sGroup === groupCode;
       return stageMatch && groupMatch;
     });
   }
@@ -542,16 +558,17 @@
       if (typeof window.readErpDb === 'function') db = window.readErpDb();
     } catch (e) {}
 
-    const stageVal = stageSelect ? stageSelect.value : 'ALL';
-    const collegeStudents = (db.students || []).filter(s => s.collegeId === sess.collegeId && (stageVal === 'ALL' || !stageVal || s.stage === stageVal));
+    const stageCode = normalizeStageCode(stageSelect ? stageSelect.value : 'ALL');
+    const collegeStudents = (db.students || []).filter(s => s.collegeId === sess.collegeId && (stageCode === 'ALL' || normalizeStageCode(s.stage) === stageCode));
     const uniqueGroups = Array.from(new Set(collegeStudents.map(s => (s.group || '').trim()).filter(Boolean)));
 
-    const defaultGroups = ['A4', 'Group A', 'Group B', 'Group C'];
+    const defaultGroups = ['A', 'B', 'C', 'D', 'A1', 'A2', 'A4'];
     const allGroups = Array.from(new Set([...uniqueGroups, ...defaultGroups]));
 
-    let html = `<option value="ALL">جميع الكروبات (All Groups)</option>`;
+    let html = `<option value="ALL">جميع الشعب والكروبات (All Groups)</option>`;
     allGroups.forEach(g => {
-      const count = collegeStudents.filter(s => (s.group || '').trim().toLowerCase() === g.toLowerCase()).length;
+      const gCode = normalizeGroupCode(g);
+      const count = collegeStudents.filter(s => normalizeGroupCode(s.group) === gCode).length;
       const suffix = count > 0 ? ` (${count} طالب مسجل)` : '';
       html += `<option value="${escapeHtml(g)}">${escapeHtml(g)}${suffix}</option>`;
     });
@@ -1811,8 +1828,8 @@ Answer: D`;
   // ============================================================================
   function getMatchingActiveExamForStudent(student) {
     if (!student) return null;
-    const studentStage = (student.stage || '').trim().toLowerCase();
-    const studentGroup = (student.group || '').trim().toLowerCase();
+    const studentStage = normalizeStageCode(student.stage);
+    const studentGroup = normalizeGroupCode(student.group);
     const studentUsername = (student.username || '').trim().toLowerCase();
 
     return mcqState.exams.find(ex => {
@@ -1820,11 +1837,11 @@ Answer: D`;
       // 1. Strict College Isolation
       if (ex.collegeId !== student.collegeId) return false;
 
-      // 2. Stage & Group Match
-      const exStage = (ex.stage || 'ALL').trim().toLowerCase();
-      const exGroup = (ex.group || 'ALL').trim().toLowerCase();
-      const stageMatch = exStage === 'all' || !exStage || exStage === studentStage;
-      const groupMatch = exGroup === 'all' || !exGroup || exGroup === studentGroup;
+      // 2. Strict Stage (4th vs 5th) & Group/Section Isolation
+      const exStage = normalizeStageCode(ex.stage);
+      const exGroup = normalizeGroupCode(ex.group);
+      const stageMatch = exStage === 'ALL' || exStage === studentStage;
+      const groupMatch = exGroup === 'ALL' || exGroup === studentGroup;
       if (!stageMatch || !groupMatch) return false;
 
       // 3. Strict Student User/Name Isolation (if instructor specified allowed students)
@@ -1839,6 +1856,7 @@ Answer: D`;
       return true;
     }) || null;
   }
+  window.getMatchingActiveExamForStudent = getMatchingActiveExamForStudent;
 
   function renderStudentExamGate() {
     const sess = getSession();
@@ -3961,6 +3979,36 @@ Answer: D`;
   window.printMcqHistoryReport = printMcqHistoryReport;
 
   // ============================================================================
+  // 6.5 ACTIVE EXAM ANTI-CHEAT SHIELD (Blocks Copy, Right-Click, Print, DevTools)
+  // ============================================================================
+  function isStudentExamActivelyRunning() {
+    return Boolean(mcqState.studentExamSession && !mcqState.studentExamSession.submitted);
+  }
+
+  function installExamAntiCheatListeners() {
+    document.addEventListener('contextmenu', (e) => {
+      if (isStudentExamActivelyRunning()) e.preventDefault();
+    });
+    ['copy', 'cut', 'paste', 'selectstart'].forEach((evt) => {
+      document.addEventListener(evt, (e) => {
+        if (isStudentExamActivelyRunning()) e.preventDefault();
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!isStudentExamActivelyRunning()) return;
+      const k = (e.key || '').toLowerCase();
+      if (
+        k === 'f12' ||
+        (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||
+        (e.ctrlKey && ['u', 'p', 'c', 'a', 's'].includes(k))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  }
+
+  // ============================================================================
   // 7. INITIALIZATION HOOKS
   // ============================================================================
   window.McqExamSystem = {
@@ -3970,10 +4018,14 @@ Answer: D`;
     sweepExpiredExams,
     isExamTimeExpired,
     switchInstructorTab,
-    parseMcqQuestionsAlgorithm
+    parseMcqQuestionsAlgorithm,
+    normalizeStageCode,
+    normalizeGroupCode,
+    getMatchingActiveExamForStudent
   };
 
   document.addEventListener('DOMContentLoaded', () => {
+    installExamAntiCheatListeners();
     initRealtimeListeners();
     recalculateMcqScores();
     populateInstructorGroupOptions();

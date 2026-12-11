@@ -36,6 +36,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  // Security & Privacy Guard: Strip all other users' passwords from student browser storage
+  (function sanitizeStudentBrowserPasswords() {
+    try {
+      const sRaw = safeSessionStorage.getItem('cosmo_dental_college_session') || safeStorage.getItem('cosmo_dental_college_session');
+      const s = sRaw ? JSON.parse(sRaw) : null;
+      if (!s || s.role !== 'STUDENT') return;
+      const dbRaw = safeStorage.getItem('cosmo_dental_college_erp_v3');
+      if (!dbRaw) return;
+      const db = JSON.parse(dbRaw);
+      let changed = false;
+      if (Array.isArray(db.students)) {
+        db.students.forEach((st) => {
+          if (st && st.id !== s.id && st.password) { delete st.password; changed = true; }
+        });
+      }
+      if (Array.isArray(db.instructors)) {
+        db.instructors.forEach((inst) => {
+          if (inst && inst.password) { delete inst.password; changed = true; }
+        });
+      }
+      if (Array.isArray(db.colleges)) {
+        db.colleges.forEach((col) => {
+          if (col && col.adminPassword) { delete col.adminPassword; changed = true; }
+        });
+      }
+      if (Array.isArray(db.applications)) {
+        db.applications.forEach((a) => {
+          if (a && a.proposedPassword) { delete a.proposedPassword; changed = true; }
+        });
+      }
+      if (changed) safeStorage.setItem('cosmo_dental_college_erp_v3', JSON.stringify(db));
+    } catch (e) {}
+  })();
+
   // App State
   const state = {
     selectedDeptId: '',
