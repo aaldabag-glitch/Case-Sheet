@@ -1,11 +1,9 @@
-// Emtihanati Resilient Network-First Service Worker (v2)
-// Guarantees instant app boot on phones & desktop:
-// - Never intercepts API or cross-origin requests
-// - 3.5s network timeout fallback to cached app shell (never hangs on splash or throws ERR_FAILED)
-const CACHE_NAME = 'emtihanati-shell-v2';
+// Halat (halat.com) Resilient Network-First Service Worker (v3)
+// Guarantees clean branded Offline Screen when disconnected — never shows broken UI or ERR_FAILED
+const CACHE_NAME = 'halat-shell-v3';
+const OFFLINE_URL = '/e-dental-casesheet/offline.html';
 const PRECACHE_URLS = [
-  '/e-dental-casesheet/college-portal.html',
-  '/e-dental-casesheet/index.html',
+  OFFLINE_URL,
   '/e-dental-casesheet/assets/emtihanati-logo.png',
   '/e-dental-casesheet/assets/icon-192.png',
   '/e-dental-casesheet/assets/icon-512.png'
@@ -42,14 +40,13 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never intercept cross-origin CDN/API calls or backend Netlify functions
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) return;
 
-  // Navigation requests (HTML pages): fast network with 3.5s timeout -> cached fallback
+  // Navigation requests: live network (4s timeout) -> clean branded offline.html page!
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
-      fetchWithTimeout(req, 3500)
+      fetchWithTimeout(req, 4000)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -57,14 +54,12 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() =>
-          caches.match(req).then((cached) => cached || caches.match('/e-dental-casesheet/college-portal.html') || fetch(req))
-        )
+        .catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }
 
-  // Static same-origin assets (CSS/JS/PNG): network-first with cache fallback
+  // Static same-origin assets (icons/CSS/JS): network-first with cache fallback
   event.respondWith(
     fetchWithTimeout(req, 5000)
       .then((res) => {
