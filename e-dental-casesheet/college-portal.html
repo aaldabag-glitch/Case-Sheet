@@ -756,52 +756,10 @@
         </div>
       </div>
 
-      <!-- College Applications Section in Super Admin (طلبات الكليات المقدمة) -->
-      <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-3 sm:space-y-4">
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-50 text-amber-800 flex items-center justify-center font-bold border border-amber-200 shrink-0">
-              <i data-lucide="inbox" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </div>
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-sm sm:text-base font-black text-slate-900">طلبات تسجيل الكليات الجديدة الواردة (تأكيد OTP)</h3>
-                <span id="stat-apps-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300">0 طلبات</span>
-              </div>
-              <p class="text-xs text-slate-500 font-semibold mt-0.5">
-                مراجعة طلبات الانضمام الجديدة، ثم الضغط على "تحويل الكلية بعد القبول إلى الدائم 🏛️ ⬆️" لنقلها إلى الدليل الرئيسي بالأعلى
-              </p>
-            </div>
-          </div>
-          <button 
-            type="button" 
-            onclick="syncPullApplicationsFromCloud(true)"
-            class="w-full sm:w-auto justify-center px-3.5 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>تحديث الطلبات السحابية 🔄</span>
-          </button>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs mobile-card-table">
-            <thead class="bg-amber-50/80 text-amber-950 font-bold border-b border-amber-200">
-              <tr>
-                <th class="p-3.5 whitespace-nowrap">رقم الطلب</th>
-                <th class="p-3.5 whitespace-nowrap">الكلية / الجامعة</th>
-                <th class="p-3.5 whitespace-nowrap">الممثل المعتمد للتواصل</th>
-                <th class="p-3.5 whitespace-nowrap">الهاتف والبريد الرسمي</th>
-                <th class="p-3.5 text-center whitespace-nowrap">التحقق بالـ OTP</th>
-                <th class="p-3.5 text-center whitespace-nowrap">تاريخ التقديم</th>
-                <th class="p-3.5 text-center whitespace-nowrap">حالة الطلب</th>
-                <th class="p-3.5 text-center whitespace-nowrap">الإجراءات والتحويل للدائم ⬆️</th>
-              </tr>
-            </thead>
-            <tbody id="applications-table-body" class="divide-y divide-slate-200 bg-white">
-              <!-- Populated via JS -->
-            </tbody>
-          </table>
-        </div>
+      <!-- Obsolete OTP applications section removed: Super Admin adds colleges directly -->
+      <div class="hidden">
+        <span id="stat-apps-badge"></span>
+        <table><tbody id="applications-table-body"></tbody></table>
       </div>
 
     </section>
