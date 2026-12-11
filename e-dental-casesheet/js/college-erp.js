@@ -2533,7 +2533,7 @@ function renderCollegeEvaluations() {
   const list = db.cases.filter(c => c.collegeId === user.collegeId);
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 text-slate-400 font-semibold">لا توجد حالات سريرية مسجلة بعد.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center p-8 text-slate-400 font-semibold">لا توجد حالات سريرية مسجلة بعد.</td></tr>`;
     return;
   }
 
@@ -2562,6 +2562,11 @@ function renderCollegeEvaluations() {
             : (item.forwardedToDean 
                 ? '<span class="px-2.5 py-1 rounded-lg text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">مرسلة من المشرف معتمدة للعمادة ✅</span>' 
                 : '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-100 text-teal-800">تم رصد الدرجة ✍️</span>')}
+        </td>
+        <td data-label="الإجراء" class="p-3 text-center whitespace-nowrap min-w-[85px]">
+          <button type="button" onclick="deleteClinicalCase('${item.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer" title="حذف الحالة والدرجة نهائياً">
+            <span>🗑️</span><span>حذف</span>
+          </button>
         </td>
       </tr>
     `;
@@ -2870,21 +2875,99 @@ function handleBulkStudentsSubmit(event) {
   alert(`🎉 تم توليد ${count} حساب طالب للمرحلة ${stage === '5th' ? 'الخامسة' : 'الرابعة'} بنجاح تام وتم ترحيلهم لقاعدة بيانات كليتكم!`);
 }
 
-function deleteStudent(studentId) {
-  if (!confirm('هل أنت متأكد من حذف هذا الطالب من سجلات الكلية؟')) return;
+function getDeletedCaseTombstones() {
+  try {
+    const raw = localStorage.getItem('emt_deleted_case_ids');
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function addDeletedCaseTombstone(caseId) {
+  try {
+    const set = getDeletedCaseTombstones();
+    set.add(caseId);
+    localStorage.setItem('emt_deleted_case_ids', JSON.stringify(Array.from(set).slice(-300)));
+  } catch {}
+}
+
+async function syncDeleteCaseFromCloud(caseId) {
+  if (!caseId) return;
+  const candidateEndpoints = [
+    '/api/cases',
+    '/.netlify/functions/applications?type=cases',
+    'https://dental-casesheet-erp.netlify.app/api/cases',
+    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=cases'
+  ];
+  for (const ep of candidateEndpoints) {
+    try {
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', type: 'cases', id: caseId })
+      });
+      if (res.ok) break;
+    } catch (e) {
+      console.warn('Sync delete case notice:', ep, e);
+    }
+  }
+  try {
+    const client = getErpSupabaseClient();
+    if (client) await client.from('college_cases').delete().eq('id', caseId);
+  } catch (e) {}
+}
+window.syncDeleteCaseFromCloud = syncDeleteCaseFromCloud;
+
+function deleteClinicalCase(caseId) {
   const db = readErpDb();
+  const target = (db.cases || []).find(c => c.id === caseId);
+  const label = target ? `${target.id} — الطالب: ${target.studentName || ''} (${target.patientName || ''})` : caseId;
+  if (!confirm(`⚠️ تأكيد الحذف النهائي\n\nهل أنت متأكد من حذف الحالة السريرية والدرجة:\n${label}\n\nسيتم الحذف من المنظومة والسحابة بالكامل ولا يمكن التراجع.`)) return;
+
+  addDeletedCaseTombstone(caseId);
+  db.cases = (db.cases || []).filter(c => c.id !== caseId);
+  writeErpDb(db);
+  syncDeleteCaseFromCloud(caseId);
+
+  const user = getCurrentSession();
+  if (user?.role === 'COLLEGE_ADMIN') {
+    renderCollegeAdminDashboard();
+  } else if (user?.role === 'INSTRUCTOR') {
+    renderInstructorDashboard();
+  } else {
+    renderApp();
+  }
+  alert('✅ تم حذف الحالة السريرية والدرجة نهائياً من المنظومة.');
+}
+window.deleteClinicalCase = deleteClinicalCase;
+
+function deleteStudent(studentId) {
+  const db = readErpDb();
+  const st = (db.students || []).find(s => s.id === studentId);
+  const nameLabel = st ? `${st.name} (@${st.username})` : studentId;
+  if (!confirm(`⚠️ تأكيد حذف الطالب\n\nهل أنت متأكد من حذف الطالب:\n${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنظومة بالكامل.`)) return;
   db.students = db.students.filter(s => s.id !== studentId);
   writeErpDb(db);
   syncDeleteStudent(studentId);
   if (typeof syncDeleteStudentFromCloud === 'function') {
     syncDeleteStudentFromCloud(studentId);
   }
-  renderCollegeAdminDashboard();
+  const user = getCurrentSession();
+  if (user?.role === 'INSTRUCTOR') {
+    renderInstructorDashboard();
+  } else {
+    renderCollegeAdminDashboard();
+  }
 }
+window.deleteStudent = deleteStudent;
 
 function deleteInstructor(instructorId) {
-  if (!confirm('هل أنت متأكد من حذف هذا التدريسي من الكلية؟')) return;
   const db = readErpDb();
+  const inst = (db.instructors || []).find(i => i.id === instructorId);
+  const nameLabel = inst ? `${inst.name} (@${inst.username})` : instructorId;
+  if (!confirm(`⚠️ تأكيد حذف التدريسي\n\nهل أنت متأكد من حذف التدريسي:\n${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنظومة بالكامل.`)) return;
   db.instructors = db.instructors.filter(i => i.id !== instructorId);
   writeErpDb(db);
   syncDeleteInstructor(instructorId);
@@ -2893,6 +2976,7 @@ function deleteInstructor(instructorId) {
   }
   renderCollegeAdminDashboard();
 }
+window.deleteInstructor = deleteInstructor;
 
 function exportClinicalGradesCSV() {
   const user = getCurrentSession();
@@ -2993,6 +3077,15 @@ function renderInstructorDashboard() {
                   <span>رصد سريع</span>
                   <span>✍️</span>
                 </button>
+                <button 
+                  type="button"
+                  onclick="deleteClinicalCase('${item.id}')"
+                  class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer w-full sm:w-auto"
+                  title="حذف الحالة السريرية نهائياً"
+                >
+                  <span>🗑️</span>
+                  <span>حذف</span>
+                </button>
               </div>
             </td>
           </tr>
@@ -3005,7 +3098,7 @@ function renderInstructorDashboard() {
   const studentsTbody = document.getElementById('instructor-students-tbody');
   if (studentsTbody) {
     if (collegeStudents.length === 0) {
-      studentsTbody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-slate-400 font-semibold">لم يتم تسجيل أي طلبة في كليتكم بعد. يمكنك إضافة طالب جديد من الزر أعلاه.</td></tr>`;
+      studentsTbody.innerHTML = `<tr><td colspan="7" class="text-center p-8 text-slate-400 font-semibold">لم يتم تسجيل أي طلبة في كليتكم بعد. يمكنك إضافة طالب جديد من الزر أعلاه.</td></tr>`;
     } else {
       studentsTbody.innerHTML = collegeStudents.map(s => {
         const nfcCellHtml = s.nfcUid
@@ -3033,6 +3126,11 @@ function renderInstructorDashboard() {
             <td data-label="كارت الهوية (NFC)" class="p-3 text-center whitespace-nowrap min-w-[140px]">${nfcCellHtml}</td>
             <td data-label="حالة القيد" class="p-3 text-center whitespace-nowrap min-w-[90px]">
               <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">طالب مسجل</span>
+            </td>
+            <td data-label="الإجراء" class="p-3 text-center whitespace-nowrap min-w-[85px]">
+              <button type="button" onclick="deleteStudent('${s.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer" title="حذف الطالب نهائياً">
+                <span>🗑️</span><span>حذف</span>
+              </button>
             </td>
           </tr>
         `;
@@ -5518,8 +5616,10 @@ async function syncPullCasesFromCloud() {
         const cloudCases = data.cases || data.items || [];
         if (Array.isArray(cloudCases) && cloudCases.length > 0) {
           const db = readErpDb();
+          const deletedTombstones = getDeletedCaseTombstones();
           let modified = false;
           cloudCases.forEach(cc => {
+            if (!cc || !cc.id || deletedTombstones.has(cc.id)) return;
             const idx = db.cases.findIndex(c => c.id === cc.id);
             if (idx > -1) {
               const local = db.cases[idx];
