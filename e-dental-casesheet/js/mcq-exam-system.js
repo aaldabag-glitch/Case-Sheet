@@ -1989,28 +1989,36 @@ Answer: D`;
       <div class="bg-white rounded-t-[32px] sm:rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-0 sm:my-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 sm:hidden"></div>
 
-        <div class="py-2 relative flex items-center justify-center">
-          <div id="exam-nfc-sheet-icon" class="w-20 h-20 rounded-full ${isViolation ? 'bg-rose-700' : 'bg-slate-900'} text-white flex items-center justify-center shadow-xl shadow-slate-900/20 relative z-10 transition-all duration-300 cursor-pointer" title="انقر لتمرير الكارت تجريبياً">
-            <svg class="w-10 h-10 ${isViolation ? 'text-rose-200' : 'text-teal-400'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36"/>
-              <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58"/>
-              <path d="M12.91 4.1a15.91 15.91 0 0 1 0 15.8"/>
-              <path d="M16.37 2a20.16 20.16 0 0 1 0 20"/>
-            </svg>
-          </div>
-          <div class="absolute w-24 h-24 rounded-full border-2 ${isViolation ? 'border-rose-500/40' : 'border-teal-500/30'} animate-ping pointer-events-none"></div>
-          <div class="absolute w-32 h-32 rounded-full border border-teal-500/15 pointer-events-none"></div>
+        <!-- Animated NFC Smart Card Tapping Back of Smartphone -->
+        <div id="exam-nfc-sheet-icon" class="py-1 flex items-center justify-center cursor-pointer transition-transform active:scale-95" title="انقر لتمرير الكارت تجريبياً">
+          <svg viewBox="0 0 180 130" class="w-44 h-32 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="72" cy="64" r="48" fill="${isViolation ? '#e11d48' : '#10b981'}" opacity="0.16"/>
+            <rect x="44" y="14" width="58" height="102" rx="13" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <rect x="52" y="22" width="20" height="22" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+            <circle cx="58" cy="29" r="3" fill="#38bdf8"/>
+            <circle cx="66" cy="37" r="3" fill="${isViolation ? '#fb7185' : '#10b981'}"/>
+            <g class="emt-nfc-wave-anim">
+              <circle cx="72" cy="46" r="14" stroke="${isViolation ? '#e11d48' : '#10b981'}" stroke-width="2.2" stroke-dasharray="4 3"/>
+              <circle cx="72" cy="46" r="24" stroke="#0ea5e9" stroke-width="1.8" opacity="0.75"/>
+            </g>
+            <g class="emt-nfc-card-anim">
+              <rect x="76" y="34" width="76" height="48" rx="9" fill="${isViolation ? '#be123c' : '#0d9488'}" stroke="#ffffff" stroke-width="2"/>
+              <rect x="85" y="45" width="14" height="10" rx="2.5" fill="#fde68a" opacity="0.95"/>
+              <path d="M132 51a9 9 0 0 1 0 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+              <path d="M137 47a14 14 0 0 1 0 20" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+              <rect x="85" y="64" width="34" height="4" rx="2" fill="#ffffff" opacity="0.75"/>
+              <rect x="85" y="71" width="22" height="3.5" rx="1.75" fill="#ffffff" opacity="0.5"/>
+            </g>
+          </svg>
         </div>
 
         <div class="space-y-1">
-          <h3 id="exam-nfc-sheet-title" class="text-base sm:text-lg font-black text-slate-900">${modalHeading}</h3>
-          <p id="exam-nfc-sheet-subtitle" class="text-xs font-semibold text-slate-500 leading-relaxed max-w-[270px] mx-auto">
-            ضع بطاقة (${escapeHtml(sess.name)}) خلف الهاتف لتأكيد هويتك وإرسال الإجابات للتدريسي
-          </p>
+          <h3 id="exam-nfc-sheet-title" class="text-base sm:text-lg font-black text-slate-900">ضع كارت NFC في ظهر الهاتف</h3>
+          <p id="exam-nfc-sheet-subtitle" class="text-[11px] font-bold text-slate-500">${modalHeading}</p>
         </div>
 
-        <div id="exam-nfc-verify-msg" class="text-xs font-bold text-center min-h-[1.25rem] text-slate-400">
-          <span class="inline-flex items-center gap-1.5">
+        <div id="exam-nfc-verify-msg" class="text-xs font-bold text-center min-h-[1.25rem] text-emerald-700">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>جاهز للمسح</span>
           </span>
