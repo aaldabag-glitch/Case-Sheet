@@ -70,6 +70,59 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   })();
 
+  // Live Account Revocation Guard: Kick out immediately if student account was deleted on cloud
+  (function setupLiveStudentRevocationGuard() {
+    async function verifyActiveStudentAccount() {
+      try {
+        if (document.hidden) return;
+        const sRaw = safeSessionStorage.getItem('cosmo_dental_college_session') || safeStorage.getItem('cosmo_dental_college_session');
+        const s = sRaw ? JSON.parse(sRaw) : null;
+        if (!s || s.role !== 'STUDENT') return;
+        // Skip cloud revocation on local file/localhost QA tests without backend API
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:') return;
+
+        const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        const endpoints = ['/api/students', '/.netlify/functions/applications?type=students'];
+        for (const ep of endpoints) {
+          try {
+            const res = await fetch(ep, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const data = await res.json();
+            const cloudStudents = data.students || data.items;
+            if (!Array.isArray(cloudStudents)) continue;
+
+            const stillActive = cloudStudents.some(cs =>
+              cs && (
+                (s.id && cs.id === s.id) ||
+                (s.username && cs.username && norm(cs.username) === norm(s.username))
+              )
+            );
+
+            if (!stillActive) {
+              try { safeSessionStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
+              try { safeStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
+              try {
+                const dbRaw = safeStorage.getItem('cosmo_dental_college_erp_v3');
+                if (dbRaw) {
+                  const db = JSON.parse(dbRaw);
+                  if (Array.isArray(db.students)) {
+                    db.students = db.students.filter(st => st.id !== s.id && norm(st.username) !== norm(s.username));
+                    safeStorage.setItem('cosmo_dental_college_erp_v3', JSON.stringify(db));
+                  }
+                }
+              } catch (e) {}
+              alert('⚠️ تم حذف حسابك من قبل إدارة الكلية. تم تسجيل الخروج تلقائياً.');
+              window.location.replace('college-portal.html');
+            }
+            return;
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+    verifyActiveStudentAccount();
+    setInterval(verifyActiveStudentAccount, 60000);
+  })();
+
   // App State
   const state = {
     selectedDeptId: '',

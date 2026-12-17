@@ -1129,22 +1129,16 @@ async function handleLoginSubmit(event) {
     return;
   }
 
-  // Always pull fresh cloud data if user is not found locally yet
-  const hasLocalMatch =
-    (db.colleges || []).some(c => ((c.adminUsername && normalizeLoginId(c.adminUsername) === usernameInput) || (c.email && normalizeLoginId(c.email) === usernameInput)) && isPassMatch(c.adminPassword, passwordInput)) ||
-    (db.instructors || []).some(inst => ((inst.username && normalizeLoginId(inst.username) === usernameInput) || (inst.email && normalizeLoginId(inst.email) === usernameInput)) && isPassMatch(inst.password, passwordInput)) ||
-    (db.students || []).some(s => ((s.username && normalizeLoginId(s.username) === usernameInput) || (s.email && normalizeLoginId(s.email) === usernameInput)) && isPassMatch(s.password, passwordInput));
-
-  if (!hasLocalMatch || !db.colleges || db.colleges.length === 0) {
-    try {
-      await Promise.all([
-        typeof syncPullCollegesFromCloud === 'function' ? syncPullCollegesFromCloud() : Promise.resolve(),
-        typeof syncPullInstructorsFromCloud === 'function' ? syncPullInstructorsFromCloud() : Promise.resolve(),
-        typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve()
-      ]);
-      db = readErpDb();
-    } catch (e) {}
-  }
+  // Always pull fresh authoritative cloud data BEFORE authenticating
+  // (prevents deleted students/instructors from ever logging in via stale local cache!)
+  try {
+    await Promise.all([
+      typeof syncPullCollegesFromCloud === 'function' ? syncPullCollegesFromCloud() : Promise.resolve(),
+      typeof syncPullInstructorsFromCloud === 'function' ? syncPullInstructorsFromCloud() : Promise.resolve(),
+      typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve()
+    ]);
+    db = readErpDb();
+  } catch (e) {}
 
   // 2. Check College Admins (Deans) - Supports login via username or Gmail/email
   const college = (db.colleges || []).find(
@@ -2997,11 +2991,31 @@ function deleteClinicalCase(caseId) {
 }
 window.deleteClinicalCase = deleteClinicalCase;
 
+function getDeletedAccountTombstones(key) {
+  try {
+    const raw = safeStorage.getItem(key);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function addDeletedAccountTombstone(key, id) {
+  if (!id) return;
+  try {
+    const set = getDeletedAccountTombstones(key);
+    set.add(String(id));
+    safeStorage.setItem(key, JSON.stringify(Array.from(set).slice(-300)));
+  } catch (e) {}
+}
+
 function deleteStudent(studentId) {
   const db = readErpDb();
   const st = (db.students || []).find(s => s.id === studentId);
   const nameLabel = st ? `${st.name} (@${st.username})` : studentId;
   if (!confirm(`⚠️ تأكيد حذف الطالب\n\nهل أنت متأكد من حذف الطالب:\n${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنظومة بالكامل.`)) return;
+  addDeletedAccountTombstone('erp_deleted_student_ids', studentId);
   db.students = db.students.filter(s => s.id !== studentId);
   writeErpDb(db);
   syncDeleteStudent(studentId);
@@ -3022,6 +3036,7 @@ function deleteInstructor(instructorId) {
   const inst = (db.instructors || []).find(i => i.id === instructorId);
   const nameLabel = inst ? `${inst.name} (@${inst.username})` : instructorId;
   if (!confirm(`⚠️ تأكيد حذف التدريسي\n\nهل أنت متأكد من حذف التدريسي:\n${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنظومة بالكامل.`)) return;
+  addDeletedAccountTombstone('erp_deleted_instructor_ids', instructorId);
   db.instructors = db.instructors.filter(i => i.id !== instructorId);
   writeErpDb(db);
   syncDeleteInstructor(instructorId);
@@ -5440,48 +5455,49 @@ async function syncPullInstructorsFromCloud() {
 
   for (const ep of candidateEndpoints) {
     try {
-      const res = await fetch(ep);
+      const res = await fetch(ep, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const cloudInsts = data.instructors || data.items || [];
+        const rawCloudInsts = data.instructors || data.items;
+        if (!Array.isArray(rawCloudInsts)) return false;
+
+        const deletedIds = getDeletedAccountTombstones('erp_deleted_instructor_ids');
+        const cloudInsts = rawCloudInsts.filter(ci => ci && ci.id && !deletedIds.has(String(ci.id)));
         const db = readErpDb();
-        let modified = false;
-        const localToPush = [];
+        const prevMap = new Map((db.instructors || []).map(i => [i.id, i]));
+        const localNfcToPush = [];
 
-        if (Array.isArray(cloudInsts) && cloudInsts.length > 0) {
-          cloudInsts.forEach(ci => {
-            const idx = db.instructors.findIndex(i => i.id === ci.id || (i.username && ci.username && i.username.toLowerCase() === ci.username.toLowerCase()));
-            if (idx > -1) {
-              const localInst = db.instructors[idx];
-              const mergedNfcUid = ci.nfcUid || localInst.nfcUid || '';
-              if (localInst.nfcUid && !ci.nfcUid) {
-                localToPush.push({ ...localInst, ...ci, nfcUid: mergedNfcUid });
-              }
-              db.instructors[idx] = { ...localInst, ...ci, nfcUid: mergedNfcUid };
-              modified = true;
-            } else {
-              db.instructors.push(ci);
-              modified = true;
-            }
-          });
-        }
-
-        // Push any local instructors that exist on this device (or have local nfcUid) but are not in cloud yet
-        (db.instructors || []).forEach(li => {
-          const inCloud = (cloudInsts || []).find(ci => ci.id === li.id || (ci.username && li.username && ci.username.toLowerCase() === li.username.toLowerCase()));
-          if (!inCloud || (li.nfcUid && !inCloud.nfcUid)) {
-            if (!localToPush.some(x => x.id === li.id)) localToPush.push(li);
+        // Cloud is authoritative: deleted instructors are removed locally (never resurrected!)
+        const nextInstructors = cloudInsts.map(ci => {
+          const localInst = prevMap.get(ci.id);
+          const mergedNfcUid = ci.nfcUid || localInst?.nfcUid || '';
+          const merged = localInst ? { ...localInst, ...ci, nfcUid: mergedNfcUid } : { ...ci, nfcUid: mergedNfcUid };
+          if (localInst?.nfcUid && !ci.nfcUid) {
+            localNfcToPush.push(merged);
           }
+          return merged;
         });
-        if (localToPush.length > 0) {
-          localToPush.forEach(inst => syncPushInstructorToCloud(inst).catch(() => {}));
+
+        if (localNfcToPush.length > 0) {
+          localNfcToPush.forEach(inst => syncPushInstructorToCloud(inst).catch(() => {}));
         }
 
-        if (modified) {
+        const prevJson = JSON.stringify(db.instructors || []);
+        const nextJson = JSON.stringify(nextInstructors);
+        if (prevJson !== nextJson) {
+          db.instructors = nextInstructors;
           writeErpDb(db);
           const user = getCurrentSession();
           if (user?.role === 'COLLEGE_ADMIN') {
             renderCollegeInstructors();
+          } else if (user?.role === 'INSTRUCTOR') {
+            const stillExists = nextInstructors.some(i => i.id === user.id || (i.username && user.username && i.username.toLowerCase() === user.username.toLowerCase()));
+            if (!stillExists) {
+              clearSession();
+              alert('⚠️ تم حذف أو إيقاف حسابك من قبل إدارة الكلية. تم تسجيل الخروج تلقائياً.');
+              window.location.reload();
+              return true;
+            }
           }
         }
         return true;
@@ -5505,7 +5521,7 @@ async function syncDeleteInstructorFromCloud(instructorId) {
 
   for (const ep of candidateEndpoints) {
     try {
-      const res = await fetch(ep, { method: 'DELETE' });
+      const res = await fetch(ep, { method: 'DELETE', cache: 'no-store' });
       if (res.ok) break;
     } catch (e) {
       console.warn('Sync delete instructor notice:', ep, e);
@@ -5551,50 +5567,51 @@ async function syncPullStudentsFromCloud() {
 
   for (const ep of candidateEndpoints) {
     try {
-      const res = await fetch(ep);
+      const res = await fetch(ep, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const cloudStudents = data.students || data.items || [];
+        const rawCloudStudents = data.students || data.items;
+        if (!Array.isArray(rawCloudStudents)) return false;
+
+        const deletedIds = getDeletedAccountTombstones('erp_deleted_student_ids');
+        const cloudStudents = rawCloudStudents.filter(cs => cs && cs.id && !deletedIds.has(String(cs.id)));
         const db = readErpDb();
-        let modified = false;
-        const localStudentsToPush = [];
+        const prevMap = new Map((db.students || []).map(s => [s.id, s]));
+        const localNfcToPush = [];
 
-        if (Array.isArray(cloudStudents) && cloudStudents.length > 0) {
-          cloudStudents.forEach(cs => {
-            const idx = db.students.findIndex(s => s.id === cs.id || (s.username && cs.username && s.username.toLowerCase() === cs.username.toLowerCase()));
-            if (idx > -1) {
-              const localStu = db.students[idx];
-              const mergedNfcUid = cs.nfcUid || localStu.nfcUid || '';
-              if (localStu.nfcUid && !cs.nfcUid) {
-                localStudentsToPush.push({ ...localStu, ...cs, nfcUid: mergedNfcUid });
-              }
-              db.students[idx] = { ...localStu, ...cs, nfcUid: mergedNfcUid };
-              modified = true;
-            } else {
-              db.students.push(cs);
-              modified = true;
-            }
-          });
-        }
-
-        // Push any local students created/bound on this device that are missing in cloud or missing nfcUid in cloud
-        (db.students || []).forEach(ls => {
-          const inCloud = (cloudStudents || []).find(cs => cs.id === ls.id || (cs.username && ls.username && cs.username.toLowerCase() === ls.username.toLowerCase()));
-          if (!inCloud || (ls.nfcUid && !inCloud.nfcUid)) {
-            if (!localStudentsToPush.some(x => x.id === ls.id)) localStudentsToPush.push(ls);
+        // Cloud is authoritative: deleted students are removed locally (never resurrected!)
+        const nextStudents = cloudStudents.map(cs => {
+          const localStu = prevMap.get(cs.id);
+          const mergedNfcUid = cs.nfcUid || localStu?.nfcUid || '';
+          const merged = localStu ? { ...localStu, ...cs, nfcUid: mergedNfcUid } : { ...cs, nfcUid: mergedNfcUid };
+          if (localStu?.nfcUid && !cs.nfcUid) {
+            localNfcToPush.push(merged);
           }
+          return merged;
         });
-        if (localStudentsToPush.length > 0) {
-          syncPushStudentsToCloud(localStudentsToPush).catch(() => {});
+
+        if (localNfcToPush.length > 0) {
+          syncPushStudentsToCloud(localNfcToPush).catch(() => {});
         }
 
-        if (modified) {
+        const prevJson = JSON.stringify(db.students || []);
+        const nextJson = JSON.stringify(nextStudents);
+        if (prevJson !== nextJson) {
+          db.students = nextStudents;
           writeErpDb(db);
           const user = getCurrentSession();
           if (user?.role === 'COLLEGE_ADMIN') {
             renderCollegeStudents();
           } else if (user?.role === 'INSTRUCTOR') {
             renderInstructorDashboard();
+          } else if (user?.role === 'STUDENT') {
+            const stillExists = nextStudents.some(s => s.id === user.id || (s.username && user.username && s.username.toLowerCase() === user.username.toLowerCase()));
+            if (!stillExists) {
+              clearSession();
+              alert('⚠️ تم حذف حسابك من قبل إدارة الكلية. تم تسجيل الخروج تلقائياً.');
+              window.location.href = 'college-portal.html';
+              return true;
+            }
           }
         }
         return true;
@@ -5618,7 +5635,7 @@ async function syncDeleteStudentFromCloud(studentId) {
 
   for (const ep of candidateEndpoints) {
     try {
-      const res = await fetch(ep, { method: 'DELETE' });
+      const res = await fetch(ep, { method: 'DELETE', cache: 'no-store' });
       if (res.ok) break;
     } catch (e) {
       console.warn('Sync delete student notice:', ep, e);
