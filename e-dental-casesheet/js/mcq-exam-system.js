@@ -3671,15 +3671,16 @@ Answer: D`;
     const letters = ['A', 'B', 'C', 'D', 'E'];
     const pointsPerQ = Number(exam.pointsPerQuestion || (exam.totalQuestions ? (exam.totalScore / exam.totalQuestions) : 1));
     const qGrades = {};
+    const isFreshPending = sub.gradingStatus === 'PENDING_REVIEW' && (!sub.questionGrades || Object.keys(sub.questionGrades).length === 0);
     (exam.questions || []).forEach((q, idx) => {
       const prev = sub.questionGrades && sub.questionGrades[idx];
       const sel = sub.answers && sub.answers[idx] !== undefined && sub.answers[idx] !== null ? sub.answers[idx] : null;
-      const isCorrect = prev ? Boolean(prev.isCorrect) : (sel !== null && sel === q.correctIndex);
+      const isCorrect = prev ? Boolean(prev.isCorrect) : (isFreshPending ? null : (sel !== null && sel === q.correctIndex));
       qGrades[idx] = {
         selectedOption: sel,
         correctOption: q.correctIndex,
         isCorrect,
-        pointsAwarded: prev && prev.pointsAwarded != null ? Number(prev.pointsAwarded) : (isCorrect ? pointsPerQ : 0)
+        pointsAwarded: prev && prev.pointsAwarded != null ? Number(prev.pointsAwarded) : (isCorrect === true ? pointsPerQ : 0)
       };
     });
 
@@ -3703,7 +3704,9 @@ Answer: D`;
     const answeredCnt = sub.answeredCount != null ? sub.answeredCount : Object.keys(sub.answers || {}).length;
 
     const renderModalBody = () => {
-      const correctNow = Object.values(activeGradingDraft.questionGrades).filter(g => g.isCorrect).length;
+      const allMarks = Object.values(activeGradingDraft.questionGrades);
+      const correctNow = allMarks.filter(g => g.isCorrect === true).length;
+      const gradedCount = allMarks.filter(g => g.isCorrect === true || g.isCorrect === false).length;
       const calcScore = Number(Math.min(activeGradingDraft.totalScore, correctNow * activeGradingDraft.pointsPerQ).toFixed(2));
 
       modal.innerHTML = `
@@ -3726,20 +3729,20 @@ Answer: D`;
               const stuOptText = sel !== null && q.options[sel] !== undefined ? `${letters[sel]}) ${q.options[sel]}` : 'لم يُجب الطالب على هذا السؤال (متروك)';
               const corOptText = q.options[q.correctIndex] !== undefined ? `${letters[q.correctIndex]}) ${q.options[q.correctIndex]}` : '-';
               return `
-                <div class="p-4 rounded-2xl bg-white border-2 ${g.isCorrect ? 'border-emerald-300' : 'border-rose-200'} space-y-2.5 shadow-2xs">
+                <div class="p-4 rounded-2xl bg-white border-2 ${g.isCorrect === true ? 'border-emerald-300' : g.isCorrect === false ? 'border-rose-200' : 'border-slate-200'} space-y-2.5 shadow-2xs">
                   <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                     <p class="text-xs sm:text-sm font-black text-slate-900 flex-1" dir="auto">${qIdx + 1}. ${escapeHtml(q.text)}</p>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onclick="setInstructorQuestionMark(${qIdx}, true)" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${g.isCorrect ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'}">
+                      <button type="button" onclick="setInstructorQuestionMark(${qIdx}, true)" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${g.isCorrect === true ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'}">
                         ✅ صح
                       </button>
-                      <button type="button" onclick="setInstructorQuestionMark(${qIdx}, false)" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${!g.isCorrect ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-rose-50'}">
+                      <button type="button" onclick="setInstructorQuestionMark(${qIdx}, false)" class="px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${g.isCorrect === false ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-rose-50'}">
                         ❌ غلط
                       </button>
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <div class="p-2.5 rounded-xl ${sel === null ? 'bg-amber-50 border border-amber-200 text-amber-900' : g.isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
+                    <div class="p-2.5 rounded-xl ${sel === null ? 'bg-amber-50 border border-amber-200 text-amber-900' : g.isCorrect === true ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : g.isCorrect === false ? 'bg-rose-50 border border-rose-200 text-rose-900' : 'bg-slate-50 border border-slate-200 text-slate-800'}">
                       <span class="text-[10px] font-bold opacity-75 block">إجابة الطالب المختارة:</span>
                       <strong dir="auto">${escapeHtml(stuOptText)}</strong>
                     </div>
@@ -4023,6 +4026,210 @@ Answer: D`;
       }
     }, true);
   }
+
+  // ============================================================================
+  // 6.8 INSTRUCTOR ALL-GRADES LEDGER, SEND ALL TO DEAN & DEAN EXCEL EXPORT MODAL
+  // ============================================================================
+  function classifyExamTypeBucket(rawType) {
+    const t = String(rawType || '').trim().toLowerCase();
+    if (t.includes('كويز') || t.includes('quiz')) return 'QUIZ';
+    if (t.includes('نصف') || t.includes('فصلي') || t.includes('مد') || t.includes('mid')) return 'MIDTERM';
+    if (t.includes('نهائي') || t.includes('فاينل') || t.includes('final')) return 'FINAL';
+    return 'DAILY';
+  }
+
+  function examBucketLabel(bucket) {
+    const map = { ALL: 'جميع الأنواع', DAILY: 'امتحان يومي', QUIZ: 'كويز (Quiz)', MIDTERM: 'نصف السنة / فصلي', FINAL: 'امتحان نهائي' };
+    return map[bucket] || 'امتحان يومي';
+  }
+
+  function buildGradesCsvAndDownload(rows, filenamePrefix) {
+    if (!rows || rows.length === 0) {
+      alert('⚠️ لا توجد درجات مطابقة لهذا التصنيف للتصدير.');
+      return;
+    }
+    let csv = '\uFEFFاسم الطالب,المرحلة,الشعبة/الكروب,المادة,نوع الامتحان,الدرجة الممنوحة,الدرجة الكلية,النسبة %,التدريسي,التاريخ\n';
+    rows.forEach((r) => {
+      const pct = r.totalScore ? Math.round((Number(r.earnedScore || 0) / Number(r.totalScore)) * 100) : 0;
+      const dt = r.approvedAt || r.submittedAt ? new Date(r.approvedAt || r.submittedAt).toLocaleDateString('ar-EG') : '';
+      csv += `"${(r.studentName || '').replace(/"/g, '""')}","${r.stage || ''}","${r.group || ''}","${(r.subject || '').replace(/"/g, '""')}","${(r.examType || '').replace(/"/g, '""')}","${r.earnedScore}","${r.totalScore}","${pct}%","${(r.instructorName || r.forwardedBy || '').replace(/"/g, '""')}","${dt}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function forwardAllInstructorExamGradesToDean() {
+    const sess = getSession();
+    if (!sess || sess.role !== 'INSTRUCTOR') return;
+    const ownExams = mcqState.exams.filter(e => e.collegeId === sess.collegeId && e.instructorId === sess.id);
+    const ownExamIds = new Set(ownExams.map(e => e.id));
+    const examMap = new Map(ownExams.map(e => [e.id, e]));
+
+    const approvedSubs = mcqState.submissions.filter(s =>
+      ownExamIds.has(s.examId) && s.gradingStatus === 'APPROVED'
+    );
+    if (approvedSubs.length === 0) {
+      return alert('⚠️ لا توجد درجات مصحّحة ومعتمدة جاهزة للإرسال إلى العمادة بعد.\nيرجى تصحيح أوراق الطلاب وإرسال درجاتهم أولاً.');
+    }
+    if (!confirm(`📤 هل تريد إرسال جميع الدرجات المعتمدة (${approvedSubs.length} درجة) إلى عمادة الكلية الآن؟`)) return;
+
+    const nowIso = new Date().toISOString();
+    approvedSubs.forEach((s) => {
+      const ex = examMap.get(s.examId) || {};
+      s.forwardedToDean = true;
+      s.forwardedAt = nowIso;
+      s.forwardedBy = sess.name || '';
+      s.instructorName = s.instructorName || sess.name || '';
+      s.subject = s.subject || ex.subject || '';
+      s.examType = s.examType || ex.examType || 'امتحان يومي';
+      s.collegeId = s.collegeId || sess.collegeId;
+    });
+    saveLocalMcqData();
+    await Promise.all(approvedSubs.map(s => pushMcqItemToCloud('exam_submissions', s)));
+    renderInstructorGradingPanel();
+    alert(`✅ تم إرسال جميع الدرجات المعتمدة (${approvedSubs.length} درجة) بنجاح إلى لوحة عمادة الكلية!`);
+  }
+  window.forwardAllInstructorExamGradesToDean = forwardAllInstructorExamGradesToDean;
+
+  function openGradesLedgerModal(mode) {
+    const sess = getSession();
+    if (!sess) return;
+    const isDean = (mode === 'DEAN');
+    let activeBucket = 'ALL';
+
+    let modal = document.getElementById('modal-unified-exam-grades');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-unified-exam-grades';
+      modal.className = 'fixed inset-0 z-[100001] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+      document.body.appendChild(modal);
+    }
+
+    function getRows() {
+      const examMap = new Map(mcqState.exams.map(e => [e.id, e]));
+      return mcqState.submissions
+        .filter((s) => {
+          const ex = examMap.get(s.examId);
+          const colId = s.collegeId || ex?.collegeId;
+          if (colId !== sess.collegeId) return false;
+          if (s.gradingStatus !== 'APPROVED') return false;
+          if (isDean) return Boolean(s.forwardedToDean);
+          return !ex || ex.instructorId === sess.id;
+        })
+        .map((s) => {
+          const ex = examMap.get(s.examId) || {};
+          return {
+            ...s,
+            subject: s.subject || ex.subject || 'مادة دراسية',
+            examType: s.examType || ex.examType || 'امتحان يومي',
+            instructorName: s.instructorName || ex.instructorName || s.forwardedBy || '-',
+            totalScore: s.totalScore || ex.totalScore || 10,
+            bucket: classifyExamTypeBucket(s.examType || ex.examType)
+          };
+        })
+        .sort((a, b) => new Date(b.approvedAt || b.submittedAt || 0) - new Date(a.approvedAt || a.submittedAt || 0));
+    }
+
+    function renderLedger() {
+      const allRows = getRows();
+      const filtered = activeBucket === 'ALL' ? allRows : allRows.filter(r => r.bucket === activeBucket);
+      const buckets = ['ALL', 'DAILY', 'QUIZ', 'MIDTERM', 'FINAL'];
+
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl sm:rounded-3xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] my-auto" dir="rtl">
+          <div class="bg-gradient-to-r from-emerald-700 via-teal-700 to-sky-700 text-white p-4 sm:p-5 flex items-center justify-between gap-3 shrink-0">
+            <div>
+              <h3 class="text-base sm:text-lg font-black">${isDean ? '📊 كشف درجات الامتحانات الرسمية المرسلة للعمادة' : '📊 كشف جميع درجات طلابي المعتمدة'}</h3>
+              <p class="text-xs text-white/85 font-semibold mt-0.5">${isDean ? 'مرتّبة حسب نوع الامتحان (يومي / كويز / نصف السنة / نهائي) وجاهزة للتصدير إلى Excel' : 'يمكنك معاينة جميع درجات طلابك وإرسالها دفعة واحدة إلى عمادة الكلية'}</p>
+            </div>
+            <button type="button" id="ledger-close-btn" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-black cursor-pointer">&times;</button>
+          </div>
+
+          <!-- Exam Type Filter Tabs + Actions -->
+          <div class="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${buckets.map((b) => {
+                const cnt = b === 'ALL' ? allRows.length : allRows.filter(r => r.bucket === b).length;
+                const active = activeBucket === b;
+                return `<button type="button" data-bucket="${b}" class="ledger-bucket-btn px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-teal-400'}">${examBucketLabel(b)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              ${!isDean ? `<button type="button" id="ledger-send-dean-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer shadow-xs">📤 إرسال الكل للعمادة</button>` : ''}
+              <button type="button" id="ledger-export-excel-btn" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black cursor-pointer shadow-xs">📥 تصدير إكسل (Excel)</button>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="p-3 sm:p-4 overflow-y-auto flex-1">
+            ${filtered.length === 0
+              ? `<div class="p-10 text-center text-slate-400 font-bold text-sm">${isDean ? 'لا توجد درجات امتحانات مرسلة من التدريسيين في هذا التصنيف بعد.' : 'لا توجد درجات معتمدة في هذا التصنيف بعد.'}</div>`
+              : `<div class="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table class="w-full text-right text-xs">
+                    <thead class="bg-slate-100 text-slate-700 font-black border-b border-slate-200">
+                      <tr>
+                        <th class="p-3">الطالب</th>
+                        <th class="p-3">المرحلة والشعبة</th>
+                        <th class="p-3">المادة</th>
+                        <th class="p-3">نوع الامتحان</th>
+                        <th class="p-3 text-center">الدرجة</th>
+                        <th class="p-3">التدريسي</th>
+                        <th class="p-3">التاريخ</th>
+                        ${!isDean ? '<th class="p-3 text-center">حالة العمادة</th>' : ''}
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+                      ${filtered.map(r => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="p-3 font-black text-slate-900">${escapeHtml(r.studentName)}</td>
+                          <td class="p-3 font-semibold text-slate-700">${escapeHtml(r.stage || '-')} • ${escapeHtml(r.group || '-')}</td>
+                          <td class="p-3 font-bold text-teal-800">${escapeHtml(r.subject)}</td>
+                          <td class="p-3"><span class="px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 font-bold text-[11px]">${escapeHtml(r.examType)}</span></td>
+                          <td class="p-3 text-center"><span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-latin font-black">${r.earnedScore} / ${r.totalScore}</span></td>
+                          <td class="p-3 font-semibold text-slate-700">${escapeHtml(r.instructorName)}</td>
+                          <td class="p-3 font-latin text-slate-500 text-[11px]">${r.approvedAt || r.submittedAt ? new Date(r.approvedAt || r.submittedAt).toLocaleDateString('ar-EG') : '-'}</td>
+                          ${!isDean ? `<td class="p-3 text-center">${r.forwardedToDean ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">مرفوعة ✅</span>' : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">جاهزة للرفع</span>'}</td>` : ''}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>`
+            }
+          </div>
+        </div>
+      `;
+
+      modal.querySelector('#ledger-close-btn')?.addEventListener('click', () => modal.remove());
+      modal.querySelectorAll('.ledger-bucket-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeBucket = btn.dataset.bucket;
+          renderLedger();
+        });
+      });
+      modal.querySelector('#ledger-export-excel-btn')?.addEventListener('click', () => {
+        buildGradesCsvAndDownload(filtered, `درجات_${examBucketLabel(activeBucket).replace(/\s+/g, '_')}`);
+      });
+      modal.querySelector('#ledger-send-dean-btn')?.addEventListener('click', async () => {
+        await forwardAllInstructorExamGradesToDean();
+        renderLedger();
+      });
+    }
+
+    syncMcqFromCloud(true).finally(renderLedger);
+    renderLedger();
+  }
+
+  window.openInstructorAllGradesModal = function () { openGradesLedgerModal('INSTRUCTOR'); };
+  window.openDeanExamGradesModal = function () { openGradesLedgerModal('DEAN'); };
 
   // ============================================================================
   // 7. INITIALIZATION HOOKS
