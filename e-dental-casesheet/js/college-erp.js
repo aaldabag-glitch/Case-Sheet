@@ -952,10 +952,22 @@ function syncArabicStudentUsernameFromName() {
 }
 window.syncArabicStudentUsernameFromName = syncArabicStudentUsernameFromName;
 
+function syncArabicStudentAppUsernameFromName() {
+  const nameEl = document.getElementById('sapp-student-name');
+  const userEl = document.getElementById('sapp-username');
+  if (!nameEl || !userEl) return;
+  if (userEl.dataset.manualEdit === '1' && userEl.value.trim() !== '') return;
+  const cleanName = nameEl.value.replace(/\s+/g, ' ').trim();
+  userEl.value = cleanName;
+}
+window.syncArabicStudentAppUsernameFromName = syncArabicStudentAppUsernameFromName;
+
 function regeneratePasswordField(inputId) {
   const el = document.getElementById(inputId);
   if (el) {
-    el.value = (inputId === 'new-std-password') ? generateUnique5DigitPassword() : generateUniquePassword();
+    el.value = (inputId === 'new-std-password' || inputId === 'sapp-password')
+      ? generateUnique5DigitPassword()
+      : generateUniquePassword();
     el.focus();
     el.classList.add('ring-2', 'ring-teal-500');
     setTimeout(() => el.classList.remove('ring-2', 'ring-teal-500'), 400);
@@ -5753,13 +5765,16 @@ function openStudentApplicationModal() {
     }
 
     // Clear form
-    ['sapp-student-name', 'sapp-university-id', 'sapp-group', 'sapp-phone', 'sapp-email', 'sapp-notes'].forEach(id => {
+    ['sapp-student-name', 'sapp-university-id', 'sapp-group', 'sapp-phone', 'sapp-username', 'sapp-email', 'sapp-notes'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.value = '';
+      if (el) {
+        el.value = '';
+        if (id === 'sapp-username') delete el.dataset.manualEdit;
+      }
     });
     const sappPwd = document.getElementById('sapp-password');
     if (sappPwd) {
-      sappPwd.value = generateUniquePassword();
+      sappPwd.value = generateUnique5DigitPassword();
     }
 
     const stageEl = document.getElementById('sapp-stage');
@@ -5791,13 +5806,24 @@ window.closeStudentApplicationModal = closeStudentApplicationModal;
 async function handleStudentApplicationSubmit(event) {
   event.preventDefault();
   const collegeId = document.getElementById('sapp-college-id').value;
-  const studentName = document.getElementById('sapp-student-name').value.trim();
+  const studentName = document.getElementById('sapp-student-name').value.replace(/\s+/g, ' ').trim();
   const universityId = document.getElementById('sapp-university-id').value.trim();
   const stage = document.getElementById('sapp-stage').value;
   const group = document.getElementById('sapp-group').value.trim();
   const phone = document.getElementById('sapp-phone').value.trim();
-  const email = document.getElementById('sapp-email').value.trim();
-  const proposedPassword = document.getElementById('sapp-password').value.trim();
+  const rawUsername = (document.getElementById('sapp-username')?.value || '').replace(/\s+/g, ' ').trim();
+  const username = (rawUsername || studentName).toLowerCase();
+  const email = (document.getElementById('sapp-email')?.value || '').trim();
+  let proposedPassword = document.getElementById('sapp-password').value.trim();
+  if (!proposedPassword) {
+    proposedPassword = generateUnique5DigitPassword();
+    const pwdEl = document.getElementById('sapp-password');
+    if (pwdEl) pwdEl.value = proposedPassword;
+  }
+  if (!/^\d{5}$/.test(proposedPassword)) {
+    alert('⚠️ كلمة المرور يجب أن تتكون من 5 أرقام فقط (اضغط زر توليد 🎲 لتوليد 5 أرقام فريدة).');
+    return;
+  }
   const notes = document.getElementById('sapp-notes')?.value.trim() || '';
 
   if (!collegeId) {
@@ -5833,11 +5859,12 @@ async function handleStudentApplicationSubmit(event) {
     return;
   }
 
-  // Strict global uniqueness check across platform (studentName, universityId, phone, email, password)
+  // Strict global uniqueness check across platform (studentName, universityId, phone, username, password)
   const uniqueCheck = checkGlobalUniqueness({
     personName: studentName,
     universityId,
     phone,
+    username,
     email,
     password: proposedPassword
   });
@@ -5864,6 +5891,7 @@ async function handleStudentApplicationSubmit(event) {
       stage,
       group,
       phone,
+      username,
       email,
       proposedPassword,
       notes,
@@ -6179,11 +6207,14 @@ async function approveStudentApplication(appId) {
     ...(db.students || []).map(s => (s.username || '').toLowerCase())
   ].filter(Boolean));
 
-  const userPrefix = app.email ? app.email.split('@')[0].toLowerCase() : ('stu.' + app.universityId.slice(-4));
-  let username = userPrefix;
+  const baseUsername = (app.username || app.studentName || ('stu.' + (app.universityId || '').slice(-4)))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  let username = baseUsername;
   let counter = 1;
   while (existingUsernames.has(username)) {
-    username = `${userPrefix}${counter++}`;
+    username = `${baseUsername} ${counter++}`;
   }
 
   const existingPasswords = new Set([
@@ -6193,9 +6224,9 @@ async function approveStudentApplication(appId) {
     ...(db.students || []).map(s => s.password)
   ].filter(Boolean));
 
-  let password = app.proposedPassword;
-  if (!password || existingPasswords.has(password) || /[^a-zA-Z0-9]/.test(password)) {
-    password = generateUniquePassword();
+  let password = String(app.proposedPassword || '').trim();
+  if (!/^\d{5}$/.test(password) || existingPasswords.has(password)) {
+    password = generateUnique5DigitPassword();
   }
 
   // Strict global uniqueness check across platform
