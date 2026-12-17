@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dental-casesheet-erp.netlify.app/sitemap.xml
+Sitemap: https://halatdental.com/sitemap.xml
