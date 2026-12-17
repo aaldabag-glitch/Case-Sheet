@@ -552,32 +552,54 @@
     const stageSelect = document.getElementById('mcq-meta-stage');
     if (!groupSelect || !sess) return;
 
-    const currentVal = groupSelect.value;
+    const currentGroupVal = groupSelect.value;
     let db = { students: [] };
     try {
       if (typeof window.readErpDb === 'function') db = window.readErpDb();
     } catch (e) {}
 
+    const allCollegeStudents = (db.students || []).filter(s => s.collegeId === sess.collegeId);
+
+    // 1. Dynamically show ONLY Stages that actually have registered students in this college
+    if (stageSelect && allCollegeStudents.length > 0) {
+      const prevStage = stageSelect.value;
+      const registeredStageCodes = Array.from(new Set(allCollegeStudents.map(s => normalizeStageCode(s.stage)).filter(st => st === '4th' || st === '5th')));
+      if (registeredStageCodes.length > 0) {
+        let stHtml = '';
+        if (registeredStageCodes.includes('4th')) {
+          const c4 = allCollegeStudents.filter(s => normalizeStageCode(s.stage) === '4th').length;
+          stHtml += `<option value="4th">المرحلة الرابعة (${c4} طالب)</option>`;
+        }
+        if (registeredStageCodes.includes('5th')) {
+          const c5 = allCollegeStudents.filter(s => normalizeStageCode(s.stage) === '5th').length;
+          stHtml += `<option value="5th">المرحلة الخامسة (${c5} طالب)</option>`;
+        }
+        if (registeredStageCodes.length > 1) {
+          stHtml += `<option value="ALL">جميع المراحل (${allCollegeStudents.length} طالب)</option>`;
+        }
+        stageSelect.innerHTML = stHtml;
+        if (prevStage && Array.from(stageSelect.options).some(o => o.value === prevStage)) {
+          stageSelect.value = prevStage;
+        }
+      }
+    }
+
+    // 2. Dynamically show ONLY Groups/Sections actually registered in this college & selected stage
     const stageCode = normalizeStageCode(stageSelect ? stageSelect.value : 'ALL');
-    const collegeStudents = (db.students || []).filter(s => s.collegeId === sess.collegeId && (stageCode === 'ALL' || normalizeStageCode(s.stage) === stageCode));
+    const collegeStudents = allCollegeStudents.filter(s => stageCode === 'ALL' || normalizeStageCode(s.stage) === stageCode);
     const uniqueGroups = Array.from(new Set(collegeStudents.map(s => (s.group || '').trim()).filter(Boolean)));
 
-    const defaultGroups = ['A', 'B', 'C', 'D', 'A1', 'A2', 'A4'];
-    const allGroups = Array.from(new Set([...uniqueGroups, ...defaultGroups]));
-
-    let html = `<option value="ALL">جميع الشعب والكروبات (All Groups)</option>`;
-    allGroups.forEach(g => {
+    let html = `<option value="ALL">جميع الشعب المسجلة (${collegeStudents.length} طالب)</option>`;
+    uniqueGroups.forEach(g => {
       const gCode = normalizeGroupCode(g);
       const count = collegeStudents.filter(s => normalizeGroupCode(s.group) === gCode).length;
-      const suffix = count > 0 ? ` (${count} طالب مسجل)` : '';
-      html += `<option value="${escapeHtml(g)}">${escapeHtml(g)}${suffix}</option>`;
+      html += `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${count} طالب)</option>`;
     });
-    html += `<option value="__CUSTOM__">✏️ كتابة اسم جروب مخصص...</option>`;
 
     groupSelect.innerHTML = html;
-    if (currentVal && Array.from(groupSelect.options).some(o => o.value === currentVal)) {
-      groupSelect.value = currentVal;
-    } else if (uniqueGroups.length > 0) {
+    if (currentGroupVal && Array.from(groupSelect.options).some(o => o.value === currentGroupVal)) {
+      groupSelect.value = currentGroupVal;
+    } else if (uniqueGroups.length === 1) {
       groupSelect.value = uniqueGroups[0];
     }
     renderInstructorTargetStudentsChecklist(true);

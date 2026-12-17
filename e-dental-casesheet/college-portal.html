@@ -1390,22 +1390,25 @@
             </div>
           </div>
 
-          <div id="mcq-parsed-summary-bar" class="hidden"></div>
-          <div id="mcq-parsed-preview-list" class="space-y-3"></div>
-
-          <!-- Step 3: Activation Button -->
-          <div id="mcq-activate-wrapper" class="hidden pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span class="text-xs font-bold text-emerald-800">الأسئلة جاهزة للاعتماد</span>
+          <!-- Step 3: Activation Button (Placed RIGHT ABOVE Questions for Instant Access!) -->
+          <div id="mcq-activate-wrapper" class="hidden p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
+            <div class="text-right">
+              <span class="block text-xs font-black text-emerald-900">✅ الأسئلة جاهزة للاعتماد والبث الفوري</span>
+              <span class="block text-[11px] font-semibold text-emerald-700 mt-0.5">أسئلة الامتحان مع الإجابات الصحيحة معروضة للمراجعة بالأسفل:</span>
+            </div>
             <button
               type="button"
               id="btn-activate-mcq-exam"
               onclick="activateAndBroadcastExam()"
-              class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
+              class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all shrink-0"
             >
               <i data-lucide="send" class="w-4 h-4"></i>
               <span>تفعيل الامتحان وبثه للطلبة</span>
             </button>
           </div>
+
+          <div id="mcq-parsed-summary-bar" class="hidden"></div>
+          <div id="mcq-parsed-preview-list" class="space-y-3"></div>
         </div>
 
       </div> <!-- End #inst-panel-mcq -->
@@ -3033,7 +3036,7 @@
   <!-- Core ERP Engine Script (Cache-busted) -->
   <script src="js/college-erp.js?v=20261211_halat"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261211_halat"></script>
+  <script src="js/mcq-exam-system.js?v=20261217_ex1"></script>
   <script src="js/settings-drawer.js?v=20261211_halat"></script>
 
   <!-- Auto-login & Credential Drop from NFC Tap (?nfc_u=...&nfc_p=...) -->
