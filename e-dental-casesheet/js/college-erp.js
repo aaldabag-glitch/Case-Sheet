@@ -2444,7 +2444,10 @@ function renderCollegeStudents() {
     const nfcCellHtml = s.nfcUid
       ? `<div class="flex flex-col items-center gap-1">
            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-latin text-[10px] font-black" dir="ltr">💳 ${s.nfcUid}</span>
-           <button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+           <div class="flex items-center justify-center gap-1 flex-wrap">
+             <button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+             <button type="button" onclick="removeUserNfcUid('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded text-[10px] font-bold transition-all cursor-pointer">🗑️ حذف NFC</button>
+           </div>
          </div>`
       : `<button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2.5 py-1.5 bg-gradient-to-r from-slate-900 to-teal-900 hover:from-teal-700 hover:to-emerald-600 text-white rounded-xl font-black text-[11px] shadow-xs transition-all cursor-pointer inline-flex items-center gap-1">
            <span>📲</span><span>إضافة كارت NFC</span>
@@ -2467,8 +2470,10 @@ function renderCollegeStudents() {
         <td data-label="كارت الهوية (NFC)" class="p-3 text-center whitespace-nowrap min-w-[140px]">${nfcCellHtml}</td>
         <td data-label="الحالات المنجزة" class="p-3 text-center font-black font-latin text-slate-800 whitespace-nowrap min-w-[90px]">${studentCases.length}</td>
         <td data-label="معدل الدرجات السريرية" class="p-3 text-center font-bold text-emerald-700 font-latin whitespace-nowrap min-w-[110px]">${avgScore}</td>
-        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[80px]">
-          <button onclick="deleteStudent('${s.id}')" class="px-2.5 py-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg font-bold text-[11px] transition-all cursor-pointer">حذف 🗑️</button>
+        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[90px]">
+          <button type="button" onclick="deleteStudent('${s.id}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer" title="حذف الطالب نهائياً">
+            <span>🗑️</span><span>حذف</span>
+          </button>
         </td>
       </tr>
     `;
@@ -2500,7 +2505,10 @@ function renderCollegeInstructors() {
     const instNfcCell = inst.nfcUid
       ? `<div class="flex flex-col items-center gap-1">
            <span class="px-2 py-0.5 rounded-lg bg-teal-100 text-teal-900 border border-teal-300 font-latin text-[10px] font-black" dir="ltr">💳 ${inst.nfcUid}</span>
-           <button type="button" onclick="openDeanBindNfcModal('INSTRUCTOR', '${inst.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+           <div class="flex items-center justify-center gap-1 flex-wrap">
+             <button type="button" onclick="openDeanBindNfcModal('INSTRUCTOR', '${inst.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+             <button type="button" onclick="removeUserNfcUid('INSTRUCTOR', '${inst.id}')" class="px-2 py-0.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded text-[10px] font-bold transition-all cursor-pointer">🗑️ حذف NFC</button>
+           </div>
          </div>`
       : `<button type="button" onclick="openDeanBindNfcModal('INSTRUCTOR', '${inst.id}')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-teal-700 text-white rounded-xl font-black text-[11px] shadow-xs transition-all cursor-pointer inline-flex items-center gap-1">
            <span>📲</span><span>إضافة كارت NFC</span>
@@ -2522,26 +2530,15 @@ function renderCollegeInstructors() {
         <td data-label="الحالة" class="p-3 text-center whitespace-nowrap min-w-[80px]">
           <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">نشط</span>
         </td>
-        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[180px]">
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <button 
-              type="button"
-              onclick="loginAsInstructorNewTab('${inst.id}')"
-              class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg font-bold text-[11px] transition-all cursor-pointer flex items-center gap-1 shadow-xs"
-              title="دخول بتبويب جديد مستقل كتدريسي دون إغلاق لوحة العميد"
-            >
-              <span>دخول كتدريسي 👨‍🏫</span>
-              <span class="text-[9px] text-sky-600 font-latin font-normal">(تبويب جديد)</span>
-            </button>
-            <button 
-              type="button"
-              onclick="deleteInstructor('${inst.id}')" 
-              class="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg font-bold text-[11px] cursor-pointer"
-              title="حذف التدريسي"
-            >
-              حذف 🗑️
-            </button>
-          </div>
+        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[100px]">
+          <button 
+            type="button"
+            onclick="deleteInstructor('${inst.id}')" 
+            class="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            title="حذف التدريسي نهائياً"
+          >
+            <span>🗑️</span><span>حذف التدريسي</span>
+          </button>
         </td>
       </tr>
     `;
@@ -3030,6 +3027,33 @@ function deleteStudent(studentId) {
 }
 window.deleteStudent = deleteStudent;
 
+function removeUserNfcUid(role, userId) {
+  const db = readErpDb();
+  const isInst = role === 'INSTRUCTOR';
+  const list = isInst ? (db.instructors || []) : (db.students || []);
+  const target = list.find(u => u.id === userId);
+  if (!target) return;
+  const uidLabel = target.nfcUid || 'البطاقة الحالية';
+  if (!confirm(`⚠️ تأكيد حذف إشارة NFC\n\nهل تريد حذف كارت NFC (${uidLabel}) من حساب:\n${target.name}؟`)) return;
+
+  target.nfcUid = '';
+  writeErpDb(db);
+
+  if (isInst) {
+    if (typeof syncPushInstructorToCloud === 'function') syncPushInstructorToCloud(target).catch(() => {});
+  } else {
+    if (typeof syncPushStudentsToCloud === 'function') syncPushStudentsToCloud([target]).catch(() => {});
+  }
+
+  const user = getCurrentSession();
+  if (user?.role === 'INSTRUCTOR') {
+    renderInstructorDashboard();
+  } else {
+    renderCollegeAdminDashboard();
+  }
+}
+window.removeUserNfcUid = removeUserNfcUid;
+
 function deleteInstructor(instructorId) {
   const db = readErpDb();
   const inst = (db.instructors || []).find(i => i.id === instructorId);
@@ -3172,7 +3196,10 @@ function renderInstructorDashboard() {
         const nfcCellHtml = s.nfcUid
           ? `<div class="flex flex-col items-center gap-1">
                <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-latin text-[10px] font-black" dir="ltr">💳 ${s.nfcUid}</span>
-               <button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+               <div class="flex items-center justify-center gap-1 flex-wrap">
+                 <button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
+                 <button type="button" onclick="removeUserNfcUid('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded text-[10px] font-bold transition-all cursor-pointer">🗑️ حذف NFC</button>
+               </div>
              </div>`
           : `<button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2.5 py-1.5 bg-gradient-to-r from-slate-900 to-teal-900 hover:from-teal-700 hover:to-emerald-600 text-white rounded-xl font-black text-[11px] shadow-xs transition-all cursor-pointer inline-flex items-center gap-1">
                <span>📲</span><span>تعريف كارت NFC</span>
