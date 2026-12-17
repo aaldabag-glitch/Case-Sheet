@@ -920,10 +920,42 @@ function generateUniquePassword() {
 }
 window.generateUniquePassword = generateUniquePassword;
 
+function generateUnique5DigitPassword() {
+  const db = readErpDb();
+  const allPasswords = new Set([
+    db.superAdmin?.password,
+    ...(db.colleges || []).map(c => c.adminPassword),
+    ...(db.instructors || []).map(i => i.password),
+    ...(db.students || []).map(s => s.password),
+    ...(db.applications || []).map(a => a.proposedPassword),
+    ...(db.studentApplications || []).map(sa => sa.proposedPassword)
+  ].filter(Boolean).map(p => String(p).trim()));
+
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const num = Math.floor(10000 + Math.random() * 90000);
+    const candidate = String(num);
+    if (!allPasswords.has(candidate)) {
+      return candidate;
+    }
+  }
+  return String(Math.floor(10000 + Math.random() * 90000));
+}
+window.generateUnique5DigitPassword = generateUnique5DigitPassword;
+
+function syncArabicStudentUsernameFromName() {
+  const nameEl = document.getElementById('new-std-name');
+  const userEl = document.getElementById('new-std-username');
+  if (!nameEl || !userEl) return;
+  if (userEl.dataset.manualEdit === '1' && userEl.value.trim() !== '') return;
+  const cleanName = nameEl.value.replace(/\s+/g, ' ').trim();
+  userEl.value = cleanName;
+}
+window.syncArabicStudentUsernameFromName = syncArabicStudentUsernameFromName;
+
 function regeneratePasswordField(inputId) {
   const el = document.getElementById(inputId);
   if (el) {
-    el.value = generateUniquePassword();
+    el.value = (inputId === 'new-std-password') ? generateUnique5DigitPassword() : generateUniquePassword();
     el.focus();
     el.classList.add('ring-2', 'ring-teal-500');
     setTimeout(() => el.classList.remove('ring-2', 'ring-teal-500'), 400);
@@ -1051,7 +1083,8 @@ async function handleLoginSubmit(event) {
   const errorText = document.getElementById('login-error-text');
   errorAlert.classList.add('hidden');
 
-  const usernameInput = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+  const normalizeLoginId = (val) => String(val || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const usernameInput = normalizeLoginId(document.getElementById('login-username')?.value || '');
   const passwordInput = (document.getElementById('login-password')?.value || '').trim();
 
   if (!usernameInput || !passwordInput) {
@@ -1086,9 +1119,9 @@ async function handleLoginSubmit(event) {
 
   // Always pull fresh cloud data if user is not found locally yet
   const hasLocalMatch =
-    (db.colleges || []).some(c => ((c.adminUsername && c.adminUsername.toLowerCase() === usernameInput) || (c.email && c.email.toLowerCase() === usernameInput)) && isPassMatch(c.adminPassword, passwordInput)) ||
-    (db.instructors || []).some(inst => ((inst.username && inst.username.toLowerCase() === usernameInput) || (inst.email && inst.email.toLowerCase() === usernameInput)) && isPassMatch(inst.password, passwordInput)) ||
-    (db.students || []).some(s => ((s.username && s.username.toLowerCase() === usernameInput) || (s.email && s.email.toLowerCase() === usernameInput)) && isPassMatch(s.password, passwordInput));
+    (db.colleges || []).some(c => ((c.adminUsername && normalizeLoginId(c.adminUsername) === usernameInput) || (c.email && normalizeLoginId(c.email) === usernameInput)) && isPassMatch(c.adminPassword, passwordInput)) ||
+    (db.instructors || []).some(inst => ((inst.username && normalizeLoginId(inst.username) === usernameInput) || (inst.email && normalizeLoginId(inst.email) === usernameInput)) && isPassMatch(inst.password, passwordInput)) ||
+    (db.students || []).some(s => ((s.username && normalizeLoginId(s.username) === usernameInput) || (s.email && normalizeLoginId(s.email) === usernameInput)) && isPassMatch(s.password, passwordInput));
 
   if (!hasLocalMatch || !db.colleges || db.colleges.length === 0) {
     try {
@@ -1147,9 +1180,9 @@ async function handleLoginSubmit(event) {
     return;
   }
 
-  // 4. Check Students - Supports login via username or Gmail/email
+  // 4. Check Students - Supports login via Arabic/English username or Gmail/email
   const student = (db.students || []).find(
-    s => ((s.username && s.username.toLowerCase() === usernameInput) || (s.email && s.email.toLowerCase() === usernameInput)) &&
+    s => ((s.username && normalizeLoginId(s.username) === usernameInput) || (s.email && normalizeLoginId(s.email) === usernameInput)) &&
          isPassMatch(s.password, passwordInput)
   );
   if (student) {
@@ -2668,9 +2701,16 @@ function handleCreateInstructorSubmit(event) {
 }
 
 function openAddStudentModal() {
+  const nameInput = document.getElementById('new-std-name');
+  const userInput = document.getElementById('new-std-username');
+  if (nameInput) nameInput.value = '';
+  if (userInput) {
+    userInput.value = '';
+    delete userInput.dataset.manualEdit;
+  }
   const pwdInput = document.getElementById('new-std-password');
   if (pwdInput) {
-    pwdInput.value = generateUniquePassword();
+    pwdInput.value = generateUnique5DigitPassword();
   }
   const nfcInput = document.getElementById('new-std-nfc-uid');
   if (nfcInput) nfcInput.value = '';
@@ -2695,11 +2735,23 @@ function handleCreateStudentSubmit(event) {
   const unlockBtn = lockSubmitButton(submitBtn, 'جاري تسجيل الطالب...');
 
   const db = readErpDb();
-  const name = document.getElementById('new-std-name').value.trim();
+  const name = document.getElementById('new-std-name').value.replace(/\s+/g, ' ').trim();
   const stage = document.getElementById('new-std-stage').value;
   const group = document.getElementById('new-std-group').value.trim();
-  const username = document.getElementById('new-std-username').value.trim().toLowerCase();
-  const password = document.getElementById('new-std-password').value.trim();
+  const rawUsername = document.getElementById('new-std-username').value.replace(/\s+/g, ' ').trim();
+  const username = (rawUsername || name).toLowerCase();
+  let password = document.getElementById('new-std-password').value.trim();
+  if (!password) {
+    password = generateUnique5DigitPassword();
+    const pwdEl = document.getElementById('new-std-password');
+    if (pwdEl) pwdEl.value = password;
+  }
+  if (!/^\d{5}$/.test(password)) {
+    alert('⚠️ كلمة مرور الطالب يجب أن تتكون من 5 أرقام فقط (اضغط زر توليد 🎲 لتوليد رمز فريد).');
+    unlockBtn();
+    releaseSubmissionLock('create_student');
+    return;
+  }
 
   // Strict duplicate check within this college
   if (db.students.some(s => s.collegeId === user.collegeId && s.name.trim().toLowerCase() === name.toLowerCase())) {
@@ -2824,7 +2876,10 @@ function handleBulkStudentsSubmit(event) {
     }
     existingUsernames.add(uname);
 
-    let pwd = generateUniquePassword(`Dent${stage}`);
+    let pwd = generateUnique5DigitPassword();
+    while (existingPasswords.has(pwd)) {
+      pwd = String(Math.floor(10000 + Math.random() * 90000));
+    }
     existingPasswords.add(pwd);
 
     let randName = commonNames[(i - 1) % commonNames.length] + ` (طالب ${startId.toString().slice(-4)}_${i})`;
