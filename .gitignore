@@ -10,3 +10,7 @@ android/app/release/
 *.jks
 *.keystore
 release-credentials.txt
+play-store-assets/RELEASE-KEYSTORE-BACKUP.txt
+play-store-assets/*.aab
+play-store-assets/*.apk
+play-store-assets/*.mp4
