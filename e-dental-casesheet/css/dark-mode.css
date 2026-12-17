@@ -6,10 +6,10 @@
 
 /* Persistent Floating/Top Settings Gear Trigger */
 #emt-settings-fab {
-  position: fixed;
+  position: fixed !important;
   top: 12px;
   left: 12px;
-  z-index: 40;
+  z-index: 100001 !important;
   width: 40px;
   height: 40px;
   border-radius: 13px;
@@ -17,7 +17,7 @@
   background: rgba(255, 255, 255, 0.94);
   color: #0f766e;
   box-shadow: 0 6px 18px -4px rgba(2, 132, 199, 0.22);
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
   cursor: pointer;

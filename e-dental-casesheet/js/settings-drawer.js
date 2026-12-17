@@ -95,7 +95,7 @@
       modal = document.createElement('div');
       modal.id = 'emt-settings-modal';
       modal.setAttribute('dir', 'rtl');
-      modal.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,0.62);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px;';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,0.62);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px;';
       modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.remove();
       });
