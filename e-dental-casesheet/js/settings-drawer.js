@@ -231,17 +231,89 @@
     renderModal();
   }
 
+  function handleGlobalBackNavigation() {
+    try {
+      // Do not bypass an active locked student MCQ exam
+      const examModal = document.getElementById('modal-student-mcq-exam');
+      if (examModal && !examModal.classList.contains('hidden') && examModal.style.display !== 'none') {
+        return;
+      }
+
+      // 1. Close Settings Modal if open
+      const settingsModal = document.getElementById('emt-settings-modal');
+      if (settingsModal) {
+        settingsModal.remove();
+        return;
+      }
+
+      // 2. Close Universal NFC Modal if open
+      const nfcModal = document.getElementById('modal-universal-nfc');
+      if (nfcModal && !nfcModal.classList.contains('hidden') && nfcModal.style.display !== 'none') {
+        if (typeof window.closeUniversalNfcModal === 'function') {
+          window.closeUniversalNfcModal();
+        } else {
+          nfcModal.classList.add('hidden');
+        }
+        return;
+      }
+
+      // 3. Close Student Case Sheet Modal if open
+      const caseSheetModal = document.getElementById('case-sheet-modal');
+      if (caseSheetModal && !caseSheetModal.classList.contains('hidden') && caseSheetModal.style.display !== 'none') {
+        const closeBtn = document.getElementById('modal-close-btn');
+        if (closeBtn) closeBtn.click();
+        else caseSheetModal.classList.add('hidden');
+        return;
+      }
+
+      // 4. Close any other visible modal overlay (topmost last in DOM)
+      const openModals = Array.from(document.querySelectorAll('div[id^="modal-"]')).filter((m) => {
+        if (m.id === 'modal-student-mcq-exam') return false;
+        return !m.classList.contains('hidden') && m.style.display !== 'none';
+      });
+      if (openModals.length > 0) {
+        const topModal = openModals[openModals.length - 1];
+        topModal.classList.add('hidden');
+        if (topModal.style.display === 'flex' || topModal.style.display === 'block') {
+          topModal.style.display = 'none';
+        }
+        document.body.style.overflow = '';
+        return;
+      }
+
+      // 5. Navigate back on secondary pages or history
+      if (window.history && window.history.length > 1) {
+        window.history.back();
+      } else if (!/college-portal\.html$/i.test(window.location.pathname)) {
+        window.location.href = 'college-portal.html';
+      }
+    } catch (e) {}
+  }
+
   function mountFab() {
-    if (document.getElementById('emt-settings-fab')) return;
-    const btn = document.createElement('button');
-    btn.id = 'emt-settings-fab';
-    btn.type = 'button';
-    btn.className = 'no-print';
-    btn.title = 'إعدادات الحساب والمظهر (أبيض / أسود)';
-    btn.setAttribute('aria-label', 'إعدادات الحساب والمظهر');
-    btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
-    btn.addEventListener('click', openSettingsModal);
-    document.body.appendChild(btn);
+    if (!document.getElementById('emt-settings-fab')) {
+      const btn = document.createElement('button');
+      btn.id = 'emt-settings-fab';
+      btn.type = 'button';
+      btn.className = 'no-print';
+      btn.title = 'إعدادات الحساب والمظهر (أبيض / أسود)';
+      btn.setAttribute('aria-label', 'إعدادات الحساب والمظهر');
+      btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+      btn.addEventListener('click', openSettingsModal);
+      document.body.appendChild(btn);
+    }
+
+    if (!document.getElementById('emt-back-fab')) {
+      const backBtn = document.createElement('button');
+      backBtn.id = 'emt-back-fab';
+      backBtn.type = 'button';
+      backBtn.className = 'no-print';
+      backBtn.title = 'رجوع للخلف';
+      backBtn.setAttribute('aria-label', 'رجوع للخلف');
+      backBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
+      backBtn.addEventListener('click', handleGlobalBackNavigation);
+      document.body.appendChild(backBtn);
+    }
   }
 
   if (document.readyState === 'loading') {

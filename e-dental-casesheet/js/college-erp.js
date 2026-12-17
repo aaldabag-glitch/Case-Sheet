@@ -1300,7 +1300,7 @@ function openUniversalNfcModal(config) {
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'modal-universal-nfc';
-    modal.className = 'fixed inset-0 z-[99999] bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto transition-all';
+    modal.className = 'fixed inset-0 z-[99999] bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 overflow-hidden transition-all';
     document.body.appendChild(modal);
   } else if (modal.parentElement !== document.body) {
     document.body.appendChild(modal);
@@ -1309,8 +1309,7 @@ function openUniversalNfcModal(config) {
   const hasWebNfc = typeof window !== 'undefined' && 'NDEFReader' in window;
 
   modal.innerHTML = `
-    <div class="bg-white rounded-t-[32px] sm:rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-0 sm:my-auto animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto -mt-1 sm:hidden"></div>
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4 my-auto max-h-[90dvh] overflow-y-auto overflow-x-hidden">
 
       <!-- Premium 3D Floating NFC Card-to-Phone Animation -->
       <div id="nfc-sheet-icon" class="relative py-1 flex items-center justify-center cursor-pointer transition-transform active:scale-95" title="انقر لتمرير الكارت تجريبياً">
