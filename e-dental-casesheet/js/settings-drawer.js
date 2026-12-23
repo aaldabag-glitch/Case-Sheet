@@ -194,9 +194,17 @@
               <button type="button" id="emt-settings-logout" style="width:100%;padding:11px;border-radius:12px;border:1.5px solid #fecdd3;background:${curDark ? '#4c0519' : '#fff1f2'};color:${curDark ? '#fda4af' : '#be123c'};font-weight:800;font-size:13px;cursor:pointer;">
                 🚪 تسجيل الخروج من الحساب
               </button>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;font-size:11.5px;">
+                <a href="../privacy-policy.html" target="_blank" rel="noopener" style="color:#0284c7;font-weight:700;text-decoration:underline;">سياسة الخصوصية</a>
+                <button type="button" id="emt-settings-delete-acc" style="background:none;border:none;color:#e11d48;font-weight:700;font-size:11.5px;text-decoration:underline;cursor:pointer;padding:0;">طلب حذف الحساب</button>
+              </div>
             ` : `
               <div style="background:${boxBg};border:1px solid ${boxBorder};border-radius:16px;padding:14px;text-align:center;font-size:12.5px;color:${textSub};">
-                أنت حالياً في شاشة تسجيل الدخول. بعد الدخول ستظهر هنا بيانات حسابك، الكلية، البريد، وكلمة المرور المحمية.
+                أنت حالياً في شاشة تسجيل الدخول. بعد الدخول ستظهر هنا بيانات حسابك، الكلية، وكلمة المرور المحمية.
+                <div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:11.5px;">
+                  <a href="../privacy-policy.html" target="_blank" rel="noopener" style="color:#0284c7;font-weight:700;text-decoration:underline;">سياسة الخصوصية</a>
+                  <a href="../privacy-policy.html#delete-account" target="_blank" rel="noopener" style="color:#e11d48;font-weight:700;text-decoration:underline;">طلب حذف الحساب</a>
+                </div>
               </div>
             `}
           </div>
@@ -224,6 +232,11 @@
           sessionStorage.removeItem('cosmo_dental_college_session');
           localStorage.removeItem('cosmo_dental_college_session');
           window.location.replace('college-portal.html');
+        }
+      });
+      modal.querySelector('#emt-settings-delete-acc')?.addEventListener('click', () => {
+        if (confirm('هل ترغب بفتح صفحة طلب حذف الحساب والبيانات الرسمية؟')) {
+          window.open('../privacy-policy.html#delete-account', '_blank', 'noopener');
         }
       });
     }

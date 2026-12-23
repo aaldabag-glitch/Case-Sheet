@@ -15,6 +15,8 @@
     try {
       return !!(
         window.AndroidNativeNfc ||
+        window.Capacitor ||
+        /; wv\)/i.test(navigator.userAgent || '') ||
         window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true
       );
