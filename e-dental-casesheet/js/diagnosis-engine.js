@@ -323,12 +323,23 @@
     const defRoot = document.getElementById(options.defMountId || '');
     if (!diffRoot || !defRoot) return null;
 
-    const initialSuggestion = computeSmartSuggestion();
-    const diffSelected = new Set(options.initialDiff || initialSuggestion.differentials.slice(0, 3));
+    let dxMode = 'manual'; // 'manual' | 'auto'
+    const diffSelected = new Set(Array.isArray(options.initialDiff) ? options.initialDiff : []);
     let diffOpen = false;
     let diffSearch = '';
     let customDiffText = '';
-    let definitiveValue = options.initialDef || initialSuggestion.definitive;
+    let definitiveValue = typeof options.initialDef === 'string' ? options.initialDef : '';
+
+    function applyAutomaticDiagnosis() {
+      const s = computeSmartSuggestion();
+      diffSelected.clear();
+      s.differentials.forEach((d) => diffSelected.add(d));
+      definitiveValue = s.definitive;
+      diffOpen = false;
+      renderDiff();
+      renderDef();
+      syncLegacyValues();
+    }
 
     function syncLegacyValues() {
       const diffArr = Array.from(diffSelected);
@@ -340,11 +351,21 @@
 
     function renderDiff() {
       const selectedArr = Array.from(diffSelected);
-      const suggestion = computeSmartSuggestion();
+      const suggestion = dxMode === 'auto' ? computeSmartSuggestion() : null;
       const q = diffSearch.trim().toLowerCase();
 
       diffRoot.innerHTML = `
-        <div class="space-y-2 font-latin text-left text-xs" dir="ltr">
+        <div class="space-y-2.5 font-latin text-left text-xs" dir="ltr">
+          <!-- Diagnosis Mode Switcher: Manual vs Automatic -->
+          <div class="p-1.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center gap-1.5 no-print">
+            <button type="button" class="dx-mode-manual flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${dxMode === 'manual' ? 'bg-white text-[#0f2d59] shadow-xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}">
+              ✍️ Manual Diagnosis
+            </button>
+            <button type="button" class="dx-mode-auto flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${dxMode === 'auto' ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+              ✨ Automatic Diagnosis
+            </button>
+          </div>
+
           <!-- Top Bar: Trigger + Selected Summary -->
           <div class="flex flex-wrap items-center gap-1.5 no-print">
             <button type="button" class="dx-diff-toggle flex-1 min-w-[200px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border-2 ${selectedArr.length ? 'border-amber-400 bg-amber-50/70 text-amber-950' : 'border-slate-300 bg-slate-50 text-slate-700'} font-bold text-xs hover:border-[#0f2d59] transition text-left">
@@ -413,20 +434,31 @@
             </div>
           ` : ''}
 
-          <!-- Live Smart Clinical Suggestion Strip (Auto-Updates from Findings) -->
-          <div class="p-2 rounded-lg bg-gradient-to-r from-amber-50 to-sky-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
-            <div class="text-[11px] text-slate-800 space-y-0.5">
-              <div class="font-extrabold text-amber-900">✨ Smart Clinical Suggestion <span class="font-semibold text-slate-600">(${suggestion.rationale})</span></div>
-              <div><strong>Suggested Definitive:</strong> <span class="text-teal-900 font-bold">${suggestion.definitive}</span></div>
+          <!-- Automatic Mode Summary Strip (Shown ONLY when Automatic Diagnosis is selected) -->
+          ${dxMode === 'auto' && suggestion ? `
+            <div class="p-2.5 rounded-lg bg-gradient-to-r from-emerald-50 to-sky-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+              <div class="text-[11px] text-slate-800 space-y-0.5">
+                <div class="font-extrabold text-emerald-900">✨ Automatic Diagnosis Active <span class="font-semibold text-slate-600">(${suggestion.rationale})</span></div>
+                <div><strong>Definitive:</strong> <span class="text-teal-900 font-bold">${suggestion.definitive}</span></div>
+              </div>
+              <button type="button" class="dx-apply-smart px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-extrabold shadow-xs shrink-0 cursor-pointer">
+                🔄 Re-analyze Findings
+              </button>
             </div>
-            <button type="button" class="dx-apply-smart px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-sky-600 hover:from-emerald-700 hover:to-sky-700 text-white text-[11px] font-extrabold shadow-xs shrink-0 cursor-pointer">
-              ✨ Apply to Diagnosis
-            </button>
-          </div>
+          ` : ''}
         </div>
       `;
 
+      diffRoot.querySelector('.dx-mode-manual')?.addEventListener('click', () => {
+        dxMode = 'manual';
+        renderDiff();
+      });
+      diffRoot.querySelector('.dx-mode-auto')?.addEventListener('click', () => {
+        dxMode = 'auto';
+        applyAutomaticDiagnosis();
+      });
       diffRoot.querySelector('.dx-diff-toggle')?.addEventListener('click', () => {
+        if (dxMode === 'auto') dxMode = 'manual';
         diffOpen = !diffOpen;
         renderDiff();
         if (diffOpen) diffRoot.querySelector('.dx-diff-search')?.focus();
@@ -436,6 +468,7 @@
         renderDiff();
       });
       diffRoot.querySelector('.dx-diff-clear')?.addEventListener('click', () => {
+        dxMode = 'manual';
         diffSelected.clear();
         renderDiff();
         syncLegacyValues();
@@ -449,6 +482,7 @@
       });
       diffRoot.querySelectorAll('.dx-diff-cb').forEach((cb) => {
         cb.addEventListener('change', () => {
+          dxMode = 'manual';
           if (cb.checked) diffSelected.add(cb.dataset.val);
           else diffSelected.delete(cb.dataset.val);
           renderDiff();
@@ -457,6 +491,7 @@
       });
       diffRoot.querySelectorAll('.dx-diff-rm').forEach((btn) => {
         btn.addEventListener('click', () => {
+          dxMode = 'manual';
           diffSelected.delete(btn.dataset.val);
           renderDiff();
           syncLegacyValues();
@@ -468,20 +503,15 @@
       diffRoot.querySelector('.dx-diff-add-custom')?.addEventListener('click', () => {
         const t = customDiffText.trim();
         if (!t) return;
+        dxMode = 'manual';
         diffSelected.add(t);
         customDiffText = '';
         renderDiff();
         syncLegacyValues();
       });
       diffRoot.querySelector('.dx-apply-smart')?.addEventListener('click', () => {
-        const s = computeSmartSuggestion();
-        diffSelected.clear();
-        s.differentials.forEach((d) => diffSelected.add(d));
-        definitiveValue = s.definitive;
-        diffOpen = false;
-        renderDiff();
-        renderDef();
-        syncLegacyValues();
+        dxMode = 'auto';
+        applyAutomaticDiagnosis();
       });
     }
 
@@ -506,16 +536,18 @@
       const txt = defRoot.querySelector('#p2-diag-text');
       sel?.addEventListener('change', () => {
         if (sel.value) {
+          if (dxMode === 'auto') { dxMode = 'manual'; renderDiff(); }
           definitiveValue = sel.value;
           if (txt) txt.value = sel.value;
         }
       });
       txt?.addEventListener('input', () => {
+        if (dxMode === 'auto') { dxMode = 'manual'; renderDiff(); }
         definitiveValue = txt.value;
       });
     }
 
-    // Auto-refresh Smart Suggestion whenever clinical exam fields change
+    // Only auto-update Diagnosis when user explicitly chose Automatic Diagnosis mode!
     const watchIds = [
       'p2-tooth-condition', 'p2-inspection', 'p2-ttp', 'p2-palpation',
       'p2-mobility', 'p2-vitality', 'p2-rad-findings',
@@ -525,7 +557,11 @@
       const el = document.getElementById(id);
       if (el && !el.dataset.dxWatched) {
         el.dataset.dxWatched = '1';
-        el.addEventListener('change', () => renderDiff());
+        el.addEventListener('change', () => {
+          if (dxMode === 'auto') {
+            applyAutomaticDiagnosis();
+          }
+        });
       }
     });
 
