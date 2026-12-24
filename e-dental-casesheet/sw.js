@@ -1,6 +1,6 @@
 // Halat (halat.com) Resilient Network-First Service Worker (v3)
 // Guarantees clean branded Offline Screen when disconnected — never shows broken UI or ERR_FAILED
-const CACHE_NAME = 'halat-shell-v3';
+const CACHE_NAME = 'halat-shell-v4';
 const OFFLINE_URL = '/e-dental-casesheet/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,
@@ -42,6 +42,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) return;
+  // Live connection probes must always hit the real network (never served from cache)
+  if (url.searchParams.has('__ping')) return;
 
   // Navigation requests: live network (4s timeout) -> clean branded offline.html page!
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {

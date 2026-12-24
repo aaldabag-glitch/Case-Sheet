@@ -66,4 +66,9 @@
   to = "/.netlify/functions/owner-vault"
   status = 200
 
+[[redirects]]
+  from = "/api/presence"
+  to = "/.netlify/functions/applications?type=presence"
+  status = 200
+
 

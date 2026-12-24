@@ -1950,6 +1950,9 @@ window.recordErpCloudLoginEvent = recordErpCloudLoginEvent;
 function loginSuccess(user, enteredUsername, enteredPassword) {
   setCurrentSession(user);
   recordErpCloudLoginEvent(user, 'college-portal');
+  if (typeof window.halatSendPresenceNow === 'function') {
+    window.halatSendPresenceNow();
+  }
 
   // Save account to THIS DEVICE ONLY (Strict per-device isolation)
   try {
@@ -1975,6 +1978,9 @@ function loginSuccess(user, enteredUsername, enteredPassword) {
 window.loginSuccess = loginSuccess;
 
 function handleLogout() {
+  if (typeof window.halatSendOfflineNow === 'function') {
+    window.halatSendOfflineNow();
+  }
   setCurrentSession(null);
   const uInput = document.getElementById('login-username');
   const pInput = document.getElementById('login-password');

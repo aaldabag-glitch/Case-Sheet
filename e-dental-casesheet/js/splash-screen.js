@@ -135,12 +135,7 @@
     document.getElementById('halat-offline-overlay')?.remove();
   }
 
-  window.addEventListener('offline', showHalatOfflineScreen);
-  window.addEventListener('online', () => {
-    hideHalatOfflineScreen();
-  });
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    if (document.body) showHalatOfflineScreen();
-    else document.addEventListener('DOMContentLoaded', showHalatOfflineScreen);
-  }
+  // Live offline handling is now fully managed by js/halat-live.js (instant, state-preserving, no reload).
+  void showHalatOfflineScreen;
+  void hideHalatOfflineScreen;
 })();

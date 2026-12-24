@@ -44,7 +44,8 @@ function getAppStore() {
 const ATOMIC_PREFIXES = {
   registered_exams: 'exam_item:',
   exam_submissions: 'sub_item:',
-  exam_alerts: 'alert_item:'
+  exam_alerts: 'alert_item:',
+  live_presence: 'pres_item:'
 };
 
 function sanitizeBlobId(id) {
@@ -351,6 +352,8 @@ exports.handler = async function (event, context) {
       blobKey = 'registered_exams';
     } else if (rawType === 'students' || rawPath.includes('/students') || rawPath.endsWith('students')) {
       blobKey = 'registered_students';
+    } else if (rawType === 'presence' || rawType === 'live_presence' || rawPath.includes('presence')) {
+      blobKey = 'live_presence';
     } else if (rawType === 'login_logs' || rawPath.includes('login-logs') || rawPath.includes('login_logs')) {
       blobKey = 'login_logs';
     } else if (rawType === 'cases' || rawPath.includes('cases')) {
@@ -387,6 +390,7 @@ exports.handler = async function (event, context) {
           submissions: blobKey === 'exam_submissions' ? (items || []) : undefined,
           alerts: blobKey === 'exam_alerts' ? (items || []) : undefined,
           loginLogs: blobKey === 'login_logs' ? (items || []) : undefined,
+          presence: blobKey === 'live_presence' ? (items || []) : undefined,
           applications: items || []
         })
       };

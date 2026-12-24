@@ -239,6 +239,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Global logout handler for student
   window.handleStudentLogout = function() {
+    if (typeof window.halatSendOfflineNow === 'function') {
+      window.halatSendOfflineNow();
+    }
     safeSessionStorage.removeItem('cosmo_dental_college_session');
     safeStorage.removeItem('cosmo_dental_college_session');
     const isMainWebDomain = location.hostname.indexOf('halatdental.com') !== -1 &&
