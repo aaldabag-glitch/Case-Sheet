@@ -88,7 +88,7 @@
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="css/styles.css?v=20261210_tablet1">
-  <link rel="stylesheet" href="css/dark-mode.css?v=20261217_set1">
+  <link rel="stylesheet" href="css/dark-mode.css?v=20261224_sub1">
   <script src="js/splash-screen.js?v=20261211_off1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -643,7 +643,7 @@
         </div>
 
         <!-- Modal Body (Scrollable) -->
-        <div class="p-3 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 flex-1 text-slate-900 text-right">
+        <div class="p-3 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 flex-1 min-h-0 text-slate-900 text-right">
 
           <!-- ================================================================
                AL-QABAS ORAL SURGERY CASE DATA FORM - EMBEDDED VIEW
@@ -2100,25 +2100,28 @@
 
         </div>
 
-        <!-- Modal Footer Actions -->
-        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <div class="flex items-center gap-2">
-            <button id="save-draft-btn" class="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
-              <i data-lucide="save" class="w-4 h-4 text-slate-500"></i>
-              <span>حفظ كمسودة (Save Draft)</span>
+        <!-- Modal Footer Actions (Always Pinned at Bottom of Case Sheet) -->
+        <div class="px-3 py-2.5 sm:px-6 sm:py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3 shrink-0 no-print">
+          <div class="flex items-center justify-between sm:justify-start gap-2">
+            <button id="save-draft-btn" class="flex-1 sm:flex-initial justify-center px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+              <i data-lucide="save" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>حفظ مسودة</span>
             </button>
-            <button id="print-case-btn" class="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
-              <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
-              <span>طباعة الطبلة (Print Sheet)</span>
+            <button id="print-case-btn" class="flex-1 sm:flex-initial justify-center px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>طباعة (Print)</span>
+            </button>
+            <button id="modal-cancel-btn" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer">
+              إغلاق
             </button>
           </div>
 
           <!-- Supervisor Selection + Submit Action -->
-          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-            <div class="flex items-center gap-1.5 bg-white border border-teal-300 px-3 py-1.5 rounded-xl shadow-xs">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto justify-end">
+            <div class="flex items-center gap-1.5 bg-white border border-teal-300 px-3 py-1.5 rounded-xl shadow-xs min-w-0">
               <i data-lucide="user-check" class="w-3.5 h-3.5 text-teal-700 shrink-0"></i>
               <span class="text-[11px] font-bold text-slate-700 shrink-0">التدريسي:</span>
-              <select id="footer-instructor-select" class="bg-transparent text-xs font-bold text-teal-900 border-none outline-none focus:ring-0 cursor-pointer">
+              <select id="footer-instructor-select" class="min-w-0 flex-1 bg-transparent text-xs font-bold text-teal-900 border-none outline-none focus:ring-0 cursor-pointer">
                 <option value="أ.د. عبد الله الصالحي" selected>أ.د. عبد الله الصالحي</option>
                 <option value="د. وسام كاظم">د. وسام كاظم</option>
                 <option value="د. زينب الموسوي">د. زينب الموسوي</option>
@@ -2127,12 +2130,9 @@
               </select>
             </div>
 
-            <button id="modal-cancel-btn" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition-all">
-              إغلاق
-            </button>
-            <button id="submit-supervisor-btn" class="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
+            <button id="submit-supervisor-btn" class="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
               <i data-lucide="send" class="w-4 h-4"></i>
-              <span>إرسال للاعتماد السريري</span>
+              <span>Submit — إرسال للتدريسي</span>
             </button>
           </div>
         </div>

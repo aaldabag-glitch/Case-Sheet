@@ -325,7 +325,6 @@ html.emt-dark #emt-back-fab {
 
 /* Universal Centered Modal System across ALL screens & mobile viewports */
 div[id^="modal-"]:not(.hidden):not(#modal-student-mcq-exam),
-#case-sheet-modal:not(.hidden),
 #emt-settings-modal {
   position: fixed !important;
   inset: 0 !important;
@@ -336,7 +335,6 @@ div[id^="modal-"]:not(.hidden):not(#modal-student-mcq-exam),
   overscroll-behavior: contain;
 }
 div[id^="modal-"]:not(.hidden):not(#modal-student-mcq-exam) > div,
-#case-sheet-modal:not(.hidden) > div,
 #emt-settings-modal > div {
   max-width: 100%;
   max-height: calc(100dvh - 24px) !important;
@@ -347,6 +345,19 @@ div[id^="modal-"]:not(.hidden):not(#modal-student-mcq-exam) > div,
   overscroll-behavior: contain;
   touch-action: pan-y;
   box-sizing: border-box;
+}
+/* Case Sheet Modal: keep Header & Footer (Submit + Supervisor) pinned while Body scrolls cleanly */
+#case-sheet-modal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: contain;
+}
+#case-sheet-modal:not(.hidden) .modal-content {
+  max-height: calc(100dvh - 16px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 #modal-universal-nfc:not(.hidden) > div {
   max-width: 360px !important;
