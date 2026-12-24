@@ -252,12 +252,21 @@ function checkImpersonation() {}
 function togglePasswordVisibility(inputId, btnEl) {
   const input = document.getElementById(inputId);
   if (!input) return;
-  const isPass = input.type === 'password';
-  input.type = isPass ? 'text' : 'password';
+  let nowVisible = false;
+  if (input.dataset.masked !== undefined) {
+    const isCurrentlyMasked = input.dataset.masked === '1';
+    input.dataset.masked = isCurrentlyMasked ? '0' : '1';
+    input.style.webkitTextSecurity = isCurrentlyMasked ? 'none' : 'disc';
+    nowVisible = isCurrentlyMasked;
+  } else {
+    const isPass = input.type === 'password';
+    input.type = isPass ? 'text' : 'password';
+    nowVisible = isPass;
+  }
 
   if (btnEl) {
-    btnEl.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
-    btnEl.title = isPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور';
+    btnEl.innerHTML = `<i data-lucide="${nowVisible ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+    btnEl.title = nowVisible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور';
     if (window.lucide && window.lucide.createIcons) {
       window.lucide.createIcons();
     }
@@ -593,10 +602,13 @@ function getCurrentSession() {
   let session = currentSession;
   if (!session) {
     try {
-      const raw = safeSessionStorage.getItem(SESSION_KEY) || safeStorage.getItem(SESSION_KEY);
+      // Session-only login: reopening the app/browser ALWAYS opens fresh on the Login screen
+      const raw = safeSessionStorage.getItem(SESSION_KEY);
       if (raw) session = JSON.parse(raw);
     } catch (e) {}
   }
+  // Clear any legacy persistent localStorage session so closing & reopening never auto-logs in
+  try { safeStorage.removeItem(SESSION_KEY); } catch (e) {}
   if (!session) return null;
 
   // Strict role check: ONLY Super Admin can exist without a college
@@ -623,12 +635,9 @@ function setCurrentSession(user) {
   currentSession = user;
   if (user) {
     const serialized = JSON.stringify(user);
+    // Keep session strictly in sessionStorage (active while app is open; clears automatically when closed!)
     safeSessionStorage.setItem(SESSION_KEY, serialized);
-    // Keep STUDENT / INSTRUCTOR / COLLEGE_ADMIN session shared across browser tabs
-    // so opening clinical sheets never forces re-login, while keeping SUPER_ADMIN tab-isolated.
-    if (user.role !== 'SUPER_ADMIN') {
-      safeStorage.setItem(SESSION_KEY, serialized);
-    }
+    safeStorage.removeItem(SESSION_KEY);
   } else {
     safeSessionStorage.removeItem(SESSION_KEY);
     safeStorage.removeItem(SESSION_KEY);
@@ -1916,17 +1925,7 @@ function loginSuccess(user, enteredUsername, enteredPassword) {
     });
   } catch (e) {}
 
-  // Modern Browser Password Credential Registration (Chrome, Edge, Safari)
-  if (window.PasswordCredential && navigator.credentials && enteredUsername && enteredPassword) {
-    try {
-      const cred = new PasswordCredential({
-        id: enteredUsername,
-        password: enteredPassword,
-        name: user.name || enteredUsername
-      });
-      navigator.credentials.store(cred).catch(() => {});
-    } catch (e) {}
-  }
+  // Google Password Manager / Credential Storage intentionally disabled so Google never intercepts or warns on 5-digit PINs.
 
   // إذا كان المستخدم طالب، يتم توجيهه مباشرة إلى منصة الكيس شيت (واجهة الطالب)
   if (user.role === 'STUDENT') {
