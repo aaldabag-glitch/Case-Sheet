@@ -33,6 +33,19 @@
     students: []
   };
 
+  let currentAuthView = 'welcome';
+  let currentRegisterStep = 1;
+  let historyGuardArmed = false;
+
+  function armHistoryBackGuard() {
+    if (!historyGuardArmed && window.history && typeof window.history.pushState === 'function') {
+      try {
+        window.history.pushState({ halatAuthGuard: true }, '');
+        historyGuardArmed = true;
+      } catch (e) {}
+    }
+  }
+
   function norm(v) {
     return String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
@@ -158,16 +171,57 @@
     if (btnEl) btnEl.textContent = isMasked ? '🙈' : '👁️';
   };
 
-  window.switchAuthView = function (view) {
+  window.switchAuthView = function (view, opts) {
+    currentAuthView = view;
     ['welcome', 'login', 'register'].forEach(v => {
       document.getElementById('auth-view-' + v)?.classList.toggle('hidden', v !== view);
     });
     hideAlert('ap-login-alert');
     hideAlert('ap-reg-alert');
     if (view === 'register') {
+      armHistoryBackGuard();
       goRegisterStep(1);
+    } else if (view === 'login') {
+      armHistoryBackGuard();
+    } else if (view === 'welcome' && !(opts && opts.fromPopState) && historyGuardArmed) {
+      historyGuardArmed = false;
     }
   };
+
+  // Single-step back handler: goes back ONLY ONE STEP at a time (Step 3 -> Step 2 -> Step 1 -> Welcome)
+  window.handleAuthStepBack = function (opts) {
+    const fromPop = Boolean(opts && opts.fromPopState);
+    if (currentAuthView === 'register') {
+      if (currentRegisterStep === 3) {
+        goRegisterStep(2);
+        if (fromPop) { historyGuardArmed = false; armHistoryBackGuard(); }
+        return true;
+      }
+      if (currentRegisterStep === 2) {
+        goRegisterStep(1);
+        if (fromPop) { historyGuardArmed = false; armHistoryBackGuard(); }
+        return true;
+      }
+      // Step 1 -> Welcome
+      if (fromPop) historyGuardArmed = false;
+      switchAuthView('welcome', { fromPopState: fromPop });
+      return true;
+    }
+    if (currentAuthView === 'login') {
+      if (fromPop) historyGuardArmed = false;
+      switchAuthView('welcome', { fromPopState: fromPop });
+      return true;
+    }
+    return false;
+  };
+
+  window.addEventListener('popstate', () => {
+    if (currentAuthView !== 'welcome') {
+      window.handleAuthStepBack({ fromPopState: true });
+    } else {
+      historyGuardArmed = false;
+    }
+  });
 
   function showAlert(id, msg, type) {
     const el = document.getElementById(id);
@@ -384,6 +438,7 @@
       signupState.email = email;
     }
 
+    currentRegisterStep = targetStep;
     [1, 2, 3].forEach(s => {
       document.getElementById('reg-step-' + s)?.classList.toggle('hidden', s !== targetStep);
       const pill = document.getElementById('step-pill-' + s);

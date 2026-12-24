@@ -294,7 +294,12 @@
         return;
       }
 
-      // 5. Navigate back on secondary pages or history
+      // 5. Single-step back inside Sequential Auth Portal (Step 3 -> Step 2 -> Step 1 -> Welcome)
+      if (typeof window.handleAuthStepBack === 'function' && window.handleAuthStepBack() === true) {
+        return;
+      }
+
+      // 6. Navigate back on secondary pages or history
       if (window.history && window.history.length > 1) {
         window.history.back();
       } else if (!/college-portal\.html$/i.test(window.location.pathname)) {
