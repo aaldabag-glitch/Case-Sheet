@@ -360,7 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dept.caseSheets.forEach(sheet => {
       const option = document.createElement('option');
       option.value = sheet.id;
-      option.textContent = `${sheet.titleEn || sheet.titleAr} [${sheet.code}]`;
+      option.textContent = sheet.titleEn || sheet.titleAr;
       sheetSelect.appendChild(option);
     });
 
