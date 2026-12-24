@@ -56,4 +56,9 @@
   to = "/.netlify/functions/applications?type=exam_alerts"
   status = 200
 
+[[redirects]]
+  from = "/api/login-logs"
+  to = "/.netlify/functions/applications?type=login_logs"
+  status = 200
+
 

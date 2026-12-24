@@ -30,7 +30,8 @@
   let cachedCloudData = {
     colleges: [],
     instructors: [],
-    students: []
+    students: [],
+    studentApplications: []
   };
 
   let currentAuthView = 'welcome';
@@ -119,10 +120,11 @@
 
   async function syncAllAccountsFromCloud() {
     const db = readLocalDb();
-    const [colData, instData, stuData] = await Promise.all([
+    const [colData, instData, stuData, stdAppData] = await Promise.all([
       fetchJsonFirstOk(['/api/colleges', '/.netlify/functions/applications?type=colleges']),
       fetchJsonFirstOk(['/api/instructors', '/.netlify/functions/applications?type=instructors']),
-      fetchJsonFirstOk(['/api/students', '/.netlify/functions/applications?type=students'])
+      fetchJsonFirstOk(['/api/students', '/.netlify/functions/applications?type=students']),
+      fetchJsonFirstOk(['/api/student-applications', '/.netlify/functions/applications?type=student'])
     ]);
 
     if (colData && Array.isArray(colData.colleges || colData.items)) {
@@ -135,15 +137,42 @@
     if (stuData && Array.isArray(stuData.students || stuData.items)) {
       db.students = stuData.students || stuData.items;
     }
+    if (stdAppData && Array.isArray(stdAppData.studentApplications || stdAppData.applications || stdAppData.items)) {
+      db.studentApplications = stdAppData.studentApplications || stdAppData.applications || stdAppData.items;
+    }
 
     writeLocalDb(db);
     cachedCloudData = {
       colleges: db.colleges || [],
       instructors: db.instructors || [],
-      students: db.students || []
+      students: db.students || [],
+      studentApplications: db.studentApplications || []
     };
     populateCollegeSelect(cachedCloudData.colleges);
     return db;
+  }
+
+  function recordCloudLoginEvent(sessionObj, source) {
+    try {
+      if (!sessionObj) return;
+      const logEntry = {
+        id: 'lg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        timestamp: new Date().toISOString(),
+        userId: sessionObj.id || '',
+        name: sessionObj.name || '',
+        username: sessionObj.username || '',
+        role: sessionObj.role || '',
+        collegeId: sessionObj.collegeId || '',
+        collegeName: sessionObj.collegeName || (sessionObj.role === 'SUPER_ADMIN' ? 'الإدارة المركزية' : ''),
+        source: source || 'auth-portal',
+        userAgent: (navigator.userAgent || '').slice(0, 140)
+      };
+      fetch('/api/login-logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upsert', type: 'login_logs', log: logEntry })
+      }).catch(() => {});
+    } catch (e) {}
   }
 
   function populateCollegeSelect(colleges) {
@@ -173,7 +202,7 @@
 
   window.switchAuthView = function (view, opts) {
     currentAuthView = view;
-    ['welcome', 'login', 'register'].forEach(v => {
+    ['welcome', 'login', 'register', 'submitted'].forEach(v => {
       document.getElementById('auth-view-' + v)?.classList.toggle('hidden', v !== view);
     });
     hideAlert('ap-login-alert');
@@ -207,7 +236,7 @@
       switchAuthView('welcome', { fromPopState: fromPop });
       return true;
     }
-    if (currentAuthView === 'login') {
+    if (currentAuthView === 'login' || currentAuthView === 'submitted') {
       if (fromPop) historyGuardArmed = false;
       switchAuthView('welcome', { fromPopState: fromPop });
       return true;
@@ -273,6 +302,7 @@
       ) {
         const sess = { id: db.superAdmin.id, name: db.superAdmin.name, username: db.superAdmin.username, role: 'SUPER_ADMIN' };
         savePermanentSession(sess);
+        recordCloudLoginEvent(sess, 'auth-portal');
         redirectByRole(sess);
         return;
       }
@@ -296,6 +326,7 @@
           role: 'COLLEGE_ADMIN'
         };
         savePermanentSession(sess);
+        recordCloudLoginEvent(sess, 'auth-portal');
         redirectByRole(sess);
         return;
       }
@@ -317,6 +348,7 @@
           role: 'INSTRUCTOR'
         };
         savePermanentSession(sess);
+        recordCloudLoginEvent(sess, 'auth-portal');
         redirectByRole(sess);
         return;
       }
@@ -339,7 +371,17 @@
           role: 'STUDENT'
         };
         savePermanentSession(sess);
+        recordCloudLoginEvent(sess, 'auth-portal');
         redirectByRole(sess);
+        return;
+      }
+
+      // 5. Check if user has a Pending application awaiting College Dean approval
+      const pendingApp = (db.studentApplications || []).find(a =>
+        a && a.status === 'Pending' && (norm(a.username) === userIn || norm(a.email) === userIn)
+      );
+      if (pendingApp) {
+        showAlert('ap-login-alert', `⏳ طلب انضمامك إلى (${pendingApp.collegeName || 'الكلية المختارة'}) قيد مراجعة عمادة الكلية حالياً. يُفعّل الدخول فور موافقة العمادة.`);
         return;
       }
 
@@ -376,7 +418,8 @@
       norm(db.superAdmin?.username) === u ||
       (db.colleges || []).some(c => norm(c.adminUsername) === u) ||
       (db.instructors || []).some(i => norm(i.username) === u) ||
-      (db.students || []).some(s => norm(s.username) === u)
+      (db.students || []).some(s => norm(s.username) === u) ||
+      (db.studentApplications || []).some(a => a && a.status === 'Pending' && norm(a.username) === u)
     );
   }
 
@@ -387,7 +430,8 @@
       norm(db.superAdmin?.email) === em ||
       (db.colleges || []).some(c => norm(c.email) === em) ||
       (db.instructors || []).some(i => norm(i.email) === em) ||
-      (db.students || []).some(s => norm(s.email) === em)
+      (db.students || []).some(s => norm(s.email) === em) ||
+      (db.studentApplications || []).some(a => a && a.status === 'Pending' && norm(a.email) === em)
     );
   }
 
@@ -627,7 +671,7 @@
 
     const finishBtn = document.getElementById('btn-finish-signup');
     const origText = finishBtn ? finishBtn.textContent : '';
-    if (finishBtn) { finishBtn.disabled = true; finishBtn.textContent = 'جاري إنشاء الحساب...'; }
+    if (finishBtn) { finishBtn.disabled = true; finishBtn.textContent = 'جاري إرسال الطلب للكلية...'; }
 
     try {
       const db = await syncAllAccountsFromCloud();
@@ -642,103 +686,71 @@
       }
       const nameTaken =
         (db.students || []).some(s => norm(s.name) === norm(fullName)) ||
-        (db.instructors || []).some(i => norm(i.name) === norm(fullName));
+        (db.instructors || []).some(i => norm(i.name) === norm(fullName)) ||
+        (db.studentApplications || []).some(a => a && a.status === 'Pending' && norm(a.studentName) === norm(fullName));
       if (nameTaken) {
-        showAlert('ap-reg-alert', `⚠️ الاسم (${fullName}) مسجل مسبقاً في المنظومة.`);
+        showAlert('ap-reg-alert', `⚠️ الاسم (${fullName}) مسجل أو لديه طلب قيد المراجعة مسبقاً.`);
         return;
       }
 
       if (signupState.role === 'STUDENT') {
-        if ((db.students || []).some(s => s.universityId && String(s.universityId).trim() === univId)) {
+        const uidTaken =
+          (db.students || []).some(s => s.universityId && String(s.universityId).trim() === univId) ||
+          (db.studentApplications || []).some(a => a && a.status === 'Pending' && a.universityId && String(a.universityId).trim() === univId);
+        if (uidTaken) {
           showAlert('ap-reg-alert', `⚠️ رقم الهوية الجامعية (${univId}) مسجل مسبقاً.`);
           return;
         }
-
-        const newStudent = {
-          id: 'std_' + Date.now(),
-          collegeId: signupState.collegeId,
-          name: fullName,
-          universityId: univId,
-          stage,
-          group,
-          phone,
-          email: signupState.email,
-          username: signupState.username.toLowerCase(),
-          password: signupState.password,
-          nfcUid: '',
-          otpVerified: true,
-          role: 'STUDENT',
-          status: 'Active',
-          createdAt: new Date().toISOString()
-        };
-
-        db.students = db.students || [];
-        db.students.push(newStudent);
-        writeLocalDb(db);
-
-        await fetchJsonFirstOk(['/api/students', '/.netlify/functions/applications?type=students'], {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ students: [newStudent] })
-        });
-
-        const sess = {
-          id: newStudent.id,
-          collegeId: newStudent.collegeId,
-          collegeName: signupState.collegeName,
-          name: newStudent.name,
-          stage: newStudent.stage,
-          group: newStudent.group,
-          username: newStudent.username,
-          email: newStudent.email,
-          nfcUid: '',
-          role: 'STUDENT'
-        };
-        savePermanentSession(sess);
-        redirectByRole(sess);
-      } else {
-        const newInst = {
-          id: 'inst_' + Date.now(),
-          collegeId: signupState.collegeId,
-          name: fullName,
-          title: instTitle,
-          department: instDept,
-          stage: 'ALL',
-          phone,
-          email: signupState.email,
-          username: signupState.username.toLowerCase(),
-          password: signupState.password,
-          nfcUid: '',
-          otpVerified: true,
-          role: 'INSTRUCTOR',
-          status: 'Active',
-          createdAt: new Date().toISOString()
-        };
-
-        db.instructors = db.instructors || [];
-        db.instructors.push(newInst);
-        writeLocalDb(db);
-
-        await fetchJsonFirstOk(['/api/instructors', '/.netlify/functions/applications?type=instructors'], {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ instructor: newInst, instructors: [newInst] })
-        });
-
-        const sess = {
-          id: newInst.id,
-          collegeId: newInst.collegeId,
-          collegeName: signupState.collegeName,
-          name: newInst.name,
-          title: newInst.title,
-          department: newInst.department,
-          username: newInst.username,
-          email: newInst.email,
-          role: 'INSTRUCTOR'
-        };
-        savePermanentSession(sess);
-        redirectByRole(sess);
       }
+
+      const selectedCol = (db.colleges || []).find(c => c && c.id === signupState.collegeId);
+      const exactCollegeName = selectedCol ? selectedCol.name : signupState.collegeName;
+      const prefix = signupState.role === 'INSTRUCTOR' ? 'INS-REQ-' : 'STU-REQ-';
+      const requestId = prefix + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+
+      // Submit as a Pending Application strictly scoped ONLY to the selected College (never auto-opens app before Dean approval!)
+      const application = {
+        id: 'sapp_' + Date.now(),
+        requestId,
+        applicantRole: signupState.role,
+        collegeId: signupState.collegeId,
+        collegeName: exactCollegeName,
+        studentName: fullName,
+        universityId: signupState.role === 'STUDENT' ? univId : ('INST-' + Date.now().toString().slice(-5)),
+        stage: signupState.role === 'STUDENT' ? stage : 'ALL',
+        group: signupState.role === 'STUDENT' ? group : instDept,
+        instructorTitle: signupState.role === 'INSTRUCTOR' ? instTitle : '',
+        instructorDept: signupState.role === 'INSTRUCTOR' ? instDept : '',
+        phone,
+        email: signupState.email,
+        username: signupState.username.toLowerCase(),
+        proposedPassword: signupState.password,
+        otpVerified: true,
+        status: 'Pending',
+        createdAt: new Date().toISOString()
+      };
+
+      db.studentApplications = db.studentApplications || [];
+      db.studentApplications.unshift(application);
+      writeLocalDb(db);
+
+      await fetchJsonFirstOk(['/api/student-applications', '/.netlify/functions/applications?type=student'], {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upsert', type: 'student', application })
+      });
+
+      // Show clean "Application Sent to Selected College" confirmation (DO NOT auto-login!)
+      const colNameEl = document.getElementById('sub-college-name');
+      const reqIdEl = document.getElementById('sub-req-id');
+      const nameEl = document.getElementById('sub-applicant-name');
+      const userEl = document.getElementById('sub-username');
+      if (colNameEl) colNameEl.textContent = exactCollegeName;
+      if (reqIdEl) reqIdEl.textContent = requestId;
+      if (nameEl) nameEl.textContent = fullName;
+      if (userEl) userEl.textContent = application.username;
+
+      switchAuthView('submitted');
     } finally {
       if (finishBtn) { finishBtn.disabled = false; finishBtn.textContent = origText; }
     }

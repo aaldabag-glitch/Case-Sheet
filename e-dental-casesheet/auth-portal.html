@@ -505,11 +505,57 @@
               onclick="completeSequentialSignup()"
               class="flex-1 py-3 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-sm shadow-md shadow-emerald-600/20 cursor-pointer"
             >
-              إنشاء الحساب والدخول ✓
+              إرسال طلب الانضمام للكلية ✓
             </button>
           </div>
         </div>
 
+      </section>
+
+      <!-- ==================================================================
+           VIEW D: APPLICATION SUBMITTED FOR COLLEGE DEAN REVIEW (بانتظار موافقة الكلية)
+           ================================================================== -->
+      <section id="auth-view-submitted" class="hidden auth-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl mx-auto shadow-xs">
+          📩
+        </div>
+        <div class="space-y-1.5">
+          <h2 class="text-xl font-black text-slate-900">تم إرسال طلبك إلى الكلية بنجاح</h2>
+          <p class="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
+            تم توجيه طلب انضمامك وإشعار البريد الرسمي حصرياً إلى عمادة <strong id="sub-college-name" class="text-teal-800 font-black">الكلية المختارة</strong> للمراجعة والاعتماد.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-right space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 font-bold">رقم الطلب:</span>
+            <strong id="sub-req-id" dir="ltr" class="font-latin font-black text-teal-800">—</strong>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 font-bold">الاسم الكامل:</span>
+            <strong id="sub-applicant-name" class="font-black text-slate-900">—</strong>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 font-bold">اسم المستخدم المحجوز:</span>
+            <strong id="sub-username" dir="ltr" class="font-latin font-black text-sky-700">—</strong>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500 font-bold">الحالة الحالية:</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[11px]">قيد مراجعة عمادة الكلية ⏳</span>
+          </div>
+        </div>
+
+        <p class="text-[11.5px] text-slate-500 font-semibold leading-relaxed">
+          لا يُفتح الحساب تلقائياً قبل موافقة عمادة الكلية المختارة. فور اعتماد طلبك من العمادة، يمكنك تسجيل الدخول بنفس اسم المستخدم وكلمة المرور التي أدخلتها.
+        </p>
+
+        <button
+          type="button"
+          onclick="switchAuthView('login')"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-black text-sm shadow-md shadow-teal-600/20 cursor-pointer"
+        >
+          العودة إلى تسجيل الدخول
+        </button>
       </section>
 
     </div>
@@ -522,7 +568,7 @@
     </div>
   </footer>
 
-  <script src="js/auth-portal.js?v=20261224_auth2"></script>
+  <script src="js/auth-portal.js?v=20261224_auth3"></script>
   <script src="js/settings-drawer.js?v=20261224_auth2"></script>
 </body>
 </html>

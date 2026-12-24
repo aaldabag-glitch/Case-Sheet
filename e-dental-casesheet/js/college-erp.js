@@ -1145,7 +1145,8 @@ async function handleLoginSubmit(event) {
     await Promise.all([
       typeof syncPullCollegesFromCloud === 'function' ? syncPullCollegesFromCloud() : Promise.resolve(),
       typeof syncPullInstructorsFromCloud === 'function' ? syncPullInstructorsFromCloud() : Promise.resolve(),
-      typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve()
+      typeof syncPullStudentsFromCloud === 'function' ? syncPullStudentsFromCloud() : Promise.resolve(),
+      typeof syncPullStudentApplicationsFromCloud === 'function' ? syncPullStudentApplicationsFromCloud() : Promise.resolve()
     ]);
     db = readErpDb();
   } catch (e) {}
@@ -1218,6 +1219,15 @@ async function handleLoginSubmit(event) {
       nfcUid: student.nfcUid || '',
       role: 'STUDENT'
     }, usernameInput, passwordInput);
+    return;
+  }
+
+  const pendingApp = (db.studentApplications || []).find(a =>
+    a && a.status === 'Pending' &&
+    (((a.username || '').trim().toLowerCase() === usernameInput) || ((a.email || '').trim().toLowerCase() === usernameInput))
+  );
+  if (pendingApp) {
+    showLoginError(`⏳ طلب انضمامك إلى (${pendingApp.collegeName || 'الكلية المختارة'}) قيد مراجعة عمادة الكلية حالياً. يُفعّل الدخول فور موافقة العمادة.`);
     return;
   }
 
@@ -1912,8 +1922,34 @@ function showLoginError(msg) {
   }
 }
 
+function recordErpCloudLoginEvent(user, source = 'college-portal') {
+  try {
+    if (!user) return;
+    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') return;
+    const logEntry = {
+      id: 'lg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      timestamp: new Date().toISOString(),
+      userId: user.id || '',
+      name: user.name || '',
+      username: user.username || '',
+      role: user.role || '',
+      collegeId: user.collegeId || '',
+      collegeName: user.collegeName || (user.role === 'SUPER_ADMIN' ? 'الإدارة المركزية' : ''),
+      source,
+      userAgent: (navigator.userAgent || '').slice(0, 140)
+    };
+    fetch('/api/login-logs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'upsert', type: 'login_logs', log: logEntry })
+    }).catch(() => {});
+  } catch (e) {}
+}
+window.recordErpCloudLoginEvent = recordErpCloudLoginEvent;
+
 function loginSuccess(user, enteredUsername, enteredPassword) {
   setCurrentSession(user);
+  recordErpCloudLoginEvent(user, 'college-portal');
 
   // Save account to THIS DEVICE ONLY (Strict per-device isolation)
   try {
@@ -2170,6 +2206,7 @@ function renderSuperAdminColleges() {
           <div class="text-[11px] space-y-0.5">
             <span class="block text-slate-600">يوزر: <strong class="font-latin text-teal-800">${c.adminUsername}</strong></span>
             <span class="block text-slate-500">رمز: <strong class="font-latin text-slate-700">${c.adminPassword}</strong></span>
+            <span class="block text-slate-500">إيميل التقديم: <strong class="font-latin ${c.email ? 'text-sky-700' : 'text-rose-500'}" dir="ltr">${c.email || 'غير محدد'}</strong></span>
           </div>
         </td>
         <td class="p-3.5 text-center whitespace-nowrap min-w-[130px]">
@@ -2184,6 +2221,14 @@ function renderSuperAdminColleges() {
         </td>
         <td class="p-3.5 text-center whitespace-nowrap min-w-[200px]">
           <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <button 
+              type="button"
+              onclick="editCollegeOfficialEmail('${c.id}')"
+              class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 rounded-lg font-bold text-[11px] transition-all cursor-pointer shadow-xs"
+              title="تحديد أو تعديل البريد الإلكتروني الرسمي الذي تصل عليه طلبات تقديم هذه الكلية"
+            >
+              بريد الكلية 📧
+            </button>
             <button 
               type="button"
               onclick="openPrintReceiptModal('${c.id}')"
@@ -2251,6 +2296,7 @@ function handleCreateCollegeSubmit(event) {
   const name = document.getElementById('new-college-name').value.trim();
   const city = document.getElementById('new-college-city').value.trim();
   const deanName = document.getElementById('new-college-dean').value.trim();
+  const collegeEmail = (document.getElementById('new-college-email')?.value || '').trim().toLowerCase();
   const adminUsername = document.getElementById('new-dean-username').value.trim().toLowerCase();
   const adminPassword = document.getElementById('new-dean-password').value.trim();
   const subscriptionFee = parseFloat(document.getElementById('new-college-fee')?.value || 1000000);
@@ -2283,6 +2329,7 @@ function handleCreateCollegeSubmit(event) {
     collegeName: name,
     collegeCode: code,
     deanName: deanName,
+    email: collegeEmail,
     username: adminUsername,
     password: adminPassword
   });
@@ -2299,6 +2346,7 @@ function handleCreateCollegeSubmit(event) {
     code,
     city,
     deanName,
+    email: collegeEmail,
     adminUsername,
     adminPassword,
     subscriptionFee,
@@ -2339,6 +2387,28 @@ function toggleCollegeStatus(collegeId) {
   syncPushCollege(clg);
   renderSuperAdminDashboard();
 }
+
+async function editCollegeOfficialEmail(collegeId) {
+  const db = readErpDb();
+  const clg = (db.colleges || []).find(c => c.id === collegeId);
+  if (!clg) return;
+  const entered = prompt(
+    `أدخل البريد الإلكتروني الرسمي الخاص بـ (${clg.name})\n(ستصل جميع إيميلات طلبات تقديم الطلبة والتدريسيين الخاصة بهذه الكلية فقط على هذا البريد):`,
+    clg.email || ''
+  );
+  if (entered === null) return;
+  const cleanEmail = entered.trim().toLowerCase();
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    alert('⚠️ يرجى إدخال بريد إلكتروني صحيح.');
+    return;
+  }
+  clg.email = cleanEmail;
+  writeErpDb(db);
+  await syncPushCollege(clg);
+  renderSuperAdminDashboard();
+  alert(`✅ تم حفظ البريد الرسمي لكلية (${clg.name}):\n${cleanEmail || 'تم المسح'}`);
+}
+window.editCollegeOfficialEmail = editCollegeOfficialEmail;
 
 function deleteCollege(collegeId) {
   if (!confirm('هل أنت متأكد من حذف هذه الكلية نهائياً من المنظومة؟\nسيتم حذف جميع التدريسيين والطلبة التابعين لها.')) return;
@@ -6160,12 +6230,12 @@ function renderCollegeStudentApplications() {
   const db = readErpDb();
   const allApps = db.studentApplications || [];
   
-  // Filter strictly for current college when logged in as dean
+  // Filter strictly for current college ONLY (strict collegeId isolation so no cross-college mixup ever occurs)
   const apps = currentCollege 
     ? allApps.filter(a => {
-        if (a.collegeId && currentCollege.id && a.collegeId === currentCollege.id) return true;
-        if (a.collegeName && currentCollege.name && a.collegeName.trim() === currentCollege.name.trim()) return true;
-        return false;
+        if (!a) return false;
+        if (a.collegeId && currentCollege.id) return a.collegeId === currentCollege.id;
+        return Boolean(!a.collegeId && a.collegeName && currentCollege.name && a.collegeName.trim() === currentCollege.name.trim());
       }) 
     : [];
 
@@ -6208,7 +6278,11 @@ function renderCollegeStudentApplications() {
           <span class="text-[10px] text-slate-400 font-latin">${new Date(app.createdAt).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}</span>
         </td>
         <td data-label="اسم الطالب الكامل" class="p-3.5 whitespace-nowrap min-w-[150px]">
-          <strong class="text-slate-900 block text-sm font-black">${app.studentName}</strong>
+          <div class="flex items-center gap-1.5">
+            <strong class="text-slate-900 block text-sm font-black">${app.studentName}</strong>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${app.applicantRole === 'INSTRUCTOR' ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-teal-50 text-teal-800 border border-teal-200'}">${app.applicantRole === 'INSTRUCTOR' ? '👨‍🏫 تدريسي' : '🎓 طالب'}</span>
+          </div>
+          ${app.username ? `<span class="block text-[10.5px] text-sky-700 font-latin font-bold mt-0.5" dir="ltr">@${app.username}</span>` : ''}
           ${app.notes ? `<span class="block text-[10px] text-slate-500 mt-0.5">${app.notes}</span>` : ''}
         </td>
         <td data-label="الهوية الجامعية 🆔" class="p-3.5 whitespace-nowrap min-w-[130px]">
@@ -6308,30 +6382,55 @@ async function approveStudentApplication(appId) {
     return;
   }
 
-  // Check if student already exists in college
-  const alreadyInStudents = (db.students || []).find(s => 
-    s.collegeId === app.collegeId && (
-      (s.name && app.studentName && s.name.trim().toLowerCase() === app.studentName.trim().toLowerCase()) ||
-      (s.universityId && app.universityId && s.universityId.trim() === app.universityId.trim())
-    )
-  );
-  if (alreadyInStudents) {
-    app.status = 'Approved';
-    app.studentId = alreadyInStudents.id;
-    writeErpDb(db);
-    renderCollegeStudents();
-    renderCollegeStudentApplications();
-    alert(`⚠️ الطالب (${alreadyInStudents.name}) معتمد ومسجل مسبقاً في سجلات الكلية!`);
+  const isInstructorApp = app.applicantRole === 'INSTRUCTOR';
+
+  // Check if applicant already exists in college
+  if (isInstructorApp) {
+    const alreadyInInst = (db.instructors || []).find(i =>
+      i.collegeId === app.collegeId && (
+        (i.name && app.studentName && i.name.trim().toLowerCase() === app.studentName.trim().toLowerCase()) ||
+        (i.username && app.username && i.username.trim().toLowerCase() === app.username.trim().toLowerCase())
+      )
+    );
+    if (alreadyInInst) {
+      app.status = 'Approved';
+      app.instructorId = alreadyInInst.id;
+      writeErpDb(db);
+      renderCollegeInstructors();
+      renderCollegeStudentApplications();
+      alert(`⚠️ التدريسي (${alreadyInInst.name}) معتمد ومسجل مسبقاً في سجلات الكلية!`);
+      releaseSubmissionLock('approve_student_' + appId);
+      return;
+    }
+  } else {
+    const alreadyInStudents = (db.students || []).find(s => 
+      s.collegeId === app.collegeId && (
+        (s.name && app.studentName && s.name.trim().toLowerCase() === app.studentName.trim().toLowerCase()) ||
+        (s.universityId && app.universityId && s.universityId.trim() === app.universityId.trim())
+      )
+    );
+    if (alreadyInStudents) {
+      app.status = 'Approved';
+      app.studentId = alreadyInStudents.id;
+      writeErpDb(db);
+      renderCollegeStudents();
+      renderCollegeStudentApplications();
+      alert(`⚠️ الطالب (${alreadyInStudents.name}) معتمد ومسجل مسبقاً في سجلات الكلية!`);
+      releaseSubmissionLock('approve_student_' + appId);
+      return;
+    }
+  }
+
+  const confirmMsg = isInstructorApp
+    ? `هل أنت متأكد من الموافقة على طلب انضمام التدريسي (${app.studentName}) في (${app.instructorDept || app.group || 'الكلية'})؟`
+    : `هل أنت متأكد من الموافقة على طلب انضمام الطالب (${app.studentName}) برقم الهوية الجامعية (${app.universityId})؟`;
+
+  if (!confirm(confirmMsg)) {
     releaseSubmissionLock('approve_student_' + appId);
     return;
   }
 
-  if (!confirm(`هل أنت متأكد من الموافقة على طلب انضمام الطالب (${app.studentName}) برقم الهوية الجامعية (${app.universityId})؟`)) {
-    releaseSubmissionLock('approve_student_' + appId);
-    return;
-  }
-
-  // Create student in college students with guaranteed uniqueness
+  // Create account with guaranteed uniqueness while preserving applicant's chosen username & password
   const existingUsernames = new Set([
     db.superAdmin?.username?.toLowerCase(),
     ...(db.colleges || []).map(c => (c.adminUsername || '').toLowerCase()),
@@ -6357,14 +6456,14 @@ async function approveStudentApplication(appId) {
   ].filter(Boolean));
 
   let password = String(app.proposedPassword || '').trim();
-  if (!/^\d{5}$/.test(password) || existingPasswords.has(password)) {
+  if (password.length < 4 || existingPasswords.has(password)) {
     password = generateUnique5DigitPassword();
   }
 
   // Strict global uniqueness check across platform
   const uniqueCheck = checkGlobalUniqueness({
     personName: app.studentName,
-    universityId: app.universityId,
+    universityId: isInstructorApp ? undefined : app.universityId,
     username,
     password,
     excludeId: appId
@@ -6375,35 +6474,74 @@ async function approveStudentApplication(appId) {
     return;
   }
 
-  const newStudent = {
-    id: 'stu_' + Date.now(),
-    collegeId: app.collegeId,
-    name: app.studentName,
-    universityId: app.universityId,
-    stage: app.stage || '4th',
-    group: app.group || 'Group A',
-    username: username,
-    password: password,
-    phone: app.phone,
-    email: app.email,
-    role: 'STUDENT',
-    status: 'Active',
-    createdAt: new Date().toISOString()
-  };
-
-  db.students.push(newStudent);
+  if (isInstructorApp) {
+    const newInst = {
+      id: 'inst_' + Date.now(),
+      collegeId: app.collegeId,
+      name: app.studentName,
+      title: app.instructorTitle || 'مدرس دكتور (Lecturer)',
+      department: app.instructorDept || app.group || 'جراحة الفم والوجه والفكين (OMFS)',
+      stage: 'ALL',
+      username,
+      password,
+      phone: app.phone,
+      email: app.email,
+      role: 'INSTRUCTOR',
+      status: 'Active',
+      createdAt: new Date().toISOString()
+    };
+    db.instructors.push(newInst);
+    app.instructorId = newInst.id;
+    if (typeof syncPushCollegeInstructor === 'function') {
+      syncPushCollegeInstructor(newInst);
+    }
+  } else {
+    const newStudent = {
+      id: 'stu_' + Date.now(),
+      collegeId: app.collegeId,
+      name: app.studentName,
+      universityId: app.universityId,
+      stage: app.stage || '4th',
+      group: app.group || 'Group A',
+      username: username,
+      password: password,
+      phone: app.phone,
+      email: app.email,
+      role: 'STUDENT',
+      status: 'Active',
+      createdAt: new Date().toISOString()
+    };
+    db.students.push(newStudent);
+    app.studentId = newStudent.id;
+    syncPushCollegeStudent(newStudent);
+  }
 
   app.status = 'Approved';
   app.approvedAt = new Date().toISOString();
-  app.studentId = newStudent.id;
   app.generatedUsername = username;
   app.generatedPassword = password;
 
   writeErpDb(db);
-  syncPushCollegeStudent(newStudent);
   await syncPushStudentApplication(app);
 
+  // Send automatic Approval Notification Email to the applicant's verified email
+  if (app.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(app.email)) {
+    fetch('/api/send-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'account_approved',
+        email: app.email,
+        collegeName: app.collegeName,
+        studentName: app.studentName,
+        username,
+        role: app.applicantRole || 'STUDENT'
+      })
+    }).catch(() => {});
+  }
+
   renderCollegeStudents();
+  renderCollegeInstructors();
   renderCollegeStudentApplications();
   renderSuperAdminStudentApplications();
 

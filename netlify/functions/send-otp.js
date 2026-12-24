@@ -30,8 +30,9 @@ exports.handler = async function (event, context) {
   try {
     const payload = JSON.parse(event.body || '{}');
     const { email, otp, collegeName, deanName, phone } = payload;
+    const isAccountApproved = payload.type === 'account_approved' || payload.action === 'account_approved';
 
-    if (!email || !otp) {
+    if (!email || (!otp && !isAccountApproved)) {
       return {
         statusCode: 400,
         headers,
@@ -57,7 +58,49 @@ exports.handler = async function (event, context) {
 
     let mailOptions;
 
-    if (isAccountSignup) {
+    if (isAccountApproved) {
+      const approvedUser = payload.username || '';
+      const applicantName = payload.studentName || payload.fullName || 'مستخدم حالات';
+      const roleLabel = payload.role === 'INSTRUCTOR' ? 'تدريسي / مشرف سريري' : 'طالب طب أسنان';
+      mailOptions = {
+        from: `"حالات طب الأسنان • ${safeCollege}" <${SMTP_USER}>`,
+        to: email,
+        subject: `🎉 تمت الموافقة على حسابك في (${safeCollege}) • حالات طب الأسنان`,
+        priority: 'high',
+        text:
+          `مرحباً ${applicantName}،\n\n` +
+          `تمت الموافقة الرسمية من قبل عمادة (${safeCollege}) على طلب انضمامك كـ (${roleLabel}) وتفعيل حسابك!\n\n` +
+          `اسم المستخدم للدخول: ${approvedUser}\n` +
+          `رابط الدخول: https://halatdental.com\n\n` +
+          `نتمنى لك كل التوفيق.`,
+        html: `
+          <!DOCTYPE html>
+          <html dir="rtl" lang="ar">
+          <head><meta charset="utf-8"></head>
+          <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f4f9f9;margin:0;padding:20px;direction:rtl;text-align:right;">
+            <div style="max-width:540px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 28px rgba(15,23,42,0.08);">
+              <div style="background:linear-gradient(135deg,#059669 0%,#0d9488 100%);color:#ffffff;padding:26px 22px;text-align:center;">
+                <h1 style="margin:0 0 6px;font-size:20px;font-weight:800;">🎉 تم تفعيل واعتماد حسابك بنجاح!</h1>
+                <p style="margin:0;font-size:12.5px;opacity:0.92;">${safeCollege} • حالات طب الأسنان</p>
+              </div>
+              <div style="padding:26px 22px;color:#1e293b;line-height:1.75;font-size:13.5px;">
+                <p style="margin:0 0 10px;font-weight:800;">مرحباً ${applicantName}،</p>
+                <p style="margin:0 0 16px;color:#475569;">يسرّنا إبلاغك بأن عمادة <strong>${safeCollege}</strong> راجعت طلب انضمامك ووافقت على تفعيل حسابك كـ (<strong>${roleLabel}</strong>).</p>
+                <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:16px;margin-bottom:18px;">
+                  <div><strong>اسم المستخدم للدخول:</strong> <span dir="ltr" style="font-family:monospace;font-weight:900;color:#065f46;">${approvedUser}</span></div>
+                  <div style="margin-top:6px;font-size:12.5px;color:#166534;">يمكنك الآن تسجيل الدخول بكلمة المرور الخاصة بك عبر الموقع الرسمي.</div>
+                </div>
+                <div style="text-align:center;">
+                  <a href="https://halatdental.com" style="display:inline-block;padding:12px 26px;background:#059669;color:#ffffff;text-decoration:none;border-radius:12px;font-weight:800;">تسجيل الدخول الآن ←</a>
+                </div>
+              </div>
+              <div style="background:#f8fafc;padding:14px;text-align:center;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;">halatdental.com • منظومة حالات طب الأسنان</div>
+            </div>
+          </body>
+          </html>
+        `
+      };
+    } else if (isAccountSignup) {
       const roleLabel = payload.role === 'INSTRUCTOR' ? 'تدريسي / مشرف سريري' : 'طالب طب أسنان';
       mailOptions = {
         from: `"حالات طب الأسنان • Halat Dental" <${SMTP_USER}>`,

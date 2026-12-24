@@ -206,7 +206,7 @@ async function setCloudApplications(apps, blobKey = 'applications') {
   }
 }
 
-// Optional alert to Super Admin via Gmail
+// Optional alert to Super Admin via Gmail (for NEW college applications only)
 async function notifySuperAdminNewApp(app) {
   try {
     const transporter = nodemailer.createTransport({
@@ -224,6 +224,93 @@ async function notifySuperAdminNewApp(app) {
     });
   } catch (e) {
     console.warn('Admin notification notice:', e.message);
+  }
+}
+
+// Strict College-Isolated Email Notification: sends ONLY to the selected college's official email (never any other college!)
+async function notifySelectedCollegeNewStudentApp(app) {
+  try {
+    if (!app || !app.collegeId) return { sent: false, reason: 'missing_college_id' };
+    const colleges = await getCloudApplications('registered_colleges');
+    const targetCollege = (Array.isArray(colleges) ? colleges : []).find(c => c && c.id === app.collegeId);
+    if (!targetCollege) return { sent: false, reason: 'college_not_found' };
+
+    const candidateEmail = String(
+      targetCollege.email ||
+      targetCollege.officialEmail ||
+      (targetCollege.adminUsername && targetCollege.adminUsername.includes('@') ? targetCollege.adminUsername : '') ||
+      ''
+    ).trim();
+
+    if (!candidateEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail)) {
+      return { sent: false, reason: 'college_has_no_official_email', collegeName: targetCollege.name };
+    }
+
+    const isInst = app.applicantRole === 'INSTRUCTOR';
+    const roleLabel = isInst ? 'تدريسي / مشرف سريري' : 'طالب طب أسنان';
+    const academicLine = isInst
+      ? `${app.instructorTitle || 'تدريسي'} — ${app.instructorDept || app.group || ''}`
+      : `رقم الهوية الجامعية: ${app.universityId || '—'} • المرحلة: ${app.stage || '4th'} • الشعبة: ${app.group || 'A'}`;
+
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user: SMTP_USER, pass: SMTP_PASS }
+    });
+
+    await transporter.sendMail({
+      from: `"حالات طب الأسنان • طلبات التقديم" <${SMTP_USER}>`,
+      to: candidateEmail,
+      subject: `📥 طلب انضمام جديد (${roleLabel}) إلى ${targetCollege.name} — ${app.studentName}`,
+      priority: 'high',
+      text:
+        `طلب انضمام جديد وارد إلى عمادة (${targetCollege.name})\n\n` +
+        `رقم الطلب: ${app.requestId || app.id}\n` +
+        `نوع الحساب: ${roleLabel}\n` +
+        `الاسم الكامل: ${app.studentName}\n` +
+        `اسم المستخدم: ${app.username || '—'}\n` +
+        `${academicLine}\n` +
+        `البريد الإلكتروني المؤكد: ${app.email || '—'}\n` +
+        `رقم الهاتف: ${app.phone || '—'}\n\n` +
+        `يرجى الدخول إلى لوحة عمادة الكلية لمراجعة الطلب والموافقة عليه:\nhttps://halatdental.com/e-dental-casesheet/college-portal.html`,
+      html: `
+        <!DOCTYPE html>
+        <html dir="rtl" lang="ar">
+        <head><meta charset="utf-8"></head>
+        <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f4f9f9;margin:0;padding:20px;direction:rtl;text-align:right;">
+          <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 28px rgba(15,23,42,0.08);">
+            <div style="background:linear-gradient(135deg,#059669 0%,#0d9488 55%,#0284c7 100%);color:#ffffff;padding:24px 22px;text-align:center;">
+              <h1 style="margin:0 0 6px;font-size:19px;font-weight:800;">📥 طلب انضمام جديد إلى ${targetCollege.name}</h1>
+              <p style="margin:0;font-size:12.5px;opacity:0.92;">منظومة حالات طب الأسنان • إشعار خاص بعمادة الكلية المختارة فقط</p>
+            </div>
+            <div style="padding:24px 22px;color:#1e293b;line-height:1.7;font-size:13.5px;">
+              <p style="margin:0 0 14px;font-weight:700;">السلام عليكم عمادة <strong>${targetCollege.name}</strong> المحترمة،</p>
+              <p style="margin:0 0 16px;color:#475569;">ورد طلب تسجيل جديد موجّه حصرياً إلى كليتكم وبانتظار مراجعتكم واعتمادكم في تبويب <strong>طلبات التقديم</strong>:</p>
+              <table style="width:100%;border-collapse:collapse;background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;font-size:13px;">
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;width:36%;">رقم الطلب:</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:800;direction:ltr;text-align:right;">${app.requestId || app.id}</td></tr>
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">الكلية المختارة:</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:800;color:#0f766e;">${targetCollege.name}</td></tr>
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">نوع الحساب:</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:800;">${roleLabel}</td></tr>
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">الاسم الكامل:</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:800;">${app.studentName}</td></tr>
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">اسم المستخدم:</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:800;direction:ltr;text-align:right;">${app.username || '—'}</td></tr>
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">التفاصيل الأكاديمية:</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:700;">${academicLine}</td></tr>
+                <tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">البريد المؤكّد (OTP):</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;font-weight:700;direction:ltr;text-align:right;">${app.email || '—'}</td></tr>
+                <tr><td style="padding:10px 14px;color:#64748b;font-weight:700;">رقم الهاتف:</td><td style="padding:10px 14px;font-weight:700;direction:ltr;text-align:right;">${app.phone || '—'}</td></tr>
+              </table>
+              <div style="text-align:center;margin-top:20px;">
+                <a href="https://halatdental.com/e-dental-casesheet/college-portal.html" style="display:inline-block;padding:12px 24px;background:#0d9488;color:#ffffff;text-decoration:none;border-radius:12px;font-weight:800;font-size:13.5px;">فتح لوحة عمادة الكلية لمراجعة الطلب ←</a>
+              </div>
+            </div>
+            <div style="background:#f8fafc;padding:14px;text-align:center;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;">halatdental.com • منظومة حالات طب الأسنان</div>
+          </div>
+        </body>
+        </html>
+      `
+    });
+    return { sent: true, to: candidateEmail, collegeName: targetCollege.name };
+  } catch (e) {
+    console.warn('Selected college email notification notice:', e.message);
+    return { sent: false, reason: e.message };
   }
 }
 
@@ -264,6 +351,8 @@ exports.handler = async function (event, context) {
       blobKey = 'registered_exams';
     } else if (rawType === 'students' || rawPath.includes('/students') || rawPath.endsWith('students')) {
       blobKey = 'registered_students';
+    } else if (rawType === 'login_logs' || rawPath.includes('login-logs') || rawPath.includes('login_logs')) {
+      blobKey = 'login_logs';
     } else if (rawType === 'cases' || rawPath.includes('cases')) {
       blobKey = 'registered_cases';
     } else if (rawType === 'student' || rawType === 'student_applications' || rawPath.includes('student')) {
@@ -272,6 +361,7 @@ exports.handler = async function (event, context) {
 
     const isColleges = blobKey === 'registered_colleges';
     const isStudent = blobKey === 'student_applications';
+    const isLoginLogs = blobKey === 'login_logs';
     const isPendingCollegeApp = blobKey === 'applications';
     const isAtomic = Boolean(ATOMIC_PREFIXES[blobKey]);
 
@@ -296,6 +386,7 @@ exports.handler = async function (event, context) {
           exams: blobKey === 'registered_exams' ? (items || []) : undefined,
           submissions: blobKey === 'exam_submissions' ? (items || []) : undefined,
           alerts: blobKey === 'exam_alerts' ? (items || []) : undefined,
+          loginLogs: blobKey === 'login_logs' ? (items || []) : undefined,
           applications: items || []
         })
       };
@@ -387,7 +478,7 @@ exports.handler = async function (event, context) {
       }
 
       // Upsert single item
-      const item = parsedBody.item || parsedBody.college || parsedBody.application || parsedBody.instructor || parsedBody.student || parsedBody.case || parsedBody.exam || parsedBody.submission || parsedBody.alert;
+      const item = parsedBody.item || parsedBody.college || parsedBody.application || parsedBody.instructor || parsedBody.student || parsedBody.case || parsedBody.exam || parsedBody.submission || parsedBody.alert || parsedBody.log;
       if (!item || !item.id) {
         return {
           statusCode: 400,
@@ -419,10 +510,17 @@ exports.handler = async function (event, context) {
         currentItems.unshift(item);
       }
 
+      if (isLoginLogs && currentItems.length > 400) {
+        currentItems = currentItems.slice(0, 400);
+      }
+
       await setCloudApplications(currentItems, blobKey);
 
+      let emailNotification = null;
       if (isNew && isPendingCollegeApp) {
-        notifySuperAdminNewApp(item).catch(() => {});
+        await notifySuperAdminNewApp(item).catch(() => {});
+      } else if (isNew && isStudent) {
+        emailNotification = await notifySelectedCollegeNewStudentApp(item);
       }
 
       return {
@@ -434,7 +532,8 @@ exports.handler = async function (event, context) {
           items: currentItems,
           colleges: isColleges ? currentItems : undefined,
           applications: currentItems,
-          application: item
+          application: item,
+          emailNotification
         })
       };
     }

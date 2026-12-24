@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /e-dental-casesheet/owner-admin-
 
 Sitemap: https://halatdental.com/sitemap.xml

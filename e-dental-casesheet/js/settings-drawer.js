@@ -332,6 +332,33 @@
       backBtn.addEventListener('click', handleGlobalBackNavigation);
       document.body.appendChild(backBtn);
     }
+
+    // Owner-only private return pill (ONLY appears in browser session initiated from private owner link!)
+    try {
+      if (
+        sessionStorage.getItem('halat_owner_vault_active') === '1' &&
+        !/owner-admin-8k4m9x\.html$/i.test(window.location.pathname) &&
+        !document.getElementById('emt-owner-vault-pill')
+      ) {
+        const pill = document.createElement('div');
+        pill.id = 'emt-owner-vault-pill';
+        pill.className = 'no-print';
+        pill.setAttribute('dir', 'rtl');
+        pill.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:100004;display:flex;align-items:center;gap:8px;background:#0f172a;color:#f8fafc;padding:7px 14px;border-radius:999px;box-shadow:0 12px 28px rgba(2,6,23,0.38);border:1.5px solid #10b981;font-family:Cairo,sans-serif;font-size:11.5px;font-weight:800;white-space:nowrap;';
+        pill.innerHTML = `
+          <a href="owner-admin-8k4m9x.html" style="color:#34d399;text-decoration:none;display:inline-flex;align-items:center;gap:5px;">
+            <span>🛡️</span>
+            <span>رابط الأدمن الخاص (تبديل اليوزرات وسجل الدخول)</span>
+          </a>
+          <button type="button" id="emt-owner-pill-hide" title="إخفاء الشريط" style="background:rgba(255,255,255,0.12);border:none;color:#cbd5e1;border-radius:999px;width:20px;height:20px;cursor:pointer;font-size:11px;line-height:1;">✕</button>
+        `;
+        document.body.appendChild(pill);
+        pill.querySelector('#emt-owner-pill-hide')?.addEventListener('click', () => {
+          sessionStorage.removeItem('halat_owner_vault_active');
+          pill.remove();
+        });
+      }
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {
