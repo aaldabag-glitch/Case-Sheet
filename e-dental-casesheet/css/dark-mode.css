@@ -346,18 +346,39 @@ div[id^="modal-"]:not(.hidden):not(#modal-student-mcq-exam) > div,
   touch-action: pan-y;
   box-sizing: border-box;
 }
-/* Case Sheet Modal: keep Header & Footer (Submit + Supervisor) pinned while Body scrolls cleanly */
+/* Case Sheet Modal: exact 100% visible viewport height (never pushed under Samsung/Chrome bottom bars!) */
 #case-sheet-modal:not(.hidden) {
   position: fixed !important;
   inset: 0 !important;
+  height: 100% !important;
   overflow: hidden !important;
   overscroll-behavior: contain;
 }
+#case-sheet-modal:not(.hidden) > div:not(.modal-backdrop) {
+  height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
 #case-sheet-modal:not(.hidden) .modal-content {
-  max-height: calc(100dvh - 16px) !important;
+  height: 100% !important;
+  max-height: 100% !important;
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
+}
+@media (max-width: 640px) {
+  #case-sheet-modal:not(.hidden) > div:not(.modal-backdrop) {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+  #case-sheet-modal:not(.hidden) .modal-content {
+    border-radius: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+  }
 }
 #modal-universal-nfc:not(.hidden) > div {
   max-width: 360px !important;

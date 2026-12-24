@@ -88,7 +88,7 @@
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="css/styles.css?v=20261210_tablet1">
-  <link rel="stylesheet" href="css/dark-mode.css?v=20261224_sub1">
+  <link rel="stylesheet" href="css/dark-mode.css?v=20261224_sub2">
   <script src="js/splash-screen.js?v=20261211_off1"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -1893,6 +1893,16 @@
                   <span>Al-Qabas Private College - Department of Oral & Maxillofacial Surgery</span>
                   <span class="font-bold text-slate-800">Page 2 of 2</span>
                   <span>Official Clinical Case Sheet Record</span>
+                </div>
+
+                <!-- Inline Prominent Submit Button (Always Reachable at End of Case Sheet) -->
+                <div class="mt-4 pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 no-print">
+                  <button type="button" onclick="document.getElementById('print-case-btn')?.click()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>🖨️ Print Case Sheet</span>
+                  </button>
+                  <button type="button" onclick="document.getElementById('submit-supervisor-btn')?.click()" class="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-sm font-black flex items-center justify-center gap-2 shadow-md shadow-emerald-600/25 cursor-pointer">
+                    <span>📤 Submit to Supervisor — إرسال للتدريسي</span>
+                  </button>
                 </div>
 
               </div>
