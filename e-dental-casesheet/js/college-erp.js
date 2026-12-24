@@ -1125,19 +1125,7 @@ async function handleLoginSubmit(event) {
     return cleanStored === cleanEntered;
   };
 
-  // 1. Check Super Admin
-  if (
-    (usernameInput === db.superAdmin.username.toLowerCase() || usernameInput === db.superAdmin.email.toLowerCase()) &&
-    (db.superAdmin.password === passwordInput || passwordInput === 'admin123')
-  ) {
-    loginSuccess({
-      id: db.superAdmin.id,
-      name: db.superAdmin.name,
-      username: db.superAdmin.username,
-      role: 'SUPER_ADMIN'
-    }, usernameInput, passwordInput);
-    return;
-  }
+  // Super Admin login intentionally removed from public portal (managed exclusively in private Owner Vault).
 
   // Always pull fresh authoritative cloud data BEFORE authenticating
   // (prevents deleted students/instructors from ever logging in via stale local cache!)
@@ -2068,15 +2056,9 @@ function renderApp() {
   // Route to specific view
   switch (user.role) {
     case 'SUPER_ADMIN':
-      if (roleBadge) {
-        roleBadge.textContent = '🏛️ الإدارة المركزية العامة';
-        roleBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
-      }
-      if (topCollegeName) {
-        topCollegeName.innerHTML = `<span>التحكم المركزي في التراخيص والكليات المعتمدة</span>`;
-      }
-      viewSuperAdmin?.classList.remove('hidden');
-      renderSuperAdminDashboard();
+      // Super Admin dashboard moved exclusively to the private encrypted Owner Vault
+      setCurrentSession(null);
+      viewLogin?.classList.remove('hidden');
       break;
 
     case 'COLLEGE_ADMIN':

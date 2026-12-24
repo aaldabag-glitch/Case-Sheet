@@ -294,18 +294,7 @@
         return String(stored).trim().replace(/^@+|@+$/g, '') === entered.replace(/^@+|@+$/g, '');
       };
 
-      // 1. Super Admin
-      if (
-        db.superAdmin &&
-        (userIn === norm(db.superAdmin.username) || userIn === norm(db.superAdmin.email)) &&
-        (db.superAdmin.password === passIn || passIn === 'admin123')
-      ) {
-        const sess = { id: db.superAdmin.id, name: db.superAdmin.name, username: db.superAdmin.username, role: 'SUPER_ADMIN' };
-        savePermanentSession(sess);
-        recordCloudLoginEvent(sess, 'auth-portal');
-        redirectByRole(sess);
-        return;
-      }
+      // Super Admin login intentionally removed from public portal (managed exclusively in private Owner Vault).
 
       // 2. College Dean
       const col = (db.colleges || []).find(c =>
