@@ -602,13 +602,14 @@ function getCurrentSession() {
   let session = currentSession;
   if (!session) {
     try {
-      // Session-only login: reopening the app/browser ALWAYS opens fresh on the Login screen
-      const raw = safeSessionStorage.getItem(SESSION_KEY);
-      if (raw) session = JSON.parse(raw);
+      // Persistent login: stays logged in permanently until explicit Logout
+      const raw = safeSessionStorage.getItem(SESSION_KEY) || safeStorage.getItem(SESSION_KEY);
+      if (raw) {
+        session = JSON.parse(raw);
+        safeSessionStorage.setItem(SESSION_KEY, raw);
+      }
     } catch (e) {}
   }
-  // Clear any legacy persistent localStorage session so closing & reopening never auto-logs in
-  try { safeStorage.removeItem(SESSION_KEY); } catch (e) {}
   if (!session) return null;
 
   // Strict role check: ONLY Super Admin can exist without a college
@@ -635,9 +636,9 @@ function setCurrentSession(user) {
   currentSession = user;
   if (user) {
     const serialized = JSON.stringify(user);
-    // Keep session strictly in sessionStorage (active while app is open; clears automatically when closed!)
+    // Keep session permanently in localStorage + sessionStorage until user taps Logout
     safeSessionStorage.setItem(SESSION_KEY, serialized);
-    safeStorage.removeItem(SESSION_KEY);
+    safeStorage.setItem(SESSION_KEY, serialized);
   } else {
     safeSessionStorage.removeItem(SESSION_KEY);
     safeStorage.removeItem(SESSION_KEY);
@@ -1981,7 +1982,19 @@ function renderApp() {
       roleBadge.textContent = 'بوابة الدخول';
       roleBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200';
     }
-    if (authBox) authBox.innerHTML = '';
+    if (authBox) {
+      const isNativeStoreWebView = Boolean(
+        window.AndroidNativeNfc ||
+        window.Capacitor ||
+        /; wv\)/i.test(navigator.userAgent || '')
+      );
+      authBox.innerHTML = isNativeStoreWebView
+        ? ''
+        : `<a href="auth-portal.html" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1.5 transition-all shrink-0 shadow-2xs" title="بوابة الدخول وإنشاء الحساب بالخطوات (OTP)">
+             <span>✨</span>
+             <span>إنشاء حساب / دخول</span>
+           </a>`;
+    }
     renderSavedAccountsList();
     return;
   }

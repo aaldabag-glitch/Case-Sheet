@@ -70,7 +70,17 @@
   ]
   </script>
   <script>
-    window.location.replace("e-dental-casesheet/college-portal.html" + window.location.search + window.location.hash);
+    (function() {
+      var isNativeOrPlayReview = location.hostname.indexOf('netlify.app') !== -1 ||
+        typeof window.Capacitor !== 'undefined' ||
+        typeof window.AndroidNativeNfc !== 'undefined' ||
+        /; wv\)/i.test(navigator.userAgent || '');
+      var hasNfcParams = location.search.indexOf('nfc_u=') !== -1 || location.search.indexOf('u=') !== -1;
+      var target = (isNativeOrPlayReview || hasNfcParams)
+        ? "e-dental-casesheet/college-portal.html"
+        : "e-dental-casesheet/auth-portal.html";
+      window.location.replace(target + window.location.search + window.location.hash);
+    })();
   </script>
 </head>
 <body style="font-family: system-ui, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%); color: #0369a1; text-align: center;">

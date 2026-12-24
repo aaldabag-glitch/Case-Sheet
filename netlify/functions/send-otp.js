@@ -50,13 +50,66 @@ exports.handler = async function (event, context) {
     });
 
     const safeCollege = collegeName || 'كلية طب الأسنان';
-    const safeDean = deanName || 'الأستاذ الموقر';
+    const safeDean = deanName || payload.fullName || payload.username || 'مستخدم حالات';
     const safePhone = phone || 'غير محدد';
     const isForgotPassword = payload.type === 'forgot_password' || payload.action === 'forgot_password';
+    const isAccountSignup = payload.type === 'account_signup' || payload.action === 'account_signup';
 
     let mailOptions;
 
-    if (isForgotPassword) {
+    if (isAccountSignup) {
+      const roleLabel = payload.role === 'INSTRUCTOR' ? 'تدريسي / مشرف سريري' : 'طالب طب أسنان';
+      mailOptions = {
+        from: `"حالات طب الأسنان • Halat Dental" <${SMTP_USER}>`,
+        to: email,
+        subject: `رمز التحقق [ ${otp} ] • إنشاء حساب في حالات طب الأسنان`,
+        priority: 'high',
+        text: `مرحباً بك في تطبيق حالات طب الأسنان!\n\nرمز التحقق (OTP) الخاص بإنشاء حسابك في (${safeCollege}) هو:\n\n${otp}\n\nنوع الحساب: ${roleLabel}\nصالح لمدة 10 دقائق فقط. لا تشارك هذا الرمز مع أي شخص.`,
+        html: `
+          <!DOCTYPE html>
+          <html dir="rtl" lang="ar">
+          <head>
+            <meta charset="utf-8">
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #f4f9f9; margin: 0; padding: 20px; direction: rtl; text-align: right; }
+              .card { max-width: 540px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 28px rgba(15,23,42,0.08); border: 1px solid #e2e8f0; }
+              .header { background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #0284c7 100%); color: #ffffff; padding: 26px 22px; text-align: center; }
+              .header h1 { margin: 0 0 6px; font-size: 20px; font-weight: 800; }
+              .header p { margin: 0; font-size: 12.5px; opacity: 0.92; }
+              .content { padding: 26px 22px; color: #1e293b; line-height: 1.7; }
+              .otp-box { margin: 20px 0; background: #f0fdf4; border: 2px dashed #10b981; border-radius: 16px; padding: 20px; text-align: center; }
+              .otp-code { font-family: 'Courier New', monospace; font-size: 40px; font-weight: 900; letter-spacing: 8px; color: #059669; direction: ltr; display: inline-block; background: #ffffff; padding: 10px 20px; border-radius: 12px; border: 1px solid #bbf7d0; }
+              .meta { background: #f8fafc; border-radius: 12px; padding: 12px 16px; font-size: 13px; border: 1px solid #e2e8f0; }
+              .footer { background: #f8fafc; padding: 14px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+            </style>
+          </head>
+          <body>
+            <div class="card">
+              <div class="header">
+                <h1>حالات طب الأسنان • Halat Dental</h1>
+                <p>تأكيد البريد الإلكتروني لإنشاء حساب جديد</p>
+              </div>
+              <div class="content">
+                <p style="margin:0;font-size:14px;font-weight:700;">مرحباً بك،</p>
+                <p style="margin:8px 0 0;font-size:13px;color:#475569;">أدخل رمز التحقق المكوّن من 6 أرقام أدناه لإكمال إنشاء حسابك في المنظومة:</p>
+                <div class="otp-box">
+                  <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:8px;">رمز التحقق (OTP Code)</div>
+                  <div class="otp-code">${otp}</div>
+                  <div style="font-size:11px;color:#64748b;margin-top:8px;">صالح لمدة 10 دقائق فقط</div>
+                </div>
+                <div class="meta">
+                  <div><strong>الكلية المختارة:</strong> ${safeCollege}</div>
+                  <div style="margin-top:4px;"><strong>نوع الحساب:</strong> ${roleLabel}</div>
+                  <div style="margin-top:4px;"><strong>البريد الإلكتروني:</strong> <span dir="ltr">${email}</span></div>
+                </div>
+              </div>
+              <div class="footer">halatdental.com • منظومة حالات طب الأسنان</div>
+            </div>
+          </body>
+          </html>
+        `
+      };
+    } else if (isForgotPassword) {
       // High-Priority Google Security Prompt & Recovery Template
       mailOptions = {
         from: `"أمان المنظومة • عمادة الكلية" <${SMTP_USER}>`,

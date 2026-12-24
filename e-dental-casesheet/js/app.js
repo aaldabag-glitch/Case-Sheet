@@ -241,7 +241,11 @@ document.addEventListener('DOMContentLoaded', () => {
   window.handleStudentLogout = function() {
     safeSessionStorage.removeItem('cosmo_dental_college_session');
     safeStorage.removeItem('cosmo_dental_college_session');
-    window.location.href = 'college-portal.html';
+    const isMainWebDomain = location.hostname.indexOf('halatdental.com') !== -1 &&
+      typeof window.Capacitor === 'undefined' &&
+      typeof window.AndroidNativeNfc === 'undefined' &&
+      !/; wv\)/i.test(navigator.userAgent || '');
+    window.location.href = isMainWebDomain ? 'auth-portal.html' : 'college-portal.html';
   };
 
   function populateSupervisorsDropdown(activeStudent, erpInstructors, targetDeptId) {
