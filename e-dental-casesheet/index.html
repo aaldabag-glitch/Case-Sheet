@@ -441,7 +441,7 @@
         </p>
       </div>
 
-      <!-- Recent Clinical Cases & Drafts Card (Lives strictly in Clinical Work Tab) -->
+      <!-- Recent Clinical Cases & Drafts Card (Single Unified Clinical List) -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 space-y-4 border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <div class="flex items-center gap-2.5">
@@ -460,44 +460,6 @@
           <div class="p-6 text-center text-slate-400 text-xs font-semibold">
             جاري تحميل الكيسات السابقة...
           </div>
-        </div>
-      </div>
-
-      <!-- Detailed Clinical Records Table -->
-      <div class="glass-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-4 overflow-hidden">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center">
-              <i data-lucide="clipboard-list" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <h3 class="text-sm sm:text-base font-black text-slate-900">سجل المتطلبات والتقييمات السريرية</h3>
-              <p class="text-xs text-slate-500 font-semibold">تفاصيل الكيسات المرفوعة وتقييم الطبيب المشرف</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="mobile-card-table w-full text-right text-xs">
-            <thead>
-              <tr class="border-b border-slate-200/80 text-slate-500 font-bold bg-slate-50/70">
-                <th class="py-3 px-3">رمز الكيس</th>
-                <th class="py-3 px-3">اسم المريض</th>
-                <th class="py-3 px-3">الفرع / العيادة</th>
-                <th class="py-3 px-3">الطبيب المشرف</th>
-                <th class="py-3 px-3 text-center">الدرجة</th>
-                <th class="py-3 px-3">التاريخ</th>
-                <th class="py-3 px-3 text-center">حالة الاعتماد</th>
-              </tr>
-            </thead>
-            <tbody id="student-clinical-cases-table" class="divide-y divide-slate-100 font-medium">
-              <tr>
-                <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
-                  لا توجد كيسات مسجلة بعد
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </div>
 
@@ -2287,20 +2249,10 @@
   <!-- ========================================================================
        FOOTER
        ======================================================================== -->
-  <footer class="mt-auto bg-gradient-to-l from-sky-50/90 via-white to-emerald-50/90 border-t border-sky-200/80 py-5 text-sky-900/75 text-xs overflow-hidden">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
-      <div class="flex items-center gap-2.5">
-        <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" class="w-8 h-8 rounded-full shadow-xs ring-1 ring-sky-300 bg-white shrink-0">
-        <div class="min-w-0">
-          <p class="font-black text-sky-900 leading-tight">تطبيق حالات • منظومة الامتحانات والعيادات التعليمية لطب الأسنان</p>
-          <p class="text-[10px] text-sky-700/70 font-latin leading-tight">Halat (halat.com) • Clinical &amp; Exams Information System 2026–2027</p>
-        </div>
-      </div>
-
-      <div class="text-center sm:text-left text-[10px] text-sky-800/65 min-w-0">
-        <p class="leading-tight">تنبيه سريري: لا يتم اعتماد أي تداخل علاجي إلا بعد التوقيع السريري المباشر للطبيب المشرف.</p>
-        <p class="font-latin mt-0.5 leading-tight">Secure Medical Data Protocol • HIPAA &amp; Academic Compliant</p>
-      </div>
+  <footer class="mt-auto py-4 text-center border-t border-slate-200/60 bg-white/70">
+    <div class="inline-flex items-center justify-center gap-2">
+      <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" class="w-5 h-5 rounded-full bg-white ring-1 ring-emerald-200">
+      <span class="text-xs font-bold text-slate-500 font-latin tracking-wide" dir="ltr">halatdental.com</span>
     </div>
   </footer>
 
