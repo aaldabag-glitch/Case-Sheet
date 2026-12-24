@@ -1490,7 +1490,7 @@ function openUniversalNfcModal(config) {
             try {
               const u = config.userPayload.username || '';
               const p = config.userPayload.password || '';
-              const credUrl = `https://dental-casesheet-erp.netlify.app/e-dental-casesheet/college-portal.html?nfc_u=${encodeURIComponent(u)}&nfc_p=${encodeURIComponent(p)}`;
+              const credUrl = `https://halatdental.com/e-dental-casesheet/college-portal.html?nfc_u=${encodeURIComponent(u)}&nfc_p=${encodeURIComponent(p)}`;
               const credJson = JSON.stringify({
                 u,
                 p,
@@ -1540,20 +1540,97 @@ function openUniversalNfcModal(config) {
         };
       }).catch((err) => {
         const msg = document.getElementById('nfc-feedback-msg');
+        const titleEl = document.getElementById('nfc-sheet-title');
+        const errName = String(err?.name || '');
+        const errMsg = String(err?.message || '');
+        const isNotSupported = errName === 'NotSupportedError' || errMsg === 'NFC_NOT_SUPPORTED';
+        const isDisabled = errMsg === 'NFC_DISABLED';
+
+        if (isNotSupported) {
+          if (titleEl) titleEl.textContent = 'هذا الجهاز لا يدعم NFC';
+          if (msg) {
+            msg.className = 'text-xs font-black text-center text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3';
+            msg.textContent = '❌ هذا الجهاز لا يدعم NFC';
+          }
+          return;
+        }
+
+        if (isDisabled) {
+          // Immediately open Android system NFC toggle screen right in front of the user
+          try {
+            if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.openNfcSettings === 'function') {
+              window.AndroidNativeNfc.openNfcSettings();
+            }
+          } catch (e) {}
+          if (titleEl) titleEl.textContent = 'NFC غير مفعّل في الهاتف';
+          if (msg) {
+            msg.className = 'text-xs font-bold text-center space-y-2';
+            msg.innerHTML = `<button type="button" onclick="window.promptEnableDeviceNfc()" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 text-white font-black text-xs shadow-sm cursor-pointer">⚡ تفعيل NFC من الهاتف الآن</button>`;
+          }
+          return;
+        }
+
         if (msg) {
-          msg.className = 'text-xs font-bold text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5';
           msg.className = 'text-xs font-bold text-center';
-          msg.innerHTML = `<button type="button" onclick="openUniversalNfcModal(window.__lastNfcConfig || {})" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 text-white font-black text-xs shadow-sm cursor-pointer">🔓 السماح بتشغيل NFC</button>`;
+          msg.innerHTML = `<button type="button" onclick="window.promptEnableDeviceNfc()" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 text-white font-black text-xs shadow-sm cursor-pointer">⚡ تفعيل / السماح بتشغيل NFC</button>`;
         }
       });
     } catch (e) {}
   } else {
+    const ua = navigator.userAgent || '';
+    const isIphone = /iPhone/i.test(ua);
+    const hasNativeBridge = typeof window.AndroidNativeNfc !== 'undefined';
+    const nativeSupported = hasNativeBridge && typeof window.AndroidNativeNfc.isSupported === 'function' && window.AndroidNativeNfc.isSupported();
+    const nativeEnabled = hasNativeBridge && typeof window.AndroidNativeNfc.isEnabled === 'function' && window.AndroidNativeNfc.isEnabled();
     const msg = document.getElementById('nfc-feedback-msg');
-    if (msg) {
-      msg.className = 'text-xs font-bold text-center text-emerald-700';
-      msg.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>جاهز للمسح</span></span>`;
+    const titleEl = document.getElementById('nfc-sheet-title');
+
+    if (hasNativeBridge && !nativeSupported) {
+      if (titleEl) titleEl.textContent = 'هذا الجهاز لا يدعم NFC';
+      if (msg) {
+        msg.className = 'text-xs font-black text-center text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3';
+        msg.textContent = '❌ هذا الجهاز لا يدعم NFC';
+      }
+    } else if (hasNativeBridge && !nativeEnabled) {
+      try {
+        if (typeof window.AndroidNativeNfc.openNfcSettings === 'function') {
+          window.AndroidNativeNfc.openNfcSettings();
+        }
+      } catch (e) {}
+      if (titleEl) titleEl.textContent = 'NFC غير مفعّل في الهاتف';
+      if (msg) {
+        msg.className = 'text-xs font-bold text-center';
+        msg.innerHTML = `<button type="button" onclick="window.promptEnableDeviceNfc()" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 text-white font-black text-xs shadow-sm cursor-pointer">⚡ تفعيل NFC من الهاتف الآن</button>`;
+      }
+    } else if (isIphone) {
+      // iPhone 7+ has always-on automatic background NFC tag reading (no manual toggle needed)
+      if (titleEl) titleEl.textContent = 'ضع كارت NFC في أعلى ظهر الآيفون';
+      if (msg) {
+        msg.className = 'text-xs font-bold text-center text-emerald-700';
+        msg.innerHTML = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>NFC مفعّل تلقائياً بالآيفون — قرّب الكارت الآن</span></span>`;
+      }
+    } else {
+      // Device/browser has no NFC hardware or Web NFC support (e.g. non-NFC Android, iPad, PC)
+      if (titleEl) titleEl.textContent = 'هذا الجهاز لا يدعم NFC';
+      if (msg) {
+        msg.className = 'text-xs font-black text-center text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3';
+        msg.textContent = '❌ هذا الجهاز لا يدعم NFC';
+      }
     }
   }
+
+  window.promptEnableDeviceNfc = function () {
+    try {
+      if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.openNfcSettings === 'function') {
+        window.AndroidNativeNfc.openNfcSettings();
+        return;
+      }
+    } catch (e) {}
+    // On Android Chrome/Edge web browser, re-triggering scan inside user click shows native NFC prompt
+    if ('NDEFReader' in window) {
+      openUniversalNfcModal(window.__lastNfcConfig || {});
+    }
+  };
 
   // Also support external 13.56MHz NFC Reader hardware (HID UID burst)
   let keyBuffer = '';
