@@ -899,14 +899,32 @@
             </td>
             <td class="font-bold bg-slate-100 text-center">Social History:</td>
             <td>
-              <select id="social-history" class="select-clean">
-                <option selected>Non-smoker / No alcohol</option>
-                <option>Light Cigarette Smoker</option>
-                <option>Moderate to Heavy Smoker</option>
-                <option>Shisha / Hookah Smoker</option>
-                <option>Ex-smoker (Quit > 1 year)</option>
-                <option>Occasional Alcohol Consumer</option>
-              </select>
+              <input type="hidden" id="social-history" value="Non-smoker / No alcohol">
+              <div class="flex flex-wrap gap-1.5 text-[11px] py-1">
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Non-smoker / No alcohol" checked onchange="window.updateOsSocialHistory(this)"> Non-smoker / No alcohol</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Light Cigarette Smoker (< 10/day)" onchange="window.updateOsSocialHistory(this)"> Light Cigarette Smoker</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Moderate to Heavy Smoker (≥ 10/day)" onchange="window.updateOsSocialHistory(this)"> Moderate/Heavy Smoker</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Shisha / Hookah Smoker" onchange="window.updateOsSocialHistory(this)"> Shisha / Hookah</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Vape / E-Cigarette User" onchange="window.updateOsSocialHistory(this)"> Vape / E-Cig</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Ex-smoker (Quit > 1 year)" onchange="window.updateOsSocialHistory(this)"> Ex-smoker</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Occasional Alcohol Consumer" onchange="window.updateOsSocialHistory(this)"> Occasional Alcohol</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Regular / Heavy Alcohol Consumer" onchange="window.updateOsSocialHistory(this)"> Regular/Heavy Alcohol</label>
+                <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="os-soc-chk" value="Smokeless Tobacco / Betel Nut" onchange="window.updateOsSocialHistory(this)"> Smokeless Tobacco</label>
+              </div>
+              <script>
+                window.updateOsSocialHistory = function(changedEl) {
+                  const NONE_VAL = 'Non-smoker / No alcohol';
+                  const checks = Array.from(document.querySelectorAll('.os-soc-chk'));
+                  if (changedEl && changedEl.checked) {
+                    if (changedEl.value === NONE_VAL) checks.forEach(c => { if (c.value !== NONE_VAL) c.checked = false; });
+                    else checks.forEach(c => { if (c.value === NONE_VAL) c.checked = false; });
+                  }
+                  let sel = checks.filter(c => c.checked).map(c => c.value);
+                  if (!sel.length) { const n = checks.find(c => c.value === NONE_VAL); if (n) n.checked = true; sel = [NONE_VAL]; }
+                  const h = document.getElementById('social-history');
+                  if (h) h.value = sel.join(', ');
+                };
+              </script>
             </td>
           </tr>
         </tbody>
