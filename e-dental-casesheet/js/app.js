@@ -332,20 +332,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Populate Dropdown 1: Main Departments (Clean English)
   function populateDeptDropdown() {
-    deptSelect.innerHTML = '<option value="" disabled selected>-- Select Academic Department --</option>';
+    deptSelect.innerHTML = '<option value="" disabled selected>Select Academic Department</option>';
     DENTAL_DEPARTMENTS.forEach(dept => {
       const option = document.createElement('option');
       option.value = dept.id;
-      const enName = (dept.nameEn || dept.nameAr || '').trim();
-      const hasCode = dept.code && enName.toUpperCase().includes(dept.code.toUpperCase());
-      option.textContent = hasCode ? enName : `${enName} (${dept.code})`;
+      option.textContent = (dept.nameEn || dept.nameAr || '').trim();
       deptSelect.appendChild(option);
     });
   }
 
   // Populate Dropdown 2: Case Sheets dynamically based on Dept selection (Clean English)
   function updateSheetDropdown(deptId) {
-    sheetSelect.innerHTML = '<option value="" disabled selected>-- Select Case Sheet --</option>';
+    sheetSelect.innerHTML = '<option value="" disabled selected>Select Case Sheet</option>';
     
     if (!deptId) {
       sheetSelect.disabled = true;
@@ -1283,8 +1281,8 @@ document.addEventListener('DOMContentLoaded', () => {
       patientAge = document.getElementById('aq-age')?.value || '25';
       patientSex = document.getElementById('aq-sex')?.value || 'M';
       patientPhone = document.getElementById('aq-phone')?.value || '';
-      chiefComplaint = document.getElementById('aq-cc')?.value || '';
-      chiefComplaintNotes = document.getElementById('aq-cc-notes')?.value || '';
+      chiefComplaint = getSelectedChiefComplaint();
+      chiefComplaintNotes = document.getElementById('aq-cc-text')?.value || document.getElementById('aq-cc-notes')?.value || '';
 
       hpiData = {
         site: document.getElementById('aq-hpi-site')?.value || '',
@@ -1557,9 +1555,9 @@ document.addEventListener('DOMContentLoaded', () => {
           patientAge: document.getElementById('aq-age')?.value || '',
           patientSex: document.getElementById('aq-sex')?.value || '',
           patientPhone: document.getElementById('aq-phone')?.value || '',
-          patientOccupation: document.getElementById('aq-occ')?.value || '',
+          patientOccupation: getSelectedOccupation(),
           patientAddress: document.getElementById('aq-address')?.value || '',
-          chiefComplaint: document.getElementById('aq-cc')?.value || '',
+          chiefComplaint: getSelectedChiefComplaint(),
           chiefComplaintNotes: document.getElementById('aq-cc-text')?.value || document.getElementById('aq-cc-notes')?.value || '',
           painStatus: document.getElementById('aq-pain-status')?.value || 'pain',
           hpi: {
@@ -1735,9 +1733,59 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ========================================================================
+  // SMART "OTHER" CUSTOM INPUT HELPERS (OCCUPATION & CHIEF COMPLAINT)
+  // ========================================================================
+  function getSelectedOccupation() {
+    const sel = document.getElementById('aq-occ')?.value || '';
+    if (sel === 'Other') {
+      const custom = document.getElementById('aq-occ-other')?.value?.trim() || '';
+      return custom || 'Other';
+    }
+    return sel;
+  }
+
+  function getSelectedChiefComplaint() {
+    const sel = document.getElementById('aq-cc')?.value || '';
+    if (sel === 'Other') {
+      const custom = document.getElementById('aq-cc-other')?.value?.trim() || '';
+      return custom || 'Other';
+    }
+    return sel;
+  }
+
+  function setupCustomOtherFields() {
+    const pairs = [
+      { selectId: 'aq-occ', inputId: 'aq-occ-other' },
+      { selectId: 'aq-cc', inputId: 'aq-cc-other' }
+    ];
+
+    pairs.forEach(({ selectId, inputId }) => {
+      const selectEl = document.getElementById(selectId);
+      const inputEl = document.getElementById(inputId);
+      if (!selectEl || !inputEl) return;
+
+      const syncVisibility = (shouldFocus = false) => {
+        const isOther = selectEl.value === 'Other';
+        inputEl.classList.toggle('hidden', !isOther);
+        if (isOther && shouldFocus) {
+          inputEl.focus();
+        }
+      };
+
+      if (!selectEl.dataset.otherBound) {
+        selectEl.dataset.otherBound = 'true';
+        selectEl.addEventListener('change', () => syncVisibility(true));
+      }
+
+      syncVisibility(false);
+    });
+  }
+
+  // ========================================================================
   // SMART CHIEF COMPLAINT & H.P.I PAIN CONTROLLER (ELECTIVE / NO PAIN LOGIC)
   // ========================================================================
   function setupHpiPainController() {
+    setupCustomOtherFields();
     const aqCc = document.getElementById('aq-cc');
     const aqCcText = document.getElementById('aq-cc-text');
     const painStatusSelect = document.getElementById('aq-pain-status');
@@ -2351,38 +2399,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (e) {}
 
-    // Also include graded clinical cases from ERP DB as clinical assessments!
-    let clinicalEvaluations = [];
-    try {
-      const rawDb = safeStorage.getItem('cosmo_dental_college_erp_v3');
-      if (rawDb) {
-        const db = JSON.parse(rawDb);
-        if (db && Array.isArray(db.cases)) {
-          clinicalEvaluations = db.cases
-            .filter(c => {
-              const mine = (c.studentId === student.id) || (c.studentUsername === student.username);
-              const markVal = (c.assignedMark && c.assignedMark !== '-' && c.assignedMark !== 'Pending') ? parseFloat(c.assignedMark) : parseFloat(c.score);
-              return mine && !isNaN(markVal);
-            })
-            .map(c => {
-              const markVal = (c.assignedMark && c.assignedMark !== '-' && c.assignedMark !== 'Pending') ? parseFloat(c.assignedMark) : parseFloat(c.score);
-              return {
-                id: c.id,
-                examTitle: `تقييم سريري: ${c.patientName || ''} — ${c.type || c.sheetTitle || c.deptName || 'حالة علاجية'}`,
-                examType: 'تقييم عملي سريري',
-                subject: c.deptName || c.department || 'العيادات التعليمية',
-                earnedScore: markVal,
-                totalScore: 10,
-                percentage: Math.round((markVal / 10) * 100),
-                submittedAt: c.evaluatedAt || c.createdAt || c.date || new Date().toISOString(),
-                isClinicalCase: true
-              };
-            });
-        }
-      }
-    } catch (e) {}
-
-    const allRecords = [...submissions, ...clinicalEvaluations].sort((a, b) => {
+    // Exams & Quizzes ONLY (Clinical cases live exclusively in the Clinical Work tab!)
+    const allRecords = [...submissions].sort((a, b) => {
       const ta = new Date(a.submittedAt || 0).getTime();
       const tb = new Date(b.submittedAt || 0).getTime();
       return tb - ta;
@@ -2392,7 +2410,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tbody.innerHTML = `
         <tr>
           <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
-            لا توجد امتحانات، كويزات، أو تقييمات سريرية سابقة مسجلة في سجلك حتى الآن.
+            لا توجد امتحانات أو كويزات سابقة مسجلة في سجلك حتى الآن.
           </td>
         </tr>
       `;

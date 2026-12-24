@@ -326,9 +326,9 @@
             <select 
               id="dept-select" 
               dir="ltr"
-              class="w-full p-3.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200/90 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 rounded-2xl text-xs sm:text-sm font-bold font-latin text-slate-800 transition-all cursor-pointer focus:outline-none"
+              class="w-full py-3.5 pl-3.5 pr-9 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200/90 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 rounded-2xl text-xs sm:text-sm font-bold font-latin text-slate-800 transition-all cursor-pointer focus:outline-none"
             >
-              <option value="" disabled selected>-- Select Academic Department --</option>
+              <option value="" disabled selected>Select Academic Department</option>
             </select>
           </div>
 
@@ -338,9 +338,9 @@
               id="sheet-select" 
               dir="ltr"
               disabled 
-              class="w-full p-3.5 bg-slate-50 border border-slate-200/90 rounded-2xl text-xs sm:text-sm font-bold font-latin text-slate-800 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none"
+              class="w-full py-3.5 pl-3.5 pr-9 bg-slate-50 border border-slate-200/90 rounded-2xl text-xs sm:text-sm font-bold font-latin text-slate-800 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none"
             >
-              <option value="" disabled selected>-- Select Case Sheet --</option>
+              <option value="" disabled selected>Select Case Sheet</option>
             </select>
           </div>
 
@@ -357,36 +357,6 @@
           </button>
         </div>
 
-      </div>
-
-      <!-- Recent Cases & Drafts Card -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 space-y-4 border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-teal-700 flex items-center justify-center shrink-0">
-              <i data-lucide="folder-clock" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <h3 class="text-sm sm:text-base font-black text-slate-900">الكيسات السابقة</h3>
-              <p class="text-[11px] sm:text-xs text-slate-500 font-medium">متابعة حالة الاعتماد والدرجات</p>
-            </div>
-          </div>
-          <button 
-            type="button" 
-            onclick="switchStudentTab('clinical')" 
-            class="text-xs font-bold text-teal-700 hover:text-teal-900 flex items-center gap-1 transition-colors cursor-pointer"
-          >
-            <span>عرض السجل الكامل</span>
-            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-
-        <div id="student-recent-cases-list" class="space-y-2.5">
-          <!-- Populated dynamically via JS -->
-          <div class="p-6 text-center text-slate-400 text-xs font-semibold">
-            جاري تحميل الكيسات السابقة...
-          </div>
-        </div>
       </div>
 
     </div>
@@ -471,6 +441,28 @@
         </p>
       </div>
 
+      <!-- Recent Clinical Cases & Drafts Card (Lives strictly in Clinical Work Tab) -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 space-y-4 border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 text-teal-700 flex items-center justify-center shrink-0">
+              <i data-lucide="folder-clock" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">الكيسات السابقة ومرضى التدريب السريري</h3>
+              <p class="text-[11px] sm:text-xs text-slate-500 font-medium">استعراض الحالات السريرية ومتابعة حالة الاعتماد والدرجات</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="student-recent-cases-list" class="space-y-2.5">
+          <!-- Populated dynamically via JS -->
+          <div class="p-6 text-center text-slate-400 text-xs font-semibold">
+            جاري تحميل الكيسات السابقة...
+          </div>
+        </div>
+      </div>
+
       <!-- Detailed Clinical Records Table -->
       <div class="glass-card rounded-2xl sm:rounded-[28px] p-4 sm:p-6 space-y-4 overflow-hidden">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -553,8 +545,8 @@
               <i data-lucide="award" class="w-5 h-5"></i>
             </div>
             <div>
-              <h3 class="text-sm sm:text-base font-black text-slate-900">سجل الدرجات والتقييمات السابقة</h3>
-              <p class="text-xs text-slate-500 font-semibold">كافة الامتحانات والكويزات والتقييمات العملية التي تم تسليمها وتصحيحها</p>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">سجل درجات الامتحانات والكويزات</h3>
+              <p class="text-xs text-slate-500 font-semibold">كافة الامتحانات والكويزات الإلكترونية التي تم تسليمها وتصحيحها فقط</p>
             </div>
           </div>
         </div>
@@ -2399,7 +2391,7 @@
   <script src="js/hard-tissue-charting.js?v=20261210_tablet1"></script>
   <script src="js/diagnosis-engine.js?v=20261224_dx2"></script>
   <script src="js/prescription-engine.js?v=20261210_rx1"></script>
-  <script src="js/app.js?v=20261224_en3"></script>
+  <script src="js/app.js?v=20261224_sep1"></script>
   <script src="js/mcq-exam-system.js?v=20261217_grades2"></script>
   <script src="js/settings-drawer.js?v=20261223_gp1"></script>
   <script>
