@@ -61,4 +61,9 @@
   to = "/.netlify/functions/applications?type=login_logs"
   status = 200
 
+[[redirects]]
+  from = "/api/owner-vault"
+  to = "/.netlify/functions/owner-vault"
+  status = 200
+
 
