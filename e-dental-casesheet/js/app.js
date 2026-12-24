@@ -330,20 +330,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Populate Dropdown 1: Main Departments
+  // Populate Dropdown 1: Main Departments (Clean English)
   function populateDeptDropdown() {
-    deptSelect.innerHTML = '<option value="" disabled selected>-- اختر الفرع الأكاديمي الرئيسي ▼ --</option>';
+    deptSelect.innerHTML = '<option value="" disabled selected>-- Select Academic Department --</option>';
     DENTAL_DEPARTMENTS.forEach(dept => {
       const option = document.createElement('option');
       option.value = dept.id;
-      option.textContent = `${dept.nameAr} (${dept.code})`;
+      const enName = (dept.nameEn || dept.nameAr || '').trim();
+      const hasCode = dept.code && enName.toUpperCase().includes(dept.code.toUpperCase());
+      option.textContent = hasCode ? enName : `${enName} (${dept.code})`;
       deptSelect.appendChild(option);
     });
   }
 
-  // Populate Dropdown 2: Case Sheets dynamically based on Dept selection
+  // Populate Dropdown 2: Case Sheets dynamically based on Dept selection (Clean English)
   function updateSheetDropdown(deptId) {
-    sheetSelect.innerHTML = '<option value="" disabled selected>-- اختر الكيس شيت المطلوب ▼ --</option>';
+    sheetSelect.innerHTML = '<option value="" disabled selected>-- Select Case Sheet --</option>';
     
     if (!deptId) {
       sheetSelect.disabled = true;
@@ -358,7 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dept.caseSheets.forEach(sheet => {
       const option = document.createElement('option');
       option.value = sheet.id;
-      option.textContent = `${sheet.titleAr} [${sheet.code}] - ${sheet.titleEn}`;
+      option.textContent = `${sheet.titleEn || sheet.titleAr} [${sheet.code}]`;
       sheetSelect.appendChild(option);
     });
 
