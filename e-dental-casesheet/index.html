@@ -1229,7 +1229,7 @@
                     </div>
 
                     <div class="bg-white p-2 rounded border border-slate-300">
-                      <span class="font-bold text-[#0f2d59] block mb-1">Blood Pressure (Blood Pressure):</span>
+                      <span class="font-bold text-[#0f2d59] block mb-1">Blood Pressure:</span>
                       <select id="aq-bp" class="w-full p-1 bg-sky-50 border border-sky-300 rounded text-xs font-bold text-sky-900 mb-1">
                         <option selected>Normal (< 120 / < 80 mmHg)</option>
                         <option>Elevated (120–129 / < 80 mmHg)</option>
@@ -1246,16 +1246,89 @@
                       </div>
                     </div>
 
-                    <div class="bg-white p-2 rounded border border-slate-300">
-                      <span class="font-bold text-[#0f2d59] block mb-1">Family History:</span>
-                      <select id="aq-fam" class="w-full p-1 bg-slate-50 border border-slate-300 rounded text-xs">
-                        <option selected>Non-contributory</option>
-                        <option>Family History of Hypertension & Stroke</option>
-                        <option>Family History of Diabetes Mellitus</option>
-                        <option>Family History of Bleeding / Hemophilia</option>
-                        <option>Family History of Cardiac Disease</option>
-                        <option>Family History of Malignancy</option>
-                      </select>
+                    <div class="bg-white p-2 rounded border border-slate-300" id="aq-fam-container">
+                      <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="font-bold text-[#0f2d59]">Family History (Multi-Select):</span>
+                        <button type="button" id="aq-fam-toggle-btn" onclick="window.toggleAqFamilyHistoryPanel && window.toggleAqFamilyHistoryPanel()" class="no-print px-2 py-0.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded text-[10px] font-bold cursor-pointer">
+                          Select History ▾
+                        </button>
+                      </div>
+                      <input type="hidden" id="aq-fam" value="Non-contributory">
+                      <div id="aq-fam-summary" class="flex flex-wrap gap-1 mb-1">
+                        <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold whitespace-normal break-words">Non-contributory</span>
+                      </div>
+                      <div id="aq-fam-panel" class="hidden no-print mt-2 pt-2 border-t border-slate-200 space-y-1.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                          <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50">
+                            <input type="checkbox" class="aq-fam-chk accent-teal-600" value="Non-contributory" checked onchange="window.updateAqFamilyHistory(this)">
+                            <span class="font-semibold text-slate-800">Non-contributory</span>
+                          </label>
+                          <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer hover:bg-amber-50">
+                            <input type="checkbox" class="aq-fam-chk accent-teal-600" value="Family History of Hypertension & Stroke" onchange="window.updateAqFamilyHistory(this)">
+                            <span class="font-semibold text-slate-800">Family History of Hypertension &amp; Stroke</span>
+                          </label>
+                          <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer hover:bg-amber-50">
+                            <input type="checkbox" class="aq-fam-chk accent-teal-600" value="Family History of Diabetes Mellitus" onchange="window.updateAqFamilyHistory(this)">
+                            <span class="font-semibold text-slate-800">Family History of Diabetes Mellitus</span>
+                          </label>
+                          <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer hover:bg-rose-50">
+                            <input type="checkbox" class="aq-fam-chk accent-teal-600" value="Family History of Bleeding / Hemophilia" onchange="window.updateAqFamilyHistory(this)">
+                            <span class="font-semibold text-slate-800">Family History of Bleeding / Hemophilia</span>
+                          </label>
+                          <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer hover:bg-rose-50">
+                            <input type="checkbox" class="aq-fam-chk accent-teal-600" value="Family History of Cardiac Disease" onchange="window.updateAqFamilyHistory(this)">
+                            <span class="font-semibold text-slate-800">Family History of Cardiac Disease</span>
+                          </label>
+                          <label class="flex items-center gap-1.5 p-1.5 rounded bg-slate-50 border border-slate-200 cursor-pointer hover:bg-amber-50">
+                            <input type="checkbox" class="aq-fam-chk accent-teal-600" value="Family History of Malignancy" onchange="window.updateAqFamilyHistory(this)">
+                            <span class="font-semibold text-slate-800">Family History of Malignancy</span>
+                          </label>
+                        </div>
+                        <div class="flex justify-end pt-1">
+                          <button type="button" onclick="window.toggleAqFamilyHistoryPanel && window.toggleAqFamilyHistoryPanel(false)" class="px-3 py-1 bg-teal-700 hover:bg-teal-800 text-white rounded text-[11px] font-bold cursor-pointer">Done ✓</button>
+                        </div>
+                      </div>
+                      <script>
+                        (function() {
+                          const NONE_VAL = 'Non-contributory';
+                          window.toggleAqFamilyHistoryPanel = function(forceOpen) {
+                            const panel = document.getElementById('aq-fam-panel');
+                            const btn = document.getElementById('aq-fam-toggle-btn');
+                            if (!panel) return;
+                            const willOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
+                            panel.classList.toggle('hidden', !willOpen);
+                            if (btn) btn.textContent = willOpen ? 'Hide ▴' : 'Select History ▾';
+                          };
+                          window.updateAqFamilyHistory = function(changedEl) {
+                            const checks = Array.from(document.querySelectorAll('.aq-fam-chk'));
+                            if (changedEl && changedEl.checked) {
+                              if (changedEl.value === NONE_VAL) {
+                                checks.forEach(c => { if (c.value !== NONE_VAL) c.checked = false; });
+                              } else {
+                                checks.forEach(c => { if (c.value === NONE_VAL) c.checked = false; });
+                              }
+                            }
+                            let selected = checks.filter(c => c.checked).map(c => c.value);
+                            if (selected.length === 0) {
+                              const noneChk = checks.find(c => c.value === NONE_VAL);
+                              if (noneChk) noneChk.checked = true;
+                              selected = [NONE_VAL];
+                            }
+                            const hidden = document.getElementById('aq-fam');
+                            if (hidden) hidden.value = selected.join(', ');
+                            const summary = document.getElementById('aq-fam-summary');
+                            if (summary) {
+                              summary.innerHTML = selected.map(v => {
+                                const isNone = v === NONE_VAL;
+                                const cls = isNone
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-sky-50 text-sky-900 border-sky-300';
+                                return '<span class="px-2 py-0.5 rounded border text-[10px] font-bold whitespace-normal break-words leading-snug ' + cls + '">' + v + '</span>';
+                              }).join('');
+                            }
+                          };
+                        })();
+                      </script>
                     </div>
 
                     <div class="bg-white p-2 rounded border border-slate-300" id="aq-soc-container">
