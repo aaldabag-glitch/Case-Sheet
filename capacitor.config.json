@@ -7,8 +7,6 @@
     "cleartext": false,
     "errorPath": "offline.html",
     "allowNavigation": [
-      "halatdental.com",
-      "*.halatdental.com",
       "dental-casesheet-erp.netlify.app",
       "*.netlify.app"
     ]

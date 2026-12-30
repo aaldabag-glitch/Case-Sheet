@@ -207,6 +207,21 @@
                 </div>
               </div>
             `}
+
+            <!-- Direct "Learn More ->" Official Website Link -->
+            <a
+              href="https://halatdental.com/?web=1"
+              target="_blank"
+              rel="noopener"
+              id="emt-settings-learn-more"
+              style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:${curDark ? '#0c4a6e' : '#ecfdf5'};border:1.5px solid ${curDark ? '#0284c7' : '#a7f3d0'};color:${curDark ? '#e0f2fe' : '#065f46'};text-decoration:none;font-weight:800;font-size:13px;"
+            >
+              <span style="display:flex;align-items:center;gap:8px;">
+                <span>🌐</span>
+                <span>تعرّف أكثر على حالات طب الأسنان</span>
+              </span>
+              <span style="font-size:16px;font-weight:900;">←</span>
+            </a>
           </div>
         </div>
       `;

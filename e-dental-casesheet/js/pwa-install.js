@@ -37,7 +37,17 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      if (isAlreadyInstalled()) {
+        // Inside Google Play / App Store native WebView: purge old Service Workers & stale caches so updates always appear immediately!
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister().catch(() => {}));
+        }).catch(() => {});
+        if (window.caches && window.caches.keys) {
+          caches.keys().then((keys) => keys.forEach((k) => caches.delete(k).catch(() => {}))).catch(() => {});
+        }
+      } else {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
     });
   }
 

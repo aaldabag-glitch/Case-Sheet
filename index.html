@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>حالات طب الأسنان | تطبيق حالات — Halat Dental</title>
-  <meta name="description" content="حالات طب الأسنان (حالات / الحالات / حالات طب الاسنان / حالات اسنان / Halat Dental) — التطبيق الأكاديمي والسريري المتكامل لطلبة وكليات طب الأسنان لإدارة الكيس شيت والامتحانات الإلكترونية عبر بطاقات NFC.">
-  <meta name="keywords" content="حالات طب الأسنان, حالات طب الاسنان, حالات, الحالات, حالات اسنان, حالات أسنان, حلات طب الاسنان, حلات, تطبيق حالات, تطبيق حالات طب الأسنان, تطبيق حالات طب الاسنان, موقع حالات, منصة حالات, حالات لطب الاسنان, حالات لطب الأسنان, برنامج حالات, كيس شيت طب الاسنان, امتحانات طب الاسنان, Halat Dental, Halat, halatdental, halatdental.com, Dental Case Sheet">
+  <title>حالات طب الأسنان | التطبيق السريري والأكاديمي — Halat Dental</title>
+  <meta name="description" content="حالات طب الأسنان (حالات / الحالات / حالات طب الاسنان / Halat Dental) — المنظومة الرقمية المتكاملة لطلبة وتدريسيي وعمادات كليات طب الأسنان لإدارة الكيس شيت السريري والامتحانات الإلكترونية عبر بطاقات NFC.">
+  <meta name="keywords" content="حالات طب الأسنان, حالات طب الاسنان, حالات, الحالات, حالات اسنان, حالات أسنان, حلات طب الاسنان, حلات, تطبيق حالات, تطبيق حالات طب الأسنان, موقع حالات, منصة حالات, كيس شيت طب الاسنان, امتحانات طب الاسنان, Halat Dental, Halat, halatdental.com">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <link rel="canonical" href="https://halatdental.com/">
   <link rel="icon" type="image/png" sizes="192x192" href="https://halatdental.com/favicon.png">
@@ -15,8 +15,8 @@
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="حالات طب الأسنان">
-  <meta property="og:title" content="حالات طب الأسنان | تطبيق حالات — Halat Dental">
-  <meta property="og:description" content="التطبيق المتكامل لكليات وطلبة طب الأسنان: الكيس شيت السريري، الامتحانات الإلكترونية، التقييم المباشر، وبطاقات NFC الذكية.">
+  <meta property="og:title" content="حالات طب الأسنان | Halat Dental">
+  <meta property="og:description" content="التطبيق المتكامل لكليات وطلبة طب الأسنان: الكيس شيت السريري، الامتحانات الإلكترونية، التقييم الفوري، وبطاقات NFC الذكية.">
   <meta property="og:url" content="https://halatdental.com/">
   <meta property="og:image" content="https://halatdental.com/e-dental-casesheet/assets/icon-512.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -38,29 +38,31 @@
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "حالات طب الأسنان",
-      "alternateName": ["حالات", "الحالات", "حالات طب الاسنان", "حالات اسنان", "تطبيق حالات", "تطبيق حالات طب الأسنان", "Halat Dental", "Halat", "halatdental.com"],
+      "alternateName": ["حالات", "الحالات", "حالات طب الاسنان", "تطبيق حالات", "تطبيق حالات طب الأسنان", "Halat Dental", "halatdental.com"],
       "url": "https://halatdental.com/"
     },
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "حالات طب الأسنان",
-      "alternateName": ["حالات", "الحالات", "حالات طب الاسنان", "تطبيق حالات طب الأسنان", "Halat Dental"],
+      "alternateName": ["حالات", "حالات طب الاسنان", "Halat Dental"],
       "url": "https://halatdental.com/",
       "image": "https://halatdental.com/favicon.png",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Android, iOS",
       "inLanguage": ["ar", "en"],
-      "description": "تطبيق حالات طب الأسنان الرسمي لإدارة الكيس شيت السريري والامتحانات الإلكترونية والدرجات لكليات طب الأسنان."
+      "description": "التطبيق الرسمي لكليات طب الأسنان لتوثيق الكيس شيت السريري وإدارة الامتحانات الإلكترونية والدرجات وبطاقات NFC."
     }
   ]
   </script>
 
   <!-- Strict Separation:
-       - halatdental.com (Public Website) stays on this clean Showcase Landing Page (Google Play + App Store buttons only!)
-       - Android Google Play App, iOS App Store App & dental-casesheet-erp.netlify.app open straight into the App Auth Portal -->
+       - halatdental.com (or ?web=1 from Settings "Learn More") ALWAYS displays this clean official website!
+       - Android Google Play App, iOS App Store App & dental-casesheet-erp.netlify.app open straight into auth-portal.html -->
   <script>
     (function () {
+      var search = location.search || '';
+      if (search.indexOf('web=1') !== -1) return;
       var host = (location.hostname || '').toLowerCase();
       var ua = navigator.userAgent || '';
       var isAppRuntime =
@@ -69,18 +71,18 @@
         typeof window.AndroidNativeNfc !== 'undefined' ||
         /; wv\)/i.test(ua) ||
         (/iphone|ipad|ipod/i.test(ua) && !/safari/i.test(ua));
-      var hasNfcParams = location.search.indexOf('nfc_u=') !== -1 || location.search.indexOf('u=') !== -1;
+      var hasNfcParams = search.indexOf('nfc_u=') !== -1 || search.indexOf('u=') !== -1;
 
       if (hasNfcParams) {
-        window.location.replace('e-dental-casesheet/college-portal.html' + location.search + location.hash);
+        window.location.replace('e-dental-casesheet/college-portal.html' + search + location.hash);
       } else if (isAppRuntime) {
-        window.location.replace('e-dental-casesheet/auth-portal.html' + location.search + location.hash);
+        window.location.replace('e-dental-casesheet/auth-portal.html' + search + location.hash);
       }
     })();
   </script>
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;600;700;800&display=swap');
 
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -89,39 +91,31 @@
       max-width: 100vw;
       overflow-x: clip;
       font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f6fbf9;
+      background-color: #ffffff;
       color: #0f172a;
+      scroll-behavior: smooth;
       -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background-image:
-        radial-gradient(ellipse 65% 45% at 85% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 60%),
-        radial-gradient(ellipse 55% 45% at 10% 18%, rgba(14, 165, 233, 0.10) 0%, transparent 58%);
     }
 
     .container {
       width: 100%;
-      max-width: 1040px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 22px;
     }
 
-    /* Header */
+    /* Clean Minimal Header */
     header {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid #f1f5f9;
     }
-    .nav-inner {
-      height: 68px;
+    .nav-bar {
+      height: 66px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -130,104 +124,190 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       text-decoration: none;
       color: inherit;
     }
     .brand img {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       object-fit: cover;
-      background: #fff;
-      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.18);
       border: 1px solid #d1fae5;
+      background: #fff;
     }
-    .brand-title {
-      font-size: 18px;
+    .brand-name {
+      font-size: 17px;
       font-weight: 900;
       color: #0f172a;
       line-height: 1.2;
     }
-    .brand-sub {
+    .brand-en {
       font-size: 11px;
       font-weight: 700;
       color: #059669;
       font-family: 'Inter', sans-serif;
     }
-    .nav-pill {
-      padding: 8px 16px;
+    .nav-cta {
+      padding: 8px 18px;
       border-radius: 999px;
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #065f46;
-      font-size: 12px;
+      background: #059669;
+      color: #ffffff;
+      font-size: 12.5px;
       font-weight: 800;
       text-decoration: none;
-      transition: background 0.2s ease;
+      transition: background 0.2s;
     }
-    .nav-pill:hover { background: #d1fae5; }
+    .nav-cta:hover { background: #047857; }
 
     /* Hero */
     .hero {
-      padding: 64px 0 48px;
+      padding: 60px 0 46px;
       text-align: center;
+      background: radial-gradient(ellipse 75% 65% at 50% 0%, #ecfdf5 0%, #ffffff 72%);
     }
-    .hero-emblem {
-      width: 96px;
-      height: 96px;
-      margin: 0 auto 22px;
-      border-radius: 26px;
-      padding: 6px;
-      background: linear-gradient(145deg, #10b981, #0d9488, #0284c7);
-      box-shadow: 0 20px 40px -12px rgba(5, 150, 105, 0.35);
+    .hero-logo {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 20px;
+      border-radius: 24px;
+      padding: 5px;
+      background: linear-gradient(145deg, #10b981, #0d9488);
+      box-shadow: 0 16px 32px -12px rgba(5, 150, 105, 0.35);
     }
-    .hero-emblem img {
+    .hero-logo img {
       width: 100%;
       height: 100%;
-      border-radius: 20px;
-      object-fit: cover;
-      background: #fff;
-      display: block;
-    }
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 16px;
-      border-radius: 999px;
+      border-radius: 19px;
       background: #ffffff;
-      border: 1px solid #d1fae5;
-      color: #047857;
-      font-size: 12.5px;
-      font-weight: 800;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-      margin-bottom: 18px;
+      object-fit: cover;
+      display: block;
     }
     .hero h1 {
       margin: 0 auto 14px;
-      max-width: 720px;
-      font-size: clamp(28px, 5vw, 46px);
+      font-size: clamp(28px, 5vw, 44px);
       font-weight: 900;
-      line-height: 1.25;
       color: #0f172a;
-      letter-spacing: -0.02em;
+      line-height: 1.28;
     }
-    .hero h1 span {
-      background: linear-gradient(90deg, #059669, #0d9488, #0284c7);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero-desc {
-      margin: 0 auto 30px;
-      max-width: 640px;
-      font-size: clamp(14.5px, 2.2vw, 17px);
+    .hero h1 span { color: #059669; }
+    .hero-lead {
+      margin: 0 auto 28px;
+      max-width: 660px;
+      font-size: clamp(15px, 2.2vw, 17.5px);
       font-weight: 600;
-      line-height: 1.85;
       color: #475569;
+      line-height: 1.9;
     }
 
-    /* Store Buttons */
+    /* Clean Content Blocks */
+    .section {
+      padding: 44px 0;
+      border-top: 1px solid #f1f5f9;
+    }
+    .section-soft {
+      background: #f8fafc;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #059669;
+      margin-bottom: 6px;
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: clamp(21px, 3.2vw, 28px);
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .prose {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1.95;
+    }
+
+    /* Simple Clean Cards */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .simple-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 22px 20px;
+    }
+    .simple-card h3 {
+      margin: 0 0 8px;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .simple-card p {
+      margin: 0;
+      font-size: 13.8px;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.85;
+    }
+
+    /* 3 Simple Steps */
+    .steps-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .step-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      color: #059669;
+      font-weight: 900;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      font-family: 'Inter', sans-serif;
+    }
+    .step-item h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 800; color: #0f172a; }
+    .step-item p { margin: 0; font-size: 13.5px; font-weight: 600; color: #64748b; line-height: 1.8; }
+
+    /* Download CTA Section */
+    .download-box {
+      background: linear-gradient(145deg, #f0fdf4 0%, #f0f9ff 100%);
+      border: 1.5px solid #bbf7d0;
+      border-radius: 26px;
+      padding: 36px 24px;
+      text-align: center;
+    }
+    .download-box h2 { margin: 0 0 10px; }
+    .download-box p {
+      margin: 0 auto 24px;
+      max-width: 580px;
+      font-size: 14.8px;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1.85;
+    }
+
     .store-buttons {
       display: flex;
       flex-wrap: wrap;
@@ -242,148 +322,34 @@
       gap: 12px;
       min-width: 224px;
       padding: 13px 24px;
-      border-radius: 18px;
+      border-radius: 16px;
       text-decoration: none;
       cursor: pointer;
-      border: 1.5px solid transparent;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      border: none;
+      font-family: inherit;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .store-btn:hover {
-      transform: translateY(-2px);
-    }
-    .store-btn:active {
-      transform: scale(0.98);
-    }
-    .store-btn-play {
-      background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+    .store-btn:hover { transform: translateY(-2px); }
+    .store-btn:active { transform: scale(0.98); }
+    .store-play {
+      background: #059669;
       color: #ffffff;
-      box-shadow: 0 12px 28px -8px rgba(5, 150, 105, 0.45);
+      box-shadow: 0 10px 24px -8px rgba(5, 150, 105, 0.45);
     }
-    .store-btn-play:hover {
-      box-shadow: 0 16px 32px -8px rgba(5, 150, 105, 0.55);
-    }
-    .store-btn-apple {
+    .store-apple {
       background: #0f172a;
       color: #ffffff;
-      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.35);
     }
-    .store-btn-apple:hover {
-      background: #1e293b;
-    }
-    .store-btn-text {
-      text-align: right;
-      line-height: 1.25;
-    }
-    .store-btn-small {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      opacity: 0.88;
-    }
-    .store-btn-big {
-      display: block;
-      font-size: 16px;
-      font-weight: 800;
-      font-family: 'Inter', 'Cairo', sans-serif;
-    }
-
-    /* Section */
-    .section {
-      padding: 36px 0 48px;
-    }
-    .section-head {
-      text-align: center;
-      margin-bottom: 28px;
-    }
-    .section-head h2 {
-      margin: 0 0 8px;
-      font-size: clamp(22px, 3.5vw, 30px);
-      font-weight: 900;
-      color: #0f172a;
-    }
-    .section-head p {
-      margin: 0 auto;
-      max-width: 560px;
-      font-size: 14.5px;
-      font-weight: 600;
-      color: #64748b;
-      line-height: 1.7;
-    }
-
-    /* Feature Cards */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 18px;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 24px;
-      padding: 24px 22px;
-      box-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.08);
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .card:hover {
-      transform: translateY(-3px);
-      border-color: #99f6e4;
-    }
-    .card-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      margin-bottom: 14px;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-    }
-    .card h3 {
-      margin: 0 0 8px;
-      font-size: 16.5px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-    .card p {
-      margin: 0;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #64748b;
-      line-height: 1.75;
-    }
-
-    /* About Box */
-    .about-box {
-      background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
-      border: 1px solid #ccfbf1;
-      border-radius: 28px;
-      padding: 32px 26px;
-      text-align: center;
-      box-shadow: 0 16px 38px -18px rgba(13, 148, 136, 0.18);
-    }
-    .about-box h2 {
-      margin: 0 0 10px;
-      font-size: clamp(20px, 3vw, 26px);
-      font-weight: 900;
-      color: #0f172a;
-    }
-    .about-box p {
-      margin: 0 auto 24px;
-      max-width: 680px;
-      font-size: 14.5px;
-      font-weight: 600;
-      color: #475569;
-      line-height: 1.85;
-    }
+    .store-btn-text { text-align: right; line-height: 1.25; }
+    .store-small { display: block; font-size: 11px; font-weight: 600; opacity: 0.88; }
+    .store-big { display: block; font-size: 16px; font-weight: 800; font-family: 'Inter', 'Cairo', sans-serif; }
 
     /* Footer */
     footer {
-      margin-top: auto;
+      border-top: 1px solid #f1f5f9;
+      padding: 24px 0;
       background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      padding: 22px 0;
     }
     .footer-inner {
       display: flex;
@@ -395,25 +361,17 @@
       font-weight: 700;
       color: #64748b;
     }
-    .footer-links {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-    .footer-links a {
-      color: #0d9488;
-      text-decoration: none;
-      font-weight: 700;
-    }
+    .footer-links { display: flex; gap: 18px; }
+    .footer-links a { color: #059669; text-decoration: none; font-weight: 700; }
     .footer-links a:hover { text-decoration: underline; }
 
-    /* App Store Notice Modal */
+    /* App Store Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(6px);
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(5px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -422,20 +380,19 @@
     .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 370px;
       background: #ffffff;
-      border-radius: 26px;
-      padding: 28px 24px;
+      border-radius: 24px;
+      padding: 26px 22px;
       text-align: center;
-      box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.35);
-      border: 1px solid #e2e8f0;
+      box-shadow: 0 22px 48px -12px rgba(15, 23, 42, 0.35);
     }
-    .modal-card h3 { margin: 10px 0 8px; font-size: 18px; font-weight: 900; color: #0f172a; }
-    .modal-card p { margin: 0 0 20px; font-size: 13.5px; font-weight: 600; color: #64748b; line-height: 1.75; }
+    .modal-card h3 { margin: 8px 0 8px; font-size: 18px; font-weight: 900; }
+    .modal-card p { margin: 0 0 18px; font-size: 13.5px; font-weight: 600; color: #64748b; line-height: 1.8; }
     .modal-close {
       width: 100%;
-      padding: 12px;
-      border-radius: 14px;
+      padding: 11px;
+      border-radius: 13px;
       border: none;
       background: #0f172a;
       color: #ffffff;
@@ -446,149 +403,164 @@
     }
 
     @media (max-width: 600px) {
-      .hero { padding: 42px 0 32px; }
-      .store-btn { width: 100%; max-width: 320px; }
+      .hero { padding: 40px 0 32px; }
+      .section { padding: 34px 0; }
+      .store-btn { width: 100%; max-width: 310px; }
       .footer-inner { justify-content: center; text-align: center; }
     }
   </style>
 </head>
 <body>
 
-  <!-- TOP NAVIGATION -->
+  <!-- MINIMAL HEADER -->
   <header>
-    <div class="container nav-inner">
+    <div class="container nav-bar">
       <a href="#top" class="brand">
         <img src="e-dental-casesheet/assets/emtihanati-logo.png" alt="شعار حالات طب الأسنان">
         <div>
-          <div class="brand-title">حالات طب الأسنان</div>
-          <div class="brand-sub" dir="ltr">Halat Dental</div>
+          <div class="brand-name">حالات طب الأسنان</div>
+          <div class="brand-en" dir="ltr">halatdental.com</div>
         </div>
       </a>
-      <a href="#download" class="nav-pill">تحميل التطبيق ↓</a>
+      <a href="#download" class="nav-cta">تحميل التطبيق</a>
     </div>
   </header>
 
   <main id="top">
-    <!-- HERO SECTION -->
+    <!-- 1. HERO -->
     <section class="hero">
       <div class="container">
-        <div class="hero-emblem">
+        <div class="hero-logo">
           <img src="e-dental-casesheet/assets/emtihanati-logo.png" alt="تطبيق حالات طب الأسنان">
         </div>
-        <div class="hero-badge">🦷 المنصة السريرية والأكاديمية لكليات طب الأسنان</div>
-        <h1>مرحباً بك في <span>حالات طب الأسنان</span></h1>
-        <p class="hero-desc">
-          منظومة إلكترونية متكاملة صُمّمت خصيصاً لطلبة وتدريسيي وعمادات كليات طب الأسنان؛ تجمع توثيق <strong>الكيس شيت السريري</strong>، وإجراء <strong>الامتحانات الإلكترونية</strong>، ومتابعة <strong>الدرجات والتقييمات</strong> عبر البطاقات الذكية <strong>NFC</strong> في تجربة واحدة سهلة وسريعة.
+        <h1>منظومة <span>حالات طب الأسنان</span></h1>
+        <p class="hero-lead">
+          التطبيق الأكاديمي والسريري المتكامل المصمّم خصيصاً لكليات طب الأسنان. نجمع بين توثيق الحالات السريرية الرقمية (Case Sheet)، وإدارة الامتحانات الإلكترونية والدرجات، وتقنية البطاقات الذكية NFC في بيئة بسيطة، سريعة، وآمنة تماماً.
         </p>
 
         <div class="store-buttons">
-          <a
-            href="https://play.google.com/store/apps/details?id=iq.dental.emtihanati"
-            target="_blank"
-            rel="noopener"
-            class="store-btn store-btn-play"
-            id="btn-hero-google-play"
-          >
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.493-2.491zM5.864 2.658L16.802 8.99l-2.302 2.302-8.636-8.634z"/>
-            </svg>
+          <a href="https://play.google.com/store/apps/details?id=iq.dental.emtihanati" target="_blank" rel="noopener" class="store-btn store-play">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.493-2.491zM5.864 2.658L16.802 8.99l-2.302 2.302-8.636-8.634z"/></svg>
             <span class="store-btn-text">
-              <span class="store-btn-small">متوفر على</span>
-              <span class="store-btn-big" dir="ltr">Google Play</span>
+              <span class="store-small">احصل عليه من</span>
+              <span class="store-big" dir="ltr">Google Play</span>
             </span>
           </a>
 
-          <button
-            type="button"
-            onclick="openAppStoreModal()"
-            class="store-btn store-btn-apple"
-            id="btn-hero-app-store"
-          >
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.72-1.16 1.87-1.01 2.98 1.07.08 2.16-.54 2.83-1.35z"/>
-            </svg>
+          <button type="button" onclick="openAppStoreModal()" class="store-btn store-apple">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.72-1.16 1.87-1.01 2.98 1.07.08 2.16-.54 2.83-1.35z"/></svg>
             <span class="store-btn-text">
-              <span class="store-btn-small">حمّله من</span>
-              <span class="store-btn-big" dir="ltr">App Store</span>
+              <span class="store-small">حمّله من</span>
+              <span class="store-big" dir="ltr">App Store</span>
             </span>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- FEATURES SECTION -->
+    <!-- 2. ABOUT US (RICHER CLEAR CONTENT) -->
     <section class="section">
       <div class="container">
-        <div class="section-head">
-          <h2>عن منظومة حالات طب الأسنان</h2>
-          <p>تحوّل رقمي كامل للعيادات التعليمية يربط الطالب والتدريسي المشرف وعمادة الكلية ببيئة آمنة ومنظمة.</p>
-        </div>
+        <span class="eyebrow">من نحن؟</span>
+        <h2>رؤية حديثة لتطوير التدريب السريري في كليات طب الأسنان</h2>
+        <p class="prose">
+          جاءت منظومة <strong>حالات طب الأسنان (Halat Dental)</strong> لتنهي الاعتماد على الاستمارات الورقية المعرّضة للفقدان والتأخير في تقييم الحالات السريرية. نوفّر للكلية وللطالب وللتدريسي المشرف نظاماً إلكترونياً موحّداً يحفظ كل حالة سريرية بدقة عالية، ويجعل متابعة المتطلبات السريرية والدرجات والامتحانات عملية شفافة ومباشرة في أي وقت ومن أي مكان.
+        </p>
+        <p class="prose" style="margin-bottom:0;">
+          تم تصميم جميع أقسام التطبيق بالتعاون مع مختصين في التعليم الطبي لطب الأسنان لتغطي جميع الفروع السريرية مثل جراحة الفم والوجه والفكين، أمراض وجراحة اللثة، المعالجة والترميم، صناعة الأسنان، والتشخيص الفموي، مع حفظ كامل لخصوصية بيانات كل كلية على حدة.
+        </p>
+      </div>
+    </section>
 
-        <div class="grid">
-          <article class="card">
-            <div class="card-icon">📋</div>
-            <h3>الكيس شيت السريري الرقمي</h3>
-            <p>توثيق شامل لتاريخ المريض، الفحص الفموي والسريري، مخطط الأسنان (Odontogram)، التشخيص، والوصفة الطبية مع اعتماد فوري من المشرف.</p>
+    <!-- 3. FOR WHOM (STUDENTS, INSTRUCTORS, DEANS) -->
+    <section class="section section-soft">
+      <div class="container">
+        <span class="eyebrow">ماذا يقدم التطبيق؟</span>
+        <h2>حلول متكاملة لكل طرف داخل الكلية</h2>
+
+        <div class="cards-3">
+          <article class="simple-card">
+            <h3>🎓 لطلبة طب الأسنان</h3>
+            <p>
+              تعبئة الكيس شيت السريري الكامل بسهولة (التاريخ المرضي والاجتماعي والعائلي، الفحص السريري، مخطط الأسنان التفاعلي Odontogram، التشخيص التلقائي واليدوي، والوصفة الطبية)، مع إرسال الحالة مباشرة للتدريسي المشرف، وأداء الامتحانات اليومية والنهائية، ومتابعة الدرجات المعتمدة أولاً بأول.
+            </p>
           </article>
 
-          <article class="card">
-            <div class="card-icon">🎓</div>
-            <h3>الامتحانات الإلكترونية والدرجات</h3>
-            <p>بث الامتحانات اليومية والنهائية بمؤقت دقيق، مع تصحيح منظم وإرسال الدرجات للطلبة وتصديرها للعمادة بضغطة زر.</p>
+          <article class="simple-card">
+            <h3>👨‍🏫 للتدريسيين والمشرفين</h3>
+            <p>
+              استلام حالات الطلبة ومراجعتها وتقييمها إلكترونياً بسرعة، وإنشاء وبث الامتحانات الإلكترونية للمراحل والشعب المسجلة فعلياً، وتصحيح الإجابات بدقة وإرسال الدرجات للطلبة أو ترحيلها مباشرة إلى العمادة بضغطة واحدة.
+            </p>
           </article>
 
-          <article class="card">
-            <div class="card-icon">📡</div>
-            <h3>بطاقات NFC الذكية</h3>
-            <p>دخول فوري وتوثيق موثوق للطلبة والتدريسيين داخل القاعات والعيادات التعليمية عبر تمرير بطاقة NFC.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon">🏛️</div>
-            <h3>خصوصية وعزل كامل لكل كلية</h3>
-            <p>بيئة مستقلة وآمنة لكل كلية طب أسنان تضم طلبتها وتدريسييها وعياداتها وسجلاتها السريرية بدقة وموثوقية عالية.</p>
+          <article class="simple-card">
+            <h3>🏛️ لعمادات الكليات</h3>
+            <p>
+              لوحة إدارة مستقلة ومعزولة بالكامل لكل كلية؛ تشمل مراجعة واعتماد طلبات انضمام الطلبة والتدريسيين، وإصدار وربط بطاقات الهوية الذكية NFC، ومتابعة التقييمات السريرية، وتصدير كشوفات الدرجات المنظمة بصيغة Excel بسهولة تامة.
+            </p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- BOTTOM DOWNLOAD CTA -->
+    <!-- 4. HOW IT WORKS -->
+    <section class="section">
+      <div class="container">
+        <span class="eyebrow">كيف تبدأ؟</span>
+        <h2>ثلاث خطوات بسيطة للانضمام إلى كليتك</h2>
+
+        <div class="steps-list">
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <h3>حمّل التطبيق الرسمي</h3>
+            <p>نزّل تطبيق «حالات طب الأسنان» على هاتفك الأندرويد من Google Play أو على هاتفك الآيفون من App Store.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <h3>أنشئ حسابك واختر كليتك</h3>
+            <p>اختر كليتك المعتمدة، أكّد بريدك الإلكتروني برمز التحقق (OTP)، وأدخل بياناتك الجامعية لإرسال طلبك لعمادة كليتك.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <h3>سجّل دخولك واستمر بلا انقطاع</h3>
+            <p>فور اعتماد حسابك من العمادة، سجّل دخولك مرة واحدة فقط وسيبقى حسابك مفتوحاً بأمان مع مزامنة سحابية فورية وحماية عند انقطاع الإنترنت.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SECURITY & RELIABILITY -->
+    <section class="section section-soft">
+      <div class="container">
+        <span class="eyebrow">الأمان والموثوقية</span>
+        <h2>حماية عالية لبيانات الطلبة والكليات</h2>
+        <p class="prose" style="margin-bottom:0;">
+          نضع أمان المعلومات الأكاديمية والسريرية في مقدمة أولوياتنا؛ حيث تعمل المنظومة باتصال مشفّر بالكامل، وعزل صارم بين بيانات كل كلية وأخرى، وتوثيق للهوية عبر البريد الإلكتروني (OTP) وبطاقات NFC الذكية، مع حفظ تلقائي يحمي بياناتك أثناء التصفح حتى في حال انقطاع الاتصال بالإنترنت وعودته مجدداً.
+        </p>
+      </div>
+    </section>
+
+    <!-- 6. BOTTOM DOWNLOAD BUTTONS -->
     <section class="section" id="download">
       <div class="container">
-        <div class="about-box">
-          <h2>ابدأ استخدام تطبيق «حالات طب الأسنان» الآن</h2>
-          <p>
-            حمّل التطبيق الرسمي على هاتفك للأندرويد أو الآيفون، وسجّل دخولك أو أنشئ حسابك الجديد للانضمام إلى كليتك مباشرةً.
-          </p>
+        <div class="download-box">
+          <h2>حمّل تطبيق حالات طب الأسنان الآن</h2>
+          <p>اختر نوع هاتفك للانتقال مباشرة إلى المتجر الرسمي وتحميل التطبيق مجاناً.</p>
+
           <div class="store-buttons">
-            <a
-              href="https://play.google.com/store/apps/details?id=iq.dental.emtihanati"
-              target="_blank"
-              rel="noopener"
-              class="store-btn store-btn-play"
-              id="btn-bottom-google-play"
-            >
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.493-2.491zM5.864 2.658L16.802 8.99l-2.302 2.302-8.636-8.634z"/>
-              </svg>
+            <a href="https://play.google.com/store/apps/details?id=iq.dental.emtihanati" target="_blank" rel="noopener" class="store-btn store-play">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.493-2.491zM5.864 2.658L16.802 8.99l-2.302 2.302-8.636-8.634z"/></svg>
               <span class="store-btn-text">
-                <span class="store-btn-small">التحميل لأجهزة أندرويد</span>
-                <span class="store-btn-big" dir="ltr">Google Play</span>
+                <span class="store-small">التحميل لأجهزة أندرويد</span>
+                <span class="store-big" dir="ltr">Google Play</span>
               </span>
             </a>
 
-            <button
-              type="button"
-              onclick="openAppStoreModal()"
-              class="store-btn store-btn-apple"
-              id="btn-bottom-app-store"
-            >
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.72-1.16 1.87-1.01 2.98 1.07.08 2.16-.54 2.83-1.35z"/>
-              </svg>
+            <button type="button" onclick="openAppStoreModal()" class="store-btn store-apple">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.62.72-1.16 1.87-1.01 2.98 1.07.08 2.16-.54 2.83-1.35z"/></svg>
               <span class="store-btn-text">
-                <span class="store-btn-small">التحميل لأجهزة iPhone</span>
-                <span class="store-btn-big" dir="ltr">App Store</span>
+                <span class="store-small">التحميل لأجهزة iPhone</span>
+                <span class="store-big" dir="ltr">App Store</span>
               </span>
             </button>
           </div>
@@ -597,10 +569,10 @@
     </section>
   </main>
 
-  <!-- FOOTER -->
+  <!-- CLEAN FOOTER -->
   <footer>
     <div class="container footer-inner">
-      <div dir="ltr" style="font-family: 'Inter', sans-serif;">© 2026 halatdental.com — Halat Dental</div>
+      <div dir="ltr" style="font-family:'Inter',sans-serif;">© 2026 halatdental.com — Halat Dental</div>
       <div class="footer-links">
         <a href="privacy-policy.html">سياسة الخصوصية</a>
         <a href="privacy-policy.html#delete-account">طلب حذف الحساب</a>
@@ -608,23 +580,19 @@
     </div>
   </footer>
 
-  <!-- App Store Status Modal (Replace with live Apple App Store URL once published) -->
+  <!-- App Store Modal -->
   <div id="appstore-modal" class="modal-backdrop" onclick="if(event.target===this) closeAppStoreModal()">
     <div class="modal-card">
-      <div style="font-size: 38px;">🍎</div>
+      <div style="font-size:38px;">🍎</div>
       <h3>تطبيق حالات على App Store</h3>
-      <p>نسخة الآيفون قيد الإطلاق الرسمي حالياً على متجر App Store، وستتوفر للتحميل المباشر قريباً جداً.</p>
+      <p>نسخة الآيفون (iOS) قيد الإطلاق الرسمي حالياً على متجر App Store، وستتوفر للتحميل المباشر قريباً جداً.</p>
       <button type="button" class="modal-close" onclick="closeAppStoreModal()">حسناً</button>
     </div>
   </div>
 
   <script>
-    function openAppStoreModal() {
-      document.getElementById('appstore-modal')?.classList.add('open');
-    }
-    function closeAppStoreModal() {
-      document.getElementById('appstore-modal')?.classList.remove('open');
-    }
+    function openAppStoreModal() { document.getElementById('appstore-modal')?.classList.add('open'); }
+    function closeAppStoreModal() { document.getElementById('appstore-modal')?.classList.remove('open'); }
   </script>
 </body>
 </html>

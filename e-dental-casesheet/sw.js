@@ -1,18 +1,12 @@
-// Halat (halat.com) Resilient Network-First Service Worker (v3)
-// Guarantees clean branded Offline Screen when disconnected — never shows broken UI or ERR_FAILED
-const CACHE_NAME = 'halat-shell-v4';
+// Halat Zero-Stale-Cache Service Worker (v5)
+// NEVER serves stale HTML/JS/CSS — always hits live network so Google Play & App Store apps get instant updates!
+const CACHE_NAME = 'halat-shell-v5';
 const OFFLINE_URL = '/e-dental-casesheet/offline.html';
-const PRECACHE_URLS = [
-  OFFLINE_URL,
-  '/e-dental-casesheet/assets/emtihanati-logo.png',
-  '/e-dental-casesheet/assets/icon-192.png',
-  '/e-dental-casesheet/assets/icon-512.png'
-];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
+      .then((cache) => cache.addAll([OFFLINE_URL]).catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
@@ -25,52 +19,19 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function fetchWithTimeout(request, ms) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('SW_TIMEOUT')), ms);
-    fetch(request).then(
-      (res) => { clearTimeout(timer); resolve(res); },
-      (err) => { clearTimeout(timer); reject(err); }
-    );
-  });
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) return;
-  // Live connection probes must always hit the real network (never served from cache)
-  if (url.searchParams.has('__ping')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/') || url.searchParams.has('__ping')) return;
 
-  // Navigation requests: live network (4s timeout) -> clean branded offline.html page!
+  // Navigation requests: always fetch fresh from network (`cache: 'no-store'`), fallback to offline.html only if disconnected
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
-      fetchWithTimeout(req, 4000)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(OFFLINE_URL))
+      fetch(new Request(req, { cache: 'no-store' })).catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }
-
-  // Static same-origin assets (icons/CSS/JS): network-first with cache fallback
-  event.respondWith(
-    fetchWithTimeout(req, 5000)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((cached) => cached || new Response('', { status: 504 })))
-  );
 });
