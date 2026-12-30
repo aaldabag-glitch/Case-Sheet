@@ -370,104 +370,6 @@
     .store-small { display: block; font-size: 11px; font-weight: 600; opacity: 0.88; }
     .store-big { display: block; font-size: 16px; font-weight: 800; font-family: 'Inter', 'Cairo', sans-serif; }
 
-    /* College Registration / Contact Form Card at the Very Bottom */
-    .college-form-card {
-      background: #ffffff;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 24px;
-      padding: 30px 26px;
-      box-shadow: 0 12px 30px -18px rgba(15, 23, 42, 0.12);
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-top: 18px;
-    }
-    .form-full { grid-column: 1 / -1; }
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 800;
-      color: #334155;
-      margin-bottom: 6px;
-    }
-    .form-input {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 13px;
-      border: 1.5px solid #e2e8f0;
-      background: #f8fafc;
-      color: #0f172a;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      transition: border-color 0.18s ease, background 0.18s ease;
-    }
-    .form-input:focus {
-      outline: none;
-      border-color: #059669;
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
-    }
-    .submit-btn {
-      width: 100%;
-      padding: 14px 20px;
-      border-radius: 14px;
-      border: none;
-      background: #059669;
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 10px 20px -8px rgba(5, 150, 105, 0.45);
-      transition: background 0.18s ease;
-    }
-    .submit-btn:hover { background: #047857; }
-    .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-    .form-status {
-      display: none;
-      margin-top: 14px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      font-size: 13.8px;
-      font-weight: 700;
-      line-height: 1.8;
-    }
-    .form-status.ok {
-      display: block;
-      background: #ecfdf5;
-      border: 1.5px solid #a7f3d0;
-      color: #065f46;
-    }
-    .form-status.err {
-      display: block;
-      background: #fff1f2;
-      border: 1.5px solid #fecdd3;
-      color: #9f1239;
-    }
-    .contact-strip {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid #f1f5f9;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #64748b;
-    }
-    .contact-strip a {
-      color: #059669;
-      text-decoration: none;
-      font-family: 'Inter', sans-serif;
-      font-weight: 700;
-    }
-    .contact-strip a:hover { text-decoration: underline; }
-
     /* Clean Minimal Footer */
     footer {
       border-top: 1px solid #f1f5f9;
@@ -519,8 +421,7 @@
     @media (max-width: 680px) {
       .hero { padding: 34px 0 30px; }
       .section { padding: 32px 0; }
-      .features-grid, .cards-3, .form-grid { grid-template-columns: 1fr; }
-      .college-form-card { padding: 22px 18px; }
+      .features-grid, .cards-3 { grid-template-columns: 1fr; }
       .store-btn { width: 100%; max-width: 300px; }
     }
   </style>
@@ -676,64 +577,6 @@
         </div>
       </div>
     </section>
-
-    <!-- 6. COLLEGE APPLICATION & DIRECT CONTACT AT THE BOTTOM -->
-    <section class="section" id="college-apply">
-      <div class="container">
-        <div class="college-form-card">
-          <span class="eyebrow">تقديم طلب للكلية والتواصل</span>
-          <h2>تقديم طلب انضمام كلية طب أسنان</h2>
-          <p class="prose" style="margin-bottom:0;">
-            لعمادات وإدارات كليات طب الأسنان الراغبة بتفعيل منظومة <strong>حالات طب الأسنان</strong> لطلبتها وتدريسييها، يرجى تعبئة الطلب أدناه ليصل مباشرة إلى إدارة المنظومة ويتم التواصل معكم وتجهيز حساب كليتكم المستقل.
-          </p>
-
-          <form id="college-apply-form" onsubmit="submitCollegeRequest(event)" autocomplete="off">
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="ca-college-name">اسم الكلية / الجامعة *</label>
-                <input type="text" id="ca-college-name" required placeholder="مثال: كلية طب الأسنان - جامعة ..." class="form-input">
-              </div>
-
-              <div>
-                <label class="form-label" for="ca-city">المحافظة / المدينة *</label>
-                <input type="text" id="ca-city" required placeholder="مثال: بغداد، الأنبار، البصرة..." class="form-input">
-              </div>
-
-              <div>
-                <label class="form-label" for="ca-dean-name">اسم العميد أو المسؤول المخول *</label>
-                <input type="text" id="ca-dean-name" required placeholder="الاسم الكامل واللقب العلمي" class="form-input">
-              </div>
-
-              <div>
-                <label class="form-label" for="ca-phone">رقم الهاتف / واتساب للتواصل *</label>
-                <input type="tel" id="ca-phone" required dir="ltr" placeholder="07XXXXXXXXX" class="form-input" style="text-align:left;">
-              </div>
-
-              <div class="form-full">
-                <label class="form-label" for="ca-email">البريد الإلكتروني الرسمي للكلية *</label>
-                <input type="email" id="ca-email" required dir="ltr" placeholder="college@university.edu.iq" class="form-input" style="text-align:left;">
-              </div>
-
-              <div class="form-full">
-                <label class="form-label" for="ca-notes">ملاحظات أو استفسارات إضافية (اختياري)</label>
-                <textarea id="ca-notes" rows="3" placeholder="عدد المراحل أو الطلبة التقريبي أو أي ملاحظة ترغب بإضافتها..." class="form-input" style="resize:vertical;"></textarea>
-              </div>
-
-              <div class="form-full">
-                <button type="submit" id="ca-submit-btn" class="submit-btn">إرسال طلب انضمام الكلية</button>
-              </div>
-            </div>
-          </form>
-
-          <div id="ca-status" class="form-status"></div>
-
-          <div class="contact-strip">
-            <span>للتواصل المباشر مع إدارة منظومة حالات طب الأسنان:</span>
-            <a href="mailto:aaldabag@gmail.com" dir="ltr">aaldabag@gmail.com</a>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- CLEAN FOOTER -->
@@ -756,65 +599,6 @@
   <script>
     function openAppStoreModal() { document.getElementById('appstore-modal')?.classList.add('open'); }
     function closeAppStoreModal() { document.getElementById('appstore-modal')?.classList.remove('open'); }
-
-    async function submitCollegeRequest(e) {
-      e.preventDefault();
-      var btn = document.getElementById('ca-submit-btn');
-      var statusEl = document.getElementById('ca-status');
-      statusEl.className = 'form-status';
-      statusEl.textContent = '';
-
-      var collegeName = (document.getElementById('ca-college-name').value || '').trim();
-      var city = (document.getElementById('ca-city').value || '').trim();
-      var deanName = (document.getElementById('ca-dean-name').value || '').trim();
-      var phone = (document.getElementById('ca-phone').value || '').trim();
-      var email = (document.getElementById('ca-email').value || '').trim().toLowerCase();
-      var notes = (document.getElementById('ca-notes').value || '').trim();
-
-      if (!collegeName || !city || !deanName || !phone || !email) {
-        statusEl.className = 'form-status err';
-        statusEl.textContent = 'يرجى تعبئة جميع الحقول المطلوبة.';
-        return;
-      }
-
-      var origText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'جاري إرسال طلب الكلية...';
-
-      var appObj = {
-        id: 'capp_' + Date.now(),
-        collegeName: collegeName,
-        city: city,
-        deanName: deanName,
-        phone: phone,
-        email: email,
-        notes: notes,
-        status: 'Pending',
-        source: 'halatdental.com',
-        createdAt: new Date().toISOString()
-      };
-
-      try {
-        var res = await fetch('/api/applications', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ application: appObj })
-        });
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'تعذر إرسال الطلب حالياً، يرجى المحاولة مرة أخرى.');
-        }
-        document.getElementById('college-apply-form').reset();
-        statusEl.className = 'form-status ok';
-        statusEl.textContent = 'تم استلام طلب انضمام (' + collegeName + ') بنجاح! سيقوم فريق منظومة حالات طب الأسنان بمراجعة الطلب والتواصل معكم قريباً.';
-      } catch (err) {
-        statusEl.className = 'form-status err';
-        statusEl.textContent = err.message || 'حدث خطأ أثناء الإرسال، يرجى المحاولة مجدداً.';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origText;
-      }
-    }
   </script>
 </body>
 </html>
