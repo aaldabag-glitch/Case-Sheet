@@ -1974,6 +1974,11 @@ function handleLogout() {
   const pInput = document.getElementById('login-password');
   if (uInput) uInput.value = '';
   if (pInput) pInput.value = '';
+  const isLocalQa = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:';
+  if (!isLocalQa) {
+    window.location.replace('auth-portal.html');
+    return;
+  }
   renderApp();
 }
 window.loginSuccess = loginSuccess;
@@ -2003,9 +2008,16 @@ function renderApp() {
   const navbarBrandTitle = document.getElementById('navbar-brand-title');
 
   if (!user) {
-    // Show login
+    // Route all logged-out live users (Google Play, App Store & App URL) directly to the unified Welcome/Login/Signup portal
+    const isLocalQa = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:';
+    const hasNfcAuto = location.search.indexOf('nfc_u=') !== -1 || location.search.indexOf('u=') !== -1;
+    if (!isLocalQa && !hasNfcAuto) {
+      window.location.replace('auth-portal.html');
+      return;
+    }
+    // Show login (local QA / NFC handoff fallback)
     if (navbarBrandTitle) {
-      navbarBrandTitle.textContent = 'حالات';
+      navbarBrandTitle.textContent = 'حالات طب الأسنان';
     }
     viewLogin?.classList.remove('hidden');
     if (roleBadge) {
@@ -2013,16 +2025,8 @@ function renderApp() {
       roleBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200';
     }
     if (authBox) {
-      const isNativeStoreWebView = Boolean(
-        window.AndroidNativeNfc ||
-        window.Capacitor ||
-        /; wv\)/i.test(navigator.userAgent || '')
-      );
-      authBox.innerHTML = isNativeStoreWebView
-        ? ''
-        : `<a href="auth-portal.html" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1.5 transition-all shrink-0 shadow-2xs" title="بوابة الدخول وإنشاء الحساب بالخطوات (OTP)">
-             <span>✨</span>
-             <span>إنشاء حساب / دخول</span>
+      authBox.innerHTML = `<a href="auth-portal.html" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1.5 transition-all shrink-0 shadow-2xs">
+             <span>إنشاء حساب</span>
            </a>`;
     }
     renderSavedAccountsList();

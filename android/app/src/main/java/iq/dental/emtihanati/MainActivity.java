@@ -1,6 +1,9 @@
 package iq.dental.emtihanati;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.nfc.NdefMessage;
 import android.nfc.NdefRecord;
 import android.nfc.NfcAdapter;
@@ -8,11 +11,21 @@ import android.nfc.Tag;
 import android.nfc.tech.Ndef;
 import android.nfc.tech.NdefFormatable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -31,6 +44,8 @@ public class MainActivity extends BridgeActivity {
     private NfcAdapter nfcAdapter;
     private volatile Tag lastDetectedTag;
     private volatile boolean isScanningNfc = false;
+    private View nativeSplashOverlay;
+    private boolean splashDismissed = false;
 
     private static final String NFC_POLYFILL_JS =
         "(function(){" +
@@ -98,8 +113,12 @@ public class MainActivity extends BridgeActivity {
 
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
 
+        // Branded Native Launch Splash Overlay (Green Logo + Title + Animated Loading Bar — eliminates blank blue screen!)
+        mountNativeSplashOverlay();
+
         if (getBridge() != null && getBridge().getWebView() != null) {
             WebView webView = getBridge().getWebView();
+            webView.setBackgroundColor(Color.parseColor("#F0FDF4"));
             webView.addJavascriptInterface(new NativeNfcBridge(), "AndroidNativeNfc");
             getBridge().addWebViewListener(new WebViewListener() {
                 @Override
@@ -110,9 +129,88 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void onPageLoaded(WebView view) {
                     injectNfcPolyfill(view);
+                    dismissNativeSplash();
                 }
             });
         }
+    }
+
+    private void mountNativeSplashOverlay() {
+        try {
+            ViewGroup root = findViewById(android.R.id.content);
+            if (root == null) return;
+
+            float d = getResources().getDisplayMetrics().density;
+            FrameLayout overlay = new FrameLayout(this);
+            overlay.setBackgroundColor(Color.parseColor("#F0FDF4"));
+            overlay.setClickable(true);
+            overlay.setFocusable(true);
+
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            FrameLayout.LayoutParams boxLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            );
+
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.mipmap.ic_launcher);
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams((int) (108 * d), (int) (108 * d));
+            logoLp.bottomMargin = (int) (18 * d);
+            box.addView(logo, logoLp);
+
+            TextView title = new TextView(this);
+            title.setText("حالات طب الأسنان");
+            title.setTextColor(Color.parseColor("#059669"));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            titleLp.bottomMargin = (int) (22 * d);
+            box.addView(title, titleLp);
+
+            ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setIndeterminate(true);
+            bar.setIndeterminateTintList(ColorStateList.valueOf(Color.parseColor("#059669")));
+            LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams((int) (190 * d), (int) (8 * d));
+            box.addView(bar, barLp);
+
+            overlay.addView(box, boxLp);
+            root.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ));
+            nativeSplashOverlay = overlay;
+
+            // Guaranteed max 3.5s safety fallback so splash never blocks the app
+            new Handler(Looper.getMainLooper()).postDelayed(this::dismissNativeSplash, 3500);
+        } catch (Exception e) {
+            Log.w(TAG, "Splash overlay notice: " + e.getMessage());
+        }
+    }
+
+    private void dismissNativeSplash() {
+        if (splashDismissed || nativeSplashOverlay == null) return;
+        splashDismissed = true;
+        runOnUiThread(() -> {
+            View ov = nativeSplashOverlay;
+            if (ov == null) return;
+            ov.animate()
+                .alpha(0f)
+                .setDuration(300)
+                .withEndAction(() -> {
+                    ViewGroup parent = (ViewGroup) ov.getParent();
+                    if (parent != null) parent.removeView(ov);
+                    nativeSplashOverlay = null;
+                })
+                .start();
+        });
     }
 
     private void injectNfcPolyfill(WebView view) {

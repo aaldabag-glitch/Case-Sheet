@@ -21,6 +21,7 @@
   <script src="js/lucide.js"></script>
   <link rel="stylesheet" href="css/styles.css?v=20261224_auth1">
   <link rel="stylesheet" href="css/dark-mode.css?v=20261224_sub2">
+  <script src="js/splash-screen.js?v=20261230_s1"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -68,28 +69,12 @@
 </head>
 <body class="min-h-screen flex flex-col text-slate-900">
 
-  <!-- TOP HEADER WITH DIRECT BUTTON TO PREVIOUS MAIN HOMEPAGE (الصفحة الرئيسية) -->
+  <!-- TOP MINIMAL HEADER -->
   <header class="sticky top-0 z-40 bg-white/92 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_12px_rgba(15,23,42,0.04)]">
     <div class="max-w-5xl mx-auto px-14 sm:px-16">
-      <div class="flex items-center justify-between h-14 sm:h-16 gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl ring-1 ring-emerald-200 bg-white object-cover shrink-0">
-          <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-black text-slate-900 truncate">حالات طب الأسنان</h1>
-            <p class="hidden sm:block text-[11px] text-slate-500 font-semibold">بوابة الدخول وإنشاء الحساب الموحدة</p>
-          </div>
-        </div>
-
-        <!-- Direct Button to Previous Main System (الصفحة الرئيسية) -->
-        <a
-          href="college-portal.html"
-          id="btn-go-main-homepage"
-          class="px-3 sm:px-4 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition-all shrink-0 shadow-2xs"
-          title="الانتقال إلى الصفحة الرئيسية (النظام الحالي)"
-        >
-          <span>🏠</span>
-          <span>الصفحة الرئيسية</span>
-        </a>
+      <div class="flex items-center justify-center h-14 sm:h-16 gap-2.5">
+        <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات طب الأسنان" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ring-1 ring-emerald-200 bg-white object-cover shrink-0">
+        <h1 class="text-sm sm:text-base font-black text-slate-900 truncate">حالات طب الأسنان</h1>
       </div>
     </div>
   </header>
@@ -142,7 +127,7 @@
             onclick="switchAuthView('register')"
             class="w-full py-3.5 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.99] text-slate-800 border border-slate-200/90 font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span>إنشاء حساب</span>
+            <span>إنشاء حساب جديد</span>
           </button>
         </div>
       </section>
