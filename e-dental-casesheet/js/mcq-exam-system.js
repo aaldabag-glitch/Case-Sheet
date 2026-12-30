@@ -2258,7 +2258,101 @@ Answer: D`;
     });
   }
 
+  function setNativeExamSecureMode(enabled) {
+    try {
+      if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.setExamSecureMode === 'function') {
+        window.AndroidNativeNfc.setExamSecureMode(Boolean(enabled));
+      }
+    } catch (e) {}
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.halatExamGuard) {
+        window.webkit.messageHandlers.halatExamGuard.postMessage({ examActive: Boolean(enabled) });
+      }
+    } catch (e) {}
+  }
+
+  function vibrateExamWarning(pattern = [180, 90, 180]) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+  }
+
+  function isTabletOrIpadDevice() {
+    const ua = navigator.userAgent || '';
+    const isIpad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const isAndroidTablet = /Android/i.test(ua) && !/Mobile/i.test(ua);
+    const hasTouch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+    const minDim = Math.min(window.screen?.width || window.innerWidth || 0, window.screen?.height || window.innerHeight || 0);
+    return isIpad || isAndroidTablet || (hasTouch && minDim >= 580);
+  }
+
+  function showExamGuardModal(opts = {}) {
+    const modal = document.getElementById('stu-exam-guard-modal');
+    const hdr = document.getElementById('stu-guard-header');
+    const ico = document.getElementById('stu-guard-icon');
+    const title = document.getElementById('stu-guard-title');
+    const msg = document.getElementById('stu-guard-message');
+    const badge = document.getElementById('stu-guard-badge');
+    const primaryBtn = document.getElementById('stu-guard-primary-btn');
+    const secondaryBtn = document.getElementById('stu-guard-secondary-btn');
+    if (!modal) return;
+
+    const tone = opts.tone || 'danger'; // 'danger' | 'warn'
+    if (hdr) {
+      hdr.className = `px-5 py-4 text-white flex flex-col items-center gap-1.5 ${tone === 'warn' ? 'bg-amber-600' : 'bg-rose-600'}`;
+    }
+    if (ico) ico.textContent = opts.icon || '⚠️';
+    if (title) title.textContent = opts.title || 'تحذير أمني أثناء الامتحان';
+    if (msg) msg.textContent = opts.message || '';
+
+    if (badge) {
+      if (opts.badgeText) {
+        badge.textContent = opts.badgeText;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    if (primaryBtn) {
+      primaryBtn.textContent = opts.primaryText || 'العودة لإكمال الامتحان ✓';
+      primaryBtn.onclick = () => {
+        dismissExamGuardModal();
+        if (typeof opts.onPrimary === 'function') opts.onPrimary();
+      };
+    }
+
+    if (secondaryBtn) {
+      if (opts.secondaryText && typeof opts.onSecondary === 'function') {
+        secondaryBtn.textContent = opts.secondaryText;
+        secondaryBtn.classList.remove('hidden');
+        secondaryBtn.onclick = () => {
+          dismissExamGuardModal();
+          opts.onSecondary();
+        };
+      } else {
+        secondaryBtn.classList.add('hidden');
+        secondaryBtn.onclick = null;
+      }
+    }
+
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+
+  function dismissExamGuardModal() {
+    const modal = document.getElementById('stu-exam-guard-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+    const shell = document.getElementById('stu-exam-shell');
+    if (shell) shell.style.filter = '';
+  }
+  window.dismissExamGuardModal = dismissExamGuardModal;
+
   function enterExamFullscreenMode() {
+    setNativeExamSecureMode(true);
     try {
       const el = document.documentElement;
       if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
@@ -2269,6 +2363,8 @@ Answer: D`;
   }
 
   function exitExamFullscreenMode() {
+    setNativeExamSecureMode(false);
+    dismissExamGuardModal();
     try {
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
@@ -2300,9 +2396,16 @@ Answer: D`;
       presenceDebounceId: null,
       leaveTimestamp: null,
       warningCount: 0,
+      drawingViolationCount: 0,
+      screenshotViolationCount: 0,
+      splitScreenViolationCount: 0,
+      lastDrawAlertAt: 0,
+      lastScreenshotAlertAt: 0,
+      lastSplitAlertAt: 0,
       exitEvents: [],
       lastExitSeconds: 0,
       initialWindowWidth: window.innerWidth || screen.availWidth || 0,
+      initialWindowHeight: window.innerHeight || screen.availHeight || 0,
       isOutsideTab: false,
       nfcVerified: true,
       nfcUid: verifiedNfcUid || ''
@@ -2594,6 +2697,313 @@ Answer: D`;
     }, 250);
   }
 
+  function lockExamDueToCustomCheatViolation(titleText, detailText, instructorAlertMsg) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat) return;
+
+    sExam.isLockedByCheat = true;
+    sExam.isOutsideTab = false;
+    if (sExam.visibilityTimerId) {
+      clearInterval(sExam.visibilityTimerId);
+      sExam.visibilityTimerId = null;
+    }
+
+    dismissExamGuardModal();
+    vibrateExamWarning([300, 120, 300, 120, 300]);
+    playAlertTone(true);
+
+    const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);
+    triggerDeviceExitWarningNotification(titleText, detailText);
+    pushStudentLivePresence('LOCKED_VIOLATION', {
+      lastExitSeconds: sExam.lastExitSeconds || 0,
+      message: instructorAlertMsg
+    }, true);
+    sendImmediateAttemptAlert(
+      `${instructorAlertMsg} — تم إيقاف وتجميد الامتحان (جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions} • الدرجة الحالية: ${stats.currentAutoScore}/${sExam.exam.totalScore})`,
+      'VIOLATION_LOCKED'
+    );
+
+    const bodyBox = document.getElementById('stu-exam-questions-body');
+    const footerBox = document.getElementById('stu-exam-footer-actions');
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const lockOverlay = document.getElementById('stu-exam-violation-lock');
+    const lockTitle = document.getElementById('stu-exam-violation-lock-title');
+    const lockDetails = document.getElementById('stu-exam-violation-lock-details');
+
+    if (bodyBox) bodyBox.classList.add('hidden');
+    if (footerBox) footerBox.classList.add('hidden');
+    if (warnBanner) warnBanner.classList.add('hidden');
+    if (lockTitle) lockTitle.textContent = titleText;
+    if (lockDetails) lockDetails.textContent = detailText;
+    if (lockOverlay) lockOverlay.classList.remove('hidden');
+  }
+
+  function handleTabletDrawingCheat(sourceLabel = 'رسم على الشاشة / استخدام قلم على الآيباد أو التابلت') {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    if (sExam.armedAt && Date.now() < sExam.armedAt) return;
+    if (Date.now() - (sExam.lastDrawAlertAt || 0) < 1800) return;
+
+    sExam.lastDrawAlertAt = Date.now();
+    sExam.drawingViolationCount = (sExam.drawingViolationCount || 0) + 1;
+    sExam.warningCount = (sExam.warningCount || 0) + 1;
+    sExam.exitEvents = sExam.exitEvents || [];
+    sExam.exitEvents.push({
+      at: new Date().toISOString(),
+      type: 'DRAWING_CHEAT',
+      detail: sourceLabel,
+      durationSeconds: 0,
+      exceededGrace: sExam.drawingViolationCount >= 2
+    });
+
+    vibrateExamWarning([220, 90, 220]);
+    playAlertTone(true);
+    triggerDeviceExitWarningNotification(
+      '🚨 تحذير غش: ممنوع الرسم على الشاشة!',
+      'أي رسم أو كتابة أو استخدام قلم على شاشة الآيباد أو التابلت أثناء الامتحان يُعدّ محاولة غش وتم إبلاغ التدريسي فوراً.'
+    );
+
+    const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);
+    pushStudentLivePresence('LEFT_SCREEN', {
+      lastExitSeconds: 0,
+      message: `🚨 غش: ${sourceLabel} (#${sExam.drawingViolationCount})`
+    }, true);
+    sendImmediateAttemptAlert(
+      `🚨 محاولة غش (${sourceLabel}) — المحاولة #${sExam.drawingViolationCount} • جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions}`,
+      'CHEAT_DRAWING'
+    );
+
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const warnText = document.getElementById('stu-exam-cheat-warning-text');
+    if (warnBanner && warnText) {
+      warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+      warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+      warnText.textContent = `🚨 تحذير غش (#${sExam.drawingViolationCount}): يُمنع تماماً الرسم أو استخدام القلم أو الملاحظات السريعة على شاشة الآيباد أو التابلت أثناء الامتحان! تم إبلاغ التدريسي فوراً.`;
+    }
+
+    if (sExam.drawingViolationCount >= 2) {
+      lockExamDueToCustomCheatViolation(
+        '⛔ تم إيقاف الامتحان — تكرار الرسم على الشاشة',
+        `تم رصد تكرار محاولة الرسم / استخدام القلم على الشاشة (${sExam.drawingViolationCount} مرات) أثناء الامتحان، مما يُعد مخالفة غش صريحة. تم تجميد الإجابات وإبلاغ التدريسي فوراً.`,
+        `🚨 إيقاف بسبب تكرار الرسم/القلم على الآيباد أو التابلت (${sExam.drawingViolationCount} مرات)`
+      );
+      return;
+    }
+
+    showExamGuardModal({
+      tone: 'danger',
+      icon: '✏️',
+      title: 'تحذير غش: ممنوع الرسم على الشاشة!',
+      message: 'أي رسم أو استخدام قلم (Apple Pencil / S-Pen) أو فتح ملاحظات على شاشة الآيباد أو التابلت أثناء الامتحان يُعدّ غشاً! تم إبلاغ التدريسي الآن، وتكرارها سيوقف الامتحان فوراً.',
+      badgeText: `مخالفة رسم رقم ${sExam.drawingViolationCount} — التحذير الأخير`,
+      primaryText: 'فهمت — العودة للامتحان فوراً ✓'
+    });
+  }
+
+  function handleScreenshotAttempt(sourceLabel = 'محاولة أخذ لقطة شاشة (Screenshot)') {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    if (Date.now() - (sExam.lastScreenshotAlertAt || 0) < 1500) return;
+
+    sExam.lastScreenshotAlertAt = Date.now();
+    sExam.screenshotViolationCount = (sExam.screenshotViolationCount || 0) + 1;
+    sExam.warningCount = (sExam.warningCount || 0) + 1;
+    sExam.exitEvents = sExam.exitEvents || [];
+    sExam.exitEvents.push({
+      at: new Date().toISOString(),
+      type: 'SCREENSHOT_ATTEMPT',
+      detail: sourceLabel,
+      durationSeconds: 0,
+      exceededGrace: false
+    });
+
+    // Instantly blur questions to protect exam content
+    const shell = document.getElementById('stu-exam-shell');
+    if (shell) shell.style.filter = 'blur(18px)';
+
+    vibrateExamWarning([250, 80, 250]);
+    playAlertTone(true);
+    triggerDeviceExitWarningNotification(
+      '📸 ممنوع أخذ لقطة شاشة أثناء الامتحان!',
+      'تم رصد محاولة تصوير أو تسجيل شاشة الامتحان وإبلاغ التدريسي فوراً.'
+    );
+
+    const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);
+    pushStudentLivePresence('LEFT_SCREEN', {
+      lastExitSeconds: 0,
+      message: `📸 ${sourceLabel} (#${sExam.screenshotViolationCount})`
+    }, true);
+    sendImmediateAttemptAlert(
+      `📸 ${sourceLabel} (المحاولة #${sExam.screenshotViolationCount}) — جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions}`,
+      'CHEAT_SCREENSHOT'
+    );
+
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const warnText = document.getElementById('stu-exam-cheat-warning-text');
+    if (warnBanner && warnText) {
+      warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+      warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+      warnText.textContent = `📸 تحذير صارم (#${sExam.screenshotViolationCount}): يُمنع أخذ لقطة شاشة (Screenshot) أو تسجيل الشاشة أثناء الامتحان! تم تسجيل المحاولة وإبلاغ التدريسي.`;
+    }
+
+    showExamGuardModal({
+      tone: 'danger',
+      icon: '📸',
+      title: 'ممنوع أخذ لقطة شاشة أثناء الامتحان!',
+      message: 'تم رصد محاولة تصوير أو تسجيل الشاشة. يُمنع منعاً باتاً التقاط صور لأسئلة الامتحان، وقد تم إشعار التدريسي بهذه المحاولة فوراً.',
+      badgeText: `تنبيه تصوير شاشة #${sExam.screenshotViolationCount}`,
+      primaryText: 'فهمت — العودة للامتحان ✓'
+    });
+  }
+  window.__onNativeScreenshotAttempt = function (src) {
+    handleScreenshotAttempt(src === 'iOS_SCREEN_RECORDING' ? 'تشغيل تسجيل الشاشة أثناء الامتحان' : 'محاولة أخذ لقطة شاشة (Screenshot)');
+  };
+
+  function handleSplitScreenAttempt(sourceLabel = 'محاولة تقسيم الشاشة / فتح نافذة جانبية') {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    if (sExam.armedAt && Date.now() < sExam.armedAt) return;
+    if (Date.now() - (sExam.lastSplitAlertAt || 0) < 2000) return;
+
+    sExam.lastSplitAlertAt = Date.now();
+    sExam.splitScreenViolationCount = (sExam.splitScreenViolationCount || 0) + 1;
+
+    vibrateExamWarning([200, 90, 200]);
+    playAlertTone(true);
+    triggerDeviceExitWarningNotification(
+      '📱 ممنوع تقسيم الشاشة أثناء الامتحان!',
+      'أغلق النافذة الجانبية وأعد التطبيق لوضع ملء الشاشة فوراً خلال 5 ثوانٍ وإلا سيتوقف الامتحان!'
+    );
+
+    showExamGuardModal({
+      tone: 'danger',
+      icon: '📱',
+      title: 'ممنوع تقسيم الشاشة أثناء الامتحان!',
+      message: 'تم رصد محاولة تقسيم الشاشة أو فتح تطبيق جانبي. يرجى إغلاق النافذة الثانية والعودة لوضع ملء الشاشة فوراً خلال 5 ثوانٍ وإلا سيتوقف الامتحان تلقائياً.',
+      badgeText: `تحذير تقسيم شاشة #${sExam.splitScreenViolationCount} — تم إبلاغ التدريسي`,
+      primaryText: 'عدت لوضع ملء الشاشة ✓'
+    });
+
+    handleVisibilityOrBlurLeave(sourceLabel);
+  }
+  window.__onNativeSplitScreenAttempt = function () {
+    handleSplitScreenAttempt('محاولة تقسيم الشاشة (Split Screen)');
+  };
+
+  // Pointer & Touch Drawing Detector (Stylus/Apple Pencil/S-Pen + Tablet Screen Drawing & Corner Quick-Note)
+  let _examStroke = null;
+
+  function onExamPointerDown(e) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    if (sExam.armedAt && Date.now() < sExam.armedAt) return;
+
+    // 1. ANY Stylus / Apple Pencil / S-Pen touch during exam is immediately flagged as drawing/cheating!
+    if (e.pointerType === 'pen') {
+      e.preventDefault();
+      handleTabletDrawingCheat('استخدام قلم رسم إلكتروني (Apple Pencil / S-Pen) على الشاشة');
+      return;
+    }
+
+    // 2. Track stroke geometry on iPad / Tablet for corner Quick-Note & drawing gestures
+    if (isTabletOrIpadDevice() && e.pointerType === 'touch') {
+      const vw = window.innerWidth || 1024;
+      const vh = window.innerHeight || 768;
+      const nearBottomCorner = e.clientY > vh - 75 && (e.clientX < 85 || e.clientX > vw - 85);
+      _examStroke = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        maxDx: 0,
+        maxDy: 0,
+        nearBottomCorner,
+        startedAt: Date.now()
+      };
+    }
+  }
+
+  function onExamPointerMove(e) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    if (e.pointerType === 'pen') {
+      e.preventDefault();
+      handleTabletDrawingCheat('الرسم بقلم إلكتروني على شاشة الآيباد أو التابلت');
+      return;
+    }
+    if (_examStroke && e.pointerId === _examStroke.id) {
+      const dx = Math.abs(e.clientX - _examStroke.startX);
+      const dy = Math.abs(e.clientY - _examStroke.startY);
+      if (dx > _examStroke.maxDx) _examStroke.maxDx = dx;
+      if (dy > _examStroke.maxDy) _examStroke.maxDy = dy;
+
+      // Corner Quick-Note / Screenshot Markup inward diagonal swipe on iPad/Tablet
+      if (_examStroke.nearBottomCorner && dx > 35 && dy > 35) {
+        _examStroke = null;
+        handleTabletDrawingCheat('سحب من زاوية الآيباد/التابلت لفتح ملاحظات أو رسم لقطة شاشة');
+        return;
+      }
+
+      // Sustained horizontal/diagonal drawing stroke across screen on iPad/Tablet (not vertical scroll)
+      if (dx > 75 && dx > dy * 1.25) {
+        _examStroke = null;
+        handleTabletDrawingCheat('حركة رسم/تخطيط على شاشة الآيباد أو التابلت');
+      }
+    }
+  }
+
+  function onExamPointerUp(e) {
+    if (_examStroke && e.pointerId === _examStroke.id) {
+      _examStroke = null;
+    }
+  }
+
+  function onExamTouchStartGuard(e) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    // 3-finger screenshot / annotation gesture on Android phones, tablets, and iPads
+    if (e.touches && e.touches.length >= 3) {
+      e.preventDefault();
+      handleScreenshotAttempt('محاولة لقطة شاشة أو إيماءة بثلاث أصابع');
+    }
+  }
+
+  function onExamScreenshotKeyDown(e) {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat) return;
+    const key = (e.key || '').toLowerCase();
+    const isPrintScreen = key === 'printscreen' || e.keyCode === 44;
+    const isMacShot = e.metaKey && e.shiftKey && ['3', '4', '5', 's'].includes(key);
+    const isWinShot = (e.ctrlKey || e.metaKey) && e.shiftKey && key === 's';
+    if (isPrintScreen || isMacShot || isWinShot) {
+      e.preventDefault();
+      handleScreenshotAttempt('محاولة أخذ لقطة شاشة عبر اختصار لوحة المفاتيح');
+    }
+  }
+
+  function showExitWarningBeforeLeave() {
+    const sExam = mcqState.studentExamSession;
+    if (!sExam || !sExam.exam || sExam.isSubmitted) return;
+    if (sExam.isLockedByCheat) {
+      window.verifyViolationExitWithNfc();
+      return;
+    }
+    vibrateExamWarning([140, 70, 140]);
+    playAlertTone(false);
+    showExamGuardModal({
+      tone: 'warn',
+      icon: '🚪',
+      title: 'تنبيه: أنت داخل امتحان فعّال!',
+      message: 'لا يُسمح بالخروج المباشر من الامتحان قبل تسليم إجاباتك. إذا أردت إكمال الأسئلة اضغط «العودة لإكمال الامتحان»، أو يمكنك تسليم إجاباتك الآن عبر بطاقة NFC.',
+      badgeText: 'ممنوع الخروج المباشر قبل التسليم',
+      primaryText: 'العودة لإكمال الامتحان ✓',
+      secondaryText: 'تسليم الإجابات وإنهاء الامتحان 📡',
+      onSecondary: () => {
+        submitStudentMcqExam(false, 'NORMAL_SUBMIT');
+      }
+    });
+  }
+  window.__onNativeExamBackAttempt = showExitWarningBeforeLeave;
+
   function onExamPopStateBlock() {
     const sExam = mcqState.studentExamSession;
     if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat) return;
@@ -2601,23 +3011,25 @@ Answer: D`;
       window.history.pushState({ examLocked: true }, document.title, window.location.href);
     } catch (e) {}
     sExam.warningCount += 1;
+    vibrateExamWarning([160, 80, 160]);
     triggerDeviceExitWarningNotification(
-      '⛔ ممنوع الخروج من الامتحان!',
-      'لا يمكنك الرجوع أو مغادرة شاشة الامتحان قبل التسليم!'
+      '⛔ تنبيه: ممنوع الخروج من الامتحان!',
+      'لا يمكنك الخروج المباشر قبل تسليم إجاباتك!'
     );
     pushStudentLivePresence('RETURNED_IN_TIME', {
       lastExitSeconds: 0.5,
       message: `حاول الضغط على زر الرجوع (تحذير #${sExam.warningCount})`
     });
-    sendImmediateAttemptAlert(`حاول الضغط على زر الرجوع للخروج من الامتحان وتم منعه (تحذير #${sExam.warningCount})`);
+    sendImmediateAttemptAlert(`حاول الضغط على زر الرجوع للخروج من الامتحان وتم تحذيره ومنعه (تحذير #${sExam.warningCount})`);
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
     const warnText = document.getElementById('stu-exam-cheat-warning-text');
     if (warnBanner && warnText) {
       warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
       warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
-      warnText.textContent = `⛔ دير بالك! يمنع الخروج من الامتحان أو الرجوع للخلف — تم منع المحاولة وإبلاغ التدريسي فوراً (تحذير #${sExam.warningCount}).`;
+      warnText.textContent = `⛔ تنبيه: يُمنع الخروج المباشر من الامتحان أو الرجوع للخلف — تم منع المحاولة وإبلاغ التدريسي (تحذير #${sExam.warningCount}).`;
     }
+    showExitWarningBeforeLeave();
   }
 
   function handleVisibilityOrFocusReturn() {
@@ -2690,9 +3102,15 @@ Answer: D`;
     if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
     if (sExam.armedAt && Date.now() < sExam.armedAt) return;
     const initW = sExam.initialWindowWidth || 0;
+    const initH = sExam.initialWindowHeight || 0;
     const curW = window.innerWidth || 0;
-    if (initW > 320 && curW > 0 && curW < initW * 0.72) {
-      handleVisibilityOrBlurLeave('محاولة تقسيم الشاشة / فتح نافذة جانبية');
+    const curH = window.innerHeight || 0;
+    const activeTag = (document.activeElement?.tagName || '').toLowerCase();
+    const isTyping = activeTag === 'input' || activeTag === 'textarea';
+    const isWidthSplit = initW > 300 && curW > 0 && curW < initW * 0.82;
+    const isHeightSplit = !isTyping && initH > 480 && curH > 0 && curH < initH * 0.70;
+    if (isWidthSplit || isHeightSplit) {
+      handleSplitScreenAttempt('محاولة تقسيم الشاشة / فتح نافذة جانبية');
     }
   }
 
@@ -2726,6 +3144,11 @@ Answer: D`;
     window.addEventListener('resize', onExamSplitScreenResize);
     window.addEventListener('popstate', onExamPopStateBlock);
     window.addEventListener('beforeunload', onExamBeforeUnload);
+    window.addEventListener('keydown', onExamScreenshotKeyDown, true);
+    document.addEventListener('pointerdown', onExamPointerDown, { passive: false, capture: true });
+    document.addEventListener('pointermove', onExamPointerMove, { passive: false, capture: true });
+    document.addEventListener('pointerup', onExamPointerUp, true);
+    document.addEventListener('touchstart', onExamTouchStartGuard, { passive: false, capture: true });
     document.addEventListener('contextmenu', onBlockExamCopyContext);
     document.addEventListener('copy', onBlockExamCopyContext);
     document.addEventListener('cut', onBlockExamCopyContext);
@@ -2740,10 +3163,16 @@ Answer: D`;
     window.removeEventListener('resize', onExamSplitScreenResize);
     window.removeEventListener('popstate', onExamPopStateBlock);
     window.removeEventListener('beforeunload', onExamBeforeUnload);
+    window.removeEventListener('keydown', onExamScreenshotKeyDown, true);
+    document.removeEventListener('pointerdown', onExamPointerDown, true);
+    document.removeEventListener('pointermove', onExamPointerMove, true);
+    document.removeEventListener('pointerup', onExamPointerUp, true);
+    document.removeEventListener('touchstart', onExamTouchStartGuard, true);
     document.removeEventListener('contextmenu', onBlockExamCopyContext);
     document.removeEventListener('copy', onBlockExamCopyContext);
     document.removeEventListener('cut', onBlockExamCopyContext);
     document.removeEventListener('paste', onBlockExamCopyContext);
+    _examStroke = null;
     const sExam = mcqState.studentExamSession;
     if (sExam.visibilityTimerId) {
       clearInterval(sExam.visibilityTimerId);
@@ -2971,12 +3400,10 @@ Answer: D`;
     const sExam = mcqState.studentExamSession;
     if (sExam.exam && !sExam.isSubmitted) {
       if (sExam.isLockedByCheat) {
-        alert('⛔ يجب تمرير بطاقة الـ NFC أولاً لتوثيق هويتك وإرسال إجاباتك المجمدة إلى التدريسي.');
         window.verifyViolationExitWithNfc();
         return;
       }
-      if (!confirm('⚠️ الامتحان لم يُسلّم بعد! لتسليم الامتحان يجب التوثيق ببطاقة الـ NFC. هل تريد تسليم إجاباتك الآن؟')) return;
-      submitStudentMcqExam(false, 'NORMAL_SUBMIT');
+      showExitWarningBeforeLeave();
       return;
     }
     if (sExam.timerIntervalId) {

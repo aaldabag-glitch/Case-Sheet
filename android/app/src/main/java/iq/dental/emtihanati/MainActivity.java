@@ -2,6 +2,7 @@ package iq.dental.emtihanati;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -11,6 +12,7 @@ import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.nfc.tech.Ndef;
 import android.nfc.tech.NdefFormatable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,6 +22,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -29,6 +32,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -46,6 +50,7 @@ public class MainActivity extends BridgeActivity {
     private NfcAdapter nfcAdapter;
     private volatile Tag lastDetectedTag;
     private volatile boolean isScanningNfc = false;
+    private volatile boolean isExamSecureActive = false;
     private View nativeSplashOverlay;
     private boolean splashDismissed = false;
 
@@ -114,6 +119,23 @@ public class MainActivity extends BridgeActivity {
         }
 
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
+
+        // Warn-before-exit interception for Android hardware/gesture Back during active exams
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isExamSecureActive && getBridge() != null && getBridge().getWebView() != null) {
+                    getBridge().getWebView().evaluateJavascript(
+                        "window.__onNativeExamBackAttempt && window.__onNativeExamBackAttempt();",
+                        null
+                    );
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
 
         // Branded Native Launch Splash Overlay (Green Logo + Title + Animated Loading Bar — eliminates blank blue screen!)
         mountNativeSplashOverlay();
@@ -220,6 +242,21 @@ public class MainActivity extends BridgeActivity {
     private void injectNfcPolyfill(WebView view) {
         if (view != null) {
             view.post(() -> view.evaluateJavascript(NFC_POLYFILL_JS, null));
+        }
+    }
+
+    @Override
+    public void onMultiWindowModeChanged(boolean isInMultiWindowMode, Configuration newConfig) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig);
+        if (isExamSecureActive && isInMultiWindowMode) {
+            runOnUiThread(() -> {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    getBridge().getWebView().evaluateJavascript(
+                        "window.__onNativeSplitScreenAttempt && window.__onNativeSplitScreenAttempt();",
+                        null
+                    );
+                }
+            });
         }
     }
 
@@ -347,6 +384,30 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean isEnabled() {
             return nfcAdapter != null && nfcAdapter.isEnabled();
+        }
+
+        @JavascriptInterface
+        public void setExamSecureMode(boolean enabled) {
+            isExamSecureActive = enabled;
+            runOnUiThread(() -> {
+                try {
+                    if (enabled) {
+                        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode()) {
+                            if (getBridge() != null && getBridge().getWebView() != null) {
+                                getBridge().getWebView().evaluateJavascript(
+                                    "window.__onNativeSplitScreenAttempt && window.__onNativeSplitScreenAttempt();",
+                                    null
+                                );
+                            }
+                        }
+                    } else {
+                        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "setExamSecureMode notice: " + e.getMessage());
+                }
+            });
         }
 
         @JavascriptInterface

@@ -260,9 +260,12 @@
 
   function handleGlobalBackNavigation() {
     try {
-      // Do not bypass an active locked student MCQ exam
+      // Do not bypass an active locked student MCQ exam — show organized Exit Warning dialog instead!
       const examModal = document.getElementById('modal-student-mcq-exam');
       if (examModal && !examModal.classList.contains('hidden') && examModal.style.display !== 'none') {
+        if (typeof window.closeStudentMcqExamModal === 'function') {
+          window.closeStudentMcqExamModal();
+        }
         return;
       }
 

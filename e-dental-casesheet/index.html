@@ -2256,81 +2256,116 @@
   </footer>
 
   <!-- ========================================================================
-       MODAL: STUDENT INTERACTIVE MCQ EXAM (FULL-SCREEN + UNIVERSAL 5-SEC GUARD)
+       MODAL: STUDENT INTERACTIVE MCQ EXAM (CLEAN ORGANIZED UI + FULL ANTI-CHEAT)
        ======================================================================== -->
-  <div id="modal-student-mcq-exam" class="hidden fixed inset-0 z-[99999] bg-slate-950 flex items-stretch justify-center p-0 overflow-hidden select-none" style="display: none;">
-    <div class="bg-slate-50 w-full h-full shadow-2xl overflow-hidden flex flex-col">
-      
-      <!-- Fixed Full-Screen Exam Header -->
-      <div class="bg-gradient-to-r from-slate-950 via-teal-950 to-sky-950 text-white p-3.5 sm:p-5 border-b border-slate-800 shrink-0 space-y-2.5">
-        <div class="flex items-start justify-between gap-3">
-          <div>
+  <div id="modal-student-mcq-exam" class="hidden fixed inset-0 z-[99999] bg-slate-100 flex items-stretch justify-center p-0 overflow-hidden select-none" style="display: none; -webkit-user-select: none; -webkit-touch-callout: none;">
+    <div id="stu-exam-shell" class="bg-slate-50 w-full h-full flex flex-col overflow-hidden transition-all duration-150">
+
+      <!-- Clean Organized Exam Header -->
+      <div class="bg-slate-900 text-white px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-800 shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span id="stu-exam-header-type" class="px-2.5 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold">نوع الامتحان</span>
-              <span class="px-2.5 py-0.5 rounded-lg bg-rose-500/25 text-rose-100 border border-rose-400/40 text-[11px] font-black">🛡️ وضع ملء الشاشة الموحّد — ممنوع الخروج (مهلة 5 ثوانٍ)</span>
-              <span id="stu-exam-countdown-box" class="px-3 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-black font-latin flex items-center gap-1">
+              <span id="stu-exam-header-type" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-extrabold">امتحان</span>
+              <span id="stu-exam-countdown-box" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/30 text-xs font-black font-latin inline-flex items-center gap-1">
                 <span>⏱️</span><span id="stu-exam-timer-text">--:--</span>
               </span>
             </div>
-            <h3 id="stu-exam-header-subject" class="text-base sm:text-xl font-black text-white mt-1.5">اسم المادة الدراسية</h3>
-            <p id="stu-exam-header-student" class="text-xs text-slate-300 font-semibold mt-0.5"></p>
+            <h3 id="stu-exam-header-subject" class="text-sm sm:text-lg font-black text-white mt-1 truncate">اسم المادة الدراسية</h3>
+            <p id="stu-exam-header-student" class="text-[11px] text-slate-300 font-semibold truncate"></p>
           </div>
-          <button type="button" onclick="closeStudentMcqExamModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none cursor-pointer shrink-0 px-2" title="إغلاق">&times;</button>
+          <button
+            type="button"
+            onclick="closeStudentMcqExamModal()"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-rose-500/25 border border-white/15 text-xs font-extrabold text-slate-100 cursor-pointer shrink-0 transition-colors"
+            title="طلب الخروج من الامتحان"
+          >خروج</button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs font-bold">
-          <span class="px-3 py-1 rounded-xl bg-white/10 border border-white/15">
-            الدرجة الكلية: <strong id="stu-exam-header-total" class="font-latin text-emerald-300">-</strong>
-          </span>
-          <span class="px-3 py-1 rounded-xl bg-white/10 border border-white/15">
-            درجة كل سؤال: <strong id="stu-exam-header-perq" class="font-latin text-sky-300">-</strong>
-          </span>
-          <span id="stu-exam-answered-counter" class="px-3 py-1 rounded-xl bg-teal-600/40 border border-teal-400/30 text-teal-100 mr-auto">
-            تمت الإجابة على 0 أسئلة
+        <!-- Compact Score + Progress + Active Guard Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold pt-1.5 border-t border-white/10">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-lg bg-white/10 text-slate-200">
+              الدرجة: <strong id="stu-exam-header-total" class="font-latin text-emerald-300">-</strong>
+            </span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-white/10 text-slate-200">
+              للسؤال: <strong id="stu-exam-header-perq" class="font-latin text-sky-300">-</strong>
+            </span>
+            <span id="stu-exam-answered-counter" class="px-2.5 py-0.5 rounded-lg bg-teal-500/25 text-teal-100 border border-teal-400/30">
+              تمت الإجابة على 0 أسئلة
+            </span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-400/30 text-[10.5px] font-extrabold">
+            <span>🛡️</span>
+            <span>ممنوع التصوير • الرسم • تقسيم الشاشة • الخروج</span>
           </span>
         </div>
       </div>
 
-      <!-- Real-Time Anti-Cheat 5s Warning Banner -->
-      <div id="stu-exam-cheat-warning" class="hidden mx-4 mt-3 p-3.5 rounded-xl border-2 text-xs sm:text-sm font-black flex items-center gap-2 shrink-0 shadow-sm">
-        <span id="stu-exam-cheat-warning-text"></span>
+      <!-- Compact Real-Time Anti-Cheat Status Banner -->
+      <div id="stu-exam-cheat-warning" class="hidden mx-3 sm:mx-6 mt-3 px-4 py-3 rounded-2xl border-2 text-xs sm:text-sm font-extrabold flex items-center gap-2.5 shrink-0 shadow-sm">
+        <span id="stu-exam-cheat-warning-text" class="leading-relaxed"></span>
       </div>
 
-      <!-- Mandatory Violation Lock Overlay (Shown when student leaves > 5 seconds — freezes exam until NFC verified) -->
+      <!-- Mandatory Violation Lock Overlay (Freezes exam until NFC verified) -->
       <div id="stu-exam-violation-lock" class="hidden flex-1 overflow-y-auto bg-rose-50/95 p-5 sm:p-8 flex items-center justify-center">
-        <div class="max-w-lg w-full bg-white rounded-3xl border-2 border-rose-400 shadow-2xl p-6 sm:p-8 text-center space-y-5">
-          <div class="w-20 h-20 rounded-full bg-rose-100 text-rose-600 border-2 border-rose-300 flex items-center justify-center mx-auto text-4xl">
+        <div class="max-w-md w-full bg-white rounded-3xl border-2 border-rose-300 shadow-2xl p-6 sm:p-8 text-center space-y-5">
+          <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center mx-auto text-3xl">
             ⛔
           </div>
           <div class="space-y-2">
-            <h4 class="text-lg sm:text-xl font-black text-rose-900">تم إيقاف الامتحان لتجاوز مهلة الخروج (5 ثوانٍ)</h4>
-            <p id="stu-exam-violation-lock-details" class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
-              تم رصد مغادرتك لشاشة الامتحان لأكثر من 5 ثوانٍ وتم تجميد جميع الأسئلة وإبلاغ التدريسي مباشرة.
+            <h4 id="stu-exam-violation-lock-title" class="text-lg sm:text-xl font-black text-rose-900">تم إيقاف الامتحان بسبب مخالفة أمنية</h4>
+            <p id="stu-exam-violation-lock-details" class="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed">
+              تم رصد مخالفة أمنية أثناء الامتحان وتم تجميد جميع الأسئلة وإبلاغ التدريسي مباشرة.
             </p>
           </div>
-          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold leading-relaxed">
-            📡 لإرسال الإجابات التي أجبت عليها فقط إلى التدريسي للمراجعة، يجب تأكيد هويتك الآن عبر بطاقة الـ NFC الخاصة بك.
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold leading-relaxed">
+            📡 لإرسال الإجابات التي أجبت عليها فقط إلى التدريسي للمراجعة، يرجى تأكيد هويتك الآن عبر بطاقة NFC.
           </div>
-          <button type="button" onclick="verifyViolationExitWithNfc()" class="w-full py-4 px-6 bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-700 hover:to-red-800 text-white rounded-2xl font-black text-sm shadow-lg shadow-rose-600/30 cursor-pointer flex items-center justify-center gap-2">
-            <span>📡</span><span>تأكيد الهوية ببطاقة NFC وإرسال الإجابات للتدريسي</span>
+          <button type="button" onclick="verifyViolationExitWithNfc()" class="w-full py-3.5 px-5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white rounded-2xl font-black text-sm shadow-lg shadow-rose-600/25 cursor-pointer flex items-center justify-center gap-2">
+            <span>📡</span><span>تأكيد الهوية ببطاقة NFC وإرسال الإجابات</span>
           </button>
         </div>
       </div>
 
       <!-- Questions Scroll Body -->
-      <div id="stu-exam-questions-body" class="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4 flex-1 max-w-4xl w-full mx-auto"></div>
+      <div id="stu-exam-questions-body" class="p-3.5 sm:p-6 overflow-y-auto custom-scrollbar space-y-3.5 flex-1 max-w-3xl w-full mx-auto"></div>
 
       <!-- Post-Submit Confirmation View (Pending Instructor Review) -->
       <div id="stu-exam-result-card" class="hidden p-4 sm:p-6 overflow-y-auto flex-1 bg-white"></div>
 
-      <!-- Exam Footer Submit Bar -->
-      <div id="stu-exam-footer-actions" class="p-3.5 sm:p-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-        <span class="text-[11px] sm:text-xs font-bold text-rose-700 text-center sm:text-right">⚠️ تنبيه صارم: ممنوع مغادرة التطبيق أو فتح أي نافذة جانبية — الخروج لأكثر من 5 ثوانٍ يوقف الإجابات فوراً ويبلغ التدريسي.</span>
-        <button type="button" onclick="submitStudentMcqExam(false, 'NORMAL_SUBMIT')" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl font-black text-xs sm:text-sm shadow-lg cursor-pointer shrink-0">
+      <!-- Clean Exam Footer Submit Bar -->
+      <div id="stu-exam-footer-actions" class="px-4 py-3 sm:px-6 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0">
+        <span class="text-[11px] font-bold text-slate-500 text-center sm:text-right">
+          🛡️ يُمنع أخذ لقطة شاشة أو الرسم على الشاشة أو تقسيمها أو الخروج قبل التسليم.
+        </span>
+        <button type="button" onclick="submitStudentMcqExam(false, 'NORMAL_SUBMIT')" class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl font-black text-xs sm:text-sm shadow-md shadow-emerald-600/20 cursor-pointer shrink-0">
           تسليم الإجابات وتوثيقها ببطاقة NFC 📡
         </button>
       </div>
 
+    </div>
+
+    <!-- Clean Organized Interactive Warning / Exit Guard Dialog -->
+    <div id="stu-exam-guard-modal" class="hidden fixed inset-0 z-[100020] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" style="display: none;">
+      <div class="w-full max-w-sm bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden text-center">
+        <div id="stu-guard-header" class="px-5 py-4 bg-rose-600 text-white flex flex-col items-center gap-1.5">
+          <div id="stu-guard-icon" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">⚠️</div>
+          <h4 id="stu-guard-title" class="text-base font-black leading-snug">تحذير أمني أثناء الامتحان</h4>
+        </div>
+        <div class="p-5 space-y-4">
+          <p id="stu-guard-message" class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed"></p>
+          <div id="stu-guard-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-black"></div>
+          <div id="stu-guard-actions" class="flex flex-col gap-2 pt-1">
+            <button type="button" id="stu-guard-primary-btn" onclick="dismissExamGuardModal()" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm cursor-pointer shadow-sm">
+              العودة لإكمال الامتحان ✓
+            </button>
+            <button type="button" id="stu-guard-secondary-btn" class="hidden w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs cursor-pointer">
+              تسليم الإجابات وإنهاء الامتحان 📡
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2343,8 +2378,8 @@
   <script src="js/diagnosis-engine.js?v=20261224_dx2"></script>
   <script src="js/prescription-engine.js?v=20261210_rx1"></script>
   <script src="js/app.js?v=20261230_v15"></script>
-  <script src="js/mcq-exam-system.js?v=20261230_v14"></script>
-  <script src="js/settings-drawer.js?v=20261230_v15"></script>
+  <script src="js/mcq-exam-system.js?v=20261230_v17"></script>
+  <script src="js/settings-drawer.js?v=20261230_v17"></script>
   <script src="js/halat-live.js?v=20261224_live1"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
