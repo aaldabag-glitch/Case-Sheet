@@ -61,15 +61,25 @@ CREATE TABLE IF NOT EXISTS public.case_sheets (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 3. Row Level Security (RLS) - Allow Access for Clinical App
+-- 3. Strict Row Level Security (RLS) - Zero Anonymous Public Exposure
 ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.case_sheets ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Allow anon all on patients" ON public.patients;
-CREATE POLICY "Allow anon all on patients" ON public.patients FOR ALL TO anon USING (true) WITH CHECK (true);
+REVOKE ALL ON public.patients FROM anon;
+REVOKE ALL ON public.case_sheets FROM anon;
 
+DROP POLICY IF EXISTS "Allow anon all on patients" ON public.patients;
 DROP POLICY IF EXISTS "Allow anon all on case_sheets" ON public.case_sheets;
-CREATE POLICY "Allow anon all on case_sheets" ON public.case_sheets FOR ALL TO anon USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated users only on patients" ON public.patients;
+CREATE POLICY "Authenticated users only on patients"
+  ON public.patients FOR ALL TO authenticated
+  USING (auth.uid() IS NOT NULL) WITH CHECK (auth.uid() IS NOT NULL);
+
+DROP POLICY IF EXISTS "Authenticated users only on case_sheets" ON public.case_sheets;
+CREATE POLICY "Authenticated users only on case_sheets"
+  ON public.case_sheets FOR ALL TO authenticated
+  USING (auth.uid() IS NOT NULL) WITH CHECK (auth.uid() IS NOT NULL);
 
 -- Indexes for lightning fast clinical queries
 CREATE INDEX IF NOT EXISTS idx_case_sheets_dept ON public.case_sheets(dept_id);
