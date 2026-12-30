@@ -56,27 +56,31 @@
   ]
   </script>
 
-  <!-- Strict Separation:
-       - halatdental.com (or ?web=1 from Settings "Learn More") ALWAYS displays this clean official website!
-       - Android Google Play App, iOS App Store App & dental-casesheet-erp.netlify.app open straight into auth-portal.html -->
+  <!-- Strict Runtime Separation:
+       1) ?web=1 always stays on this official Showcase Landing Page
+       2) Real Android Google Play App or Apple App Store iOS App opens straight into auth-portal.html
+       3) Public browsers on *.netlify.app are immediately redirected to https://halatdental.com/
+       4) Public browsers on https://halatdental.com/ see ONLY this clean Showcase Landing Page -->
   <script>
     (function () {
       var search = location.search || '';
       if (search.indexOf('web=1') !== -1) return;
       var host = (location.hostname || '').toLowerCase();
       var ua = navigator.userAgent || '';
-      var isAppRuntime =
-        host.indexOf('netlify.app') !== -1 ||
+      var isNativeApp =
         typeof window.Capacitor !== 'undefined' ||
         typeof window.AndroidNativeNfc !== 'undefined' ||
         /; wv\)/i.test(ua) ||
+        ua.indexOf('HalatDentalApp') !== -1 ||
         (/iphone|ipad|ipod/i.test(ua) && !/safari/i.test(ua));
       var hasNfcParams = search.indexOf('nfc_u=') !== -1 || search.indexOf('u=') !== -1;
 
       if (hasNfcParams) {
         window.location.replace('e-dental-casesheet/college-portal.html' + search + location.hash);
-      } else if (isAppRuntime) {
+      } else if (isNativeApp) {
         window.location.replace('e-dental-casesheet/auth-portal.html' + search + location.hash);
+      } else if (host.indexOf('netlify.app') !== -1) {
+        window.location.replace('https://halatdental.com/');
       }
     })();
   </script>

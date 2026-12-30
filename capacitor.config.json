@@ -3,12 +3,12 @@
   "appName": "حالات طب الأسنان",
   "webDir": "www-shell",
   "server": {
-    "url": "https://dental-casesheet-erp.netlify.app",
+    "url": "https://halatdental.com",
     "cleartext": false,
     "errorPath": "offline.html",
     "allowNavigation": [
-      "dental-casesheet-erp.netlify.app",
-      "*.netlify.app"
+      "halatdental.com",
+      "*.halatdental.com"
     ]
   },
   "android": {

@@ -7,6 +7,24 @@
   <link rel="shortcut icon" href="https://halatdental.com/favicon.ico">
   <link rel="apple-touch-icon" sizes="192x192" href="https://halatdental.com/favicon.png">
   <meta name="theme-color" content="#0284c7">
+
+  <script>
+    (function() {
+      var host = (location.hostname || '').toLowerCase();
+      var search = location.search || '';
+      var ua = navigator.userAgent || '';
+      var isNativeApp =
+        typeof window.Capacitor !== 'undefined' ||
+        typeof window.AndroidNativeNfc !== 'undefined' ||
+        /; wv\)/i.test(ua) ||
+        ua.indexOf('HalatDentalApp') !== -1 ||
+        (/iphone|ipad|ipod/i.test(ua) && !/safari/i.test(ua));
+      var hasNfcParams = search.indexOf('nfc_u=') !== -1 || search.indexOf('u=') !== -1;
+      if (host.indexOf('netlify.app') !== -1 && !isNativeApp && !hasNfcParams) {
+        window.location.replace('https://halatdental.com/');
+      }
+    })();
+  </script>
   <title>حالات طب الأسنان | تطبيق حالات — Halat Dental</title>
   <meta name="description" content="حالات طب الأسنان (حالات / الحالات / حالات طب الاسنان / حالات اسنان / Halat Dental) — بوابة الامتحانات الإلكترونية والكيس شيت السريري والروشتة الطبية لكليات طب الأسنان مع بطاقة الهوية الذكية NFC.">
   <meta name="keywords" content="حالات طب الأسنان, حالات طب الاسنان, حالات, الحالات, حالات اسنان, حالات أسنان, حلات طب الاسنان, حلات, تطبيق حالات, تطبيق حالات طب الأسنان, موقع حالات, منصة حالات, كيس شيت طب الاسنان, امتحانات طب الاسنان, Halat Dental, Halat, halatdental.com">
@@ -3091,10 +3109,10 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261230_lock1"></script>
+  <script src="js/college-erp.js?v=20261230_v14"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261217_grades2"></script>
-  <script src="js/settings-drawer.js?v=20261230_lock1"></script>
+  <script src="js/mcq-exam-system.js?v=20261230_v14"></script>
+  <script src="js/settings-drawer.js?v=20261230_v14"></script>
   <script src="js/halat-live.js?v=20261224_live1"></script>
 
   <!-- Auto-login & Credential Drop from NFC Tap (?nfc_u=...&nfc_p=...) -->

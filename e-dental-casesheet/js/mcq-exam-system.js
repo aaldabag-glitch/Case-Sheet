@@ -152,10 +152,10 @@
 
   async function cloudFetchCollection(type) {
     const endpoints = type === 'exams'
-      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
+      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://halatdental.com/api/exams']
       : type === 'exam_submissions'
-        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
-        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://halatdental.com/api/exam-submissions']
+        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://halatdental.com/api/exam-alerts'];
 
     for (const ep of endpoints) {
       try {
@@ -175,10 +175,10 @@
     const cleanItem = { ...item };
     delete cleanItem._pendingSync;
     const endpoints = type === 'exams'
-      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
+      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://halatdental.com/api/exams']
       : type === 'exam_submissions'
-        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
-        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://halatdental.com/api/exam-submissions']
+        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://halatdental.com/api/exam-alerts'];
 
     const bodyKey = type === 'exams' ? 'exam' : type === 'exam_submissions' ? 'submission' : 'alert';
 
@@ -201,10 +201,10 @@
 
   async function cloudDeleteItem(type, id) {
     const endpoints = type === 'exams'
-      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://dental-casesheet-erp.netlify.app/api/exams']
+      ? ['/api/exams', '/.netlify/functions/applications?type=exams', 'https://halatdental.com/api/exams']
       : type === 'exam_submissions'
-        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://dental-casesheet-erp.netlify.app/api/exam-submissions']
-        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://dental-casesheet-erp.netlify.app/api/exam-alerts'];
+        ? ['/api/exam-submissions', '/.netlify/functions/applications?type=exam_submissions', 'https://halatdental.com/api/exam-submissions']
+        : ['/api/exam-alerts', '/.netlify/functions/applications?type=exam_alerts', 'https://halatdental.com/api/exam-alerts'];
 
     for (const ep of endpoints) {
       try {
@@ -2760,7 +2760,7 @@ Answer: D`;
     const endpoints = [
       '/api/exam-submissions',
       '/.netlify/functions/applications?type=exam_submissions',
-      'https://dental-casesheet-erp.netlify.app/api/exam-submissions'
+      'https://halatdental.com/api/exam-submissions'
     ];
     for (const ep of endpoints) {
       try {

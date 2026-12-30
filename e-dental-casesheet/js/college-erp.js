@@ -2415,8 +2415,8 @@ async function syncDeleteCollege(collegeId) {
   const candidateEndpoints = [
     `/api/colleges`,
     `/.netlify/functions/applications?type=colleges`,
-    `https://dental-casesheet-erp.netlify.app/api/colleges`,
-    `https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=colleges`
+    `https://halatdental.com/api/colleges`,
+    `https://halatdental.com/.netlify/functions/applications?type=colleges`
   ];
   for (const ep of candidateEndpoints) {
     try {
@@ -3090,8 +3090,8 @@ async function syncDeleteCaseFromCloud(caseId) {
   const candidateEndpoints = [
     '/api/cases',
     '/.netlify/functions/applications?type=cases',
-    'https://dental-casesheet-erp.netlify.app/api/cases',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=cases'
+    'https://halatdental.com/api/cases',
+    'https://halatdental.com/.netlify/functions/applications?type=cases'
   ];
   for (const ep of candidateEndpoints) {
     try {
@@ -4785,8 +4785,8 @@ async function handleSendOtpCode() {
   const candidateEndpoints = [
     '/api/send-otp',
     '/.netlify/functions/send-otp',
-    'https://dental-casesheet-erp.netlify.app/api/send-otp',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/send-otp'
+    'https://halatdental.com/api/send-otp',
+    'https://halatdental.com/.netlify/functions/send-otp'
   ];
 
   for (const endpoint of candidateEndpoints) {
@@ -5051,7 +5051,7 @@ function getWhatsAppUrl(phone, collegeName, deanName, requestId, username, passw
       `بيانات الدخول لحساب العمادة:\n` +
       `👤 اسم المستخدم: ${username}\n` +
       `🔑 كلمة المرور: ${password}\n` +
-      `🌐 رابط المنظومة: https://dental-casesheet-erp.netlify.app/e-dental-casesheet/college-portal.html\n\n` +
+      `🌐 رابط المنظومة: https://halatdental.com/e-dental-casesheet/college-portal.html\n\n` +
       `أهلاً بكم في المنظومة الأكاديمية الموحدة.`;
   } else {
     message += `نود إعلامكم باستلام وتأكيد طلبكم بنجاح عبر البوابة الإلكترونية، وسيتم التواصل معكم لإتمام الاعتماد وتفعيل حساب الكلية.\n\nتحياتنا، إدارة المنظومة العامة.`;
@@ -5406,7 +5406,7 @@ async function syncPushApplication(app) {
   const candidateEndpoints = [
     '/api/applications',
     '/.netlify/functions/applications',
-    'https://dental-casesheet-erp.netlify.app/api/applications'
+    'https://halatdental.com/api/applications'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5448,7 +5448,7 @@ async function syncDeleteApplication(appId) {
   const candidateEndpoints = [
     `/api/applications?id=${encodeURIComponent(appId)}`,
     `/.netlify/functions/applications?id=${encodeURIComponent(appId)}`,
-    `https://dental-casesheet-erp.netlify.app/api/applications?id=${encodeURIComponent(appId)}`
+    `https://halatdental.com/api/applications?id=${encodeURIComponent(appId)}`
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5472,7 +5472,7 @@ async function syncPullApplicationsFromCloud(showFeedback = false) {
   const candidateEndpoints = [
     '/api/applications',
     '/.netlify/functions/applications',
-    'https://dental-casesheet-erp.netlify.app/api/applications'
+    'https://halatdental.com/api/applications'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5541,8 +5541,8 @@ async function syncPushCollegeToCloud(college) {
   const candidateEndpoints = [
     '/api/colleges',
     '/.netlify/functions/applications?type=colleges',
-    'https://dental-casesheet-erp.netlify.app/api/colleges',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=colleges'
+    'https://halatdental.com/api/colleges',
+    'https://halatdental.com/.netlify/functions/applications?type=colleges'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5564,8 +5564,8 @@ async function syncPullCollegesFromCloud() {
   const candidateEndpoints = [
     '/api/colleges',
     '/.netlify/functions/applications?type=colleges',
-    'https://dental-casesheet-erp.netlify.app/api/colleges',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=colleges'
+    'https://halatdental.com/api/colleges',
+    'https://halatdental.com/.netlify/functions/applications?type=colleges'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5600,8 +5600,8 @@ async function syncPushInstructorToCloud(inst) {
   const candidateEndpoints = [
     '/api/instructors',
     '/.netlify/functions/applications?type=instructors',
-    'https://dental-casesheet-erp.netlify.app/api/instructors',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=instructors'
+    'https://halatdental.com/api/instructors',
+    'https://halatdental.com/.netlify/functions/applications?type=instructors'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5623,8 +5623,8 @@ async function syncPullInstructorsFromCloud() {
   const candidateEndpoints = [
     '/api/instructors',
     '/.netlify/functions/applications?type=instructors',
-    'https://dental-casesheet-erp.netlify.app/api/instructors',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=instructors'
+    'https://halatdental.com/api/instructors',
+    'https://halatdental.com/.netlify/functions/applications?type=instructors'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5689,8 +5689,8 @@ async function syncDeleteInstructorFromCloud(instructorId) {
   const candidateEndpoints = [
     `/api/instructors?id=${encodeURIComponent(instructorId)}`,
     `/.netlify/functions/applications?type=instructors&id=${encodeURIComponent(instructorId)}`,
-    `https://dental-casesheet-erp.netlify.app/api/instructors?id=${encodeURIComponent(instructorId)}`,
-    `https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=instructors&id=${encodeURIComponent(instructorId)}`
+    `https://halatdental.com/api/instructors?id=${encodeURIComponent(instructorId)}`,
+    `https://halatdental.com/.netlify/functions/applications?type=instructors&id=${encodeURIComponent(instructorId)}`
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5712,8 +5712,8 @@ async function syncPushStudentsToCloud(studentsList) {
   const candidateEndpoints = [
     '/api/students',
     '/.netlify/functions/applications?type=students',
-    'https://dental-casesheet-erp.netlify.app/api/students',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=students'
+    'https://halatdental.com/api/students',
+    'https://halatdental.com/.netlify/functions/applications?type=students'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5735,8 +5735,8 @@ async function syncPullStudentsFromCloud() {
   const candidateEndpoints = [
     '/api/students',
     '/.netlify/functions/applications?type=students',
-    'https://dental-casesheet-erp.netlify.app/api/students',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=students'
+    'https://halatdental.com/api/students',
+    'https://halatdental.com/.netlify/functions/applications?type=students'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5803,8 +5803,8 @@ async function syncDeleteStudentFromCloud(studentId) {
   const candidateEndpoints = [
     `/api/students?id=${encodeURIComponent(studentId)}`,
     `/.netlify/functions/applications?type=students&id=${encodeURIComponent(studentId)}`,
-    `https://dental-casesheet-erp.netlify.app/api/students?id=${encodeURIComponent(studentId)}`,
-    `https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=students&id=${encodeURIComponent(studentId)}`
+    `https://halatdental.com/api/students?id=${encodeURIComponent(studentId)}`,
+    `https://halatdental.com/.netlify/functions/applications?type=students&id=${encodeURIComponent(studentId)}`
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5826,8 +5826,8 @@ async function syncPushCaseToCloud(caseItem) {
   const candidateEndpoints = [
     '/api/cases',
     '/.netlify/functions/applications?type=cases',
-    'https://dental-casesheet-erp.netlify.app/api/cases',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=cases'
+    'https://halatdental.com/api/cases',
+    'https://halatdental.com/.netlify/functions/applications?type=cases'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -5849,8 +5849,8 @@ async function syncPullCasesFromCloud() {
   const candidateEndpoints = [
     '/api/cases',
     '/.netlify/functions/applications?type=cases',
-    'https://dental-casesheet-erp.netlify.app/api/cases',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=cases'
+    'https://halatdental.com/api/cases',
+    'https://halatdental.com/.netlify/functions/applications?type=cases'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -6117,8 +6117,8 @@ async function syncPushStudentApplication(app) {
   const candidateEndpoints = [
     '/api/student-applications',
     '/.netlify/functions/applications?type=student',
-    'https://dental-casesheet-erp.netlify.app/api/student-applications',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=student'
+    'https://halatdental.com/api/student-applications',
+    'https://halatdental.com/.netlify/functions/applications?type=student'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -6139,8 +6139,8 @@ async function syncPullStudentApplicationsFromCloud(showFeedback = false) {
   const candidateEndpoints = [
     '/api/student-applications',
     '/.netlify/functions/applications?type=student',
-    'https://dental-casesheet-erp.netlify.app/api/student-applications',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=student'
+    'https://halatdental.com/api/student-applications',
+    'https://halatdental.com/.netlify/functions/applications?type=student'
   ];
 
   for (const ep of candidateEndpoints) {
@@ -6203,7 +6203,7 @@ function getStudentWhatsAppUrl(phone, studentName, collegeName, universityId, us
       `بيانات تسجيل الدخول لحسابكم:\n` +
       `👤 اسم المستخدم: ${username}\n` +
       `🔑 كلمة المرور: ${password}\n` +
-      `🌐 رابط المنظومة: https://dental-casesheet-erp.netlify.app/e-dental-casesheet/college-portal.html\n\n` +
+      `🌐 رابط المنظومة: https://halatdental.com/e-dental-casesheet/college-portal.html\n\n` +
       `نتمنى لكم كل التوفيق والتميز.\n` +
       `عمادة ${collegeName || 'الكلية'}.`;
   } else {
@@ -6570,8 +6570,8 @@ async function syncDeleteStudentApplication(appId) {
   const candidateEndpoints = [
     `/api/student-applications?id=${encodeURIComponent(appId)}`,
     `/.netlify/functions/applications?type=student&id=${encodeURIComponent(appId)}`,
-    `https://dental-casesheet-erp.netlify.app/api/student-applications?id=${encodeURIComponent(appId)}`,
-    `https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=student&id=${encodeURIComponent(appId)}`
+    `https://halatdental.com/api/student-applications?id=${encodeURIComponent(appId)}`,
+    `https://halatdental.com/.netlify/functions/applications?type=student&id=${encodeURIComponent(appId)}`
   ];
 
   for (const ep of candidateEndpoints) {
@@ -6784,8 +6784,8 @@ async function handleDeanForgotPasswordSendOtp(isResend = false) {
   const candidateEndpoints = [
     '/api/send-otp',
     '/.netlify/functions/send-otp',
-    'https://dental-casesheet-erp.netlify.app/api/send-otp',
-    'https://dental-casesheet-erp.netlify.app/.netlify/functions/send-otp'
+    'https://halatdental.com/api/send-otp',
+    'https://halatdental.com/.netlify/functions/send-otp'
   ];
 
   let emailSent = false;

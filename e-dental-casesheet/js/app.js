@@ -1687,8 +1687,8 @@ document.addEventListener('DOMContentLoaded', () => {
               const candidateEndpoints = [
                 '/api/cases',
                 '/.netlify/functions/applications?type=cases',
-                'https://dental-casesheet-erp.netlify.app/api/cases',
-                'https://dental-casesheet-erp.netlify.app/.netlify/functions/applications?type=cases'
+                'https://halatdental.com/api/cases',
+                'https://halatdental.com/.netlify/functions/applications?type=cases'
               ];
               for (const ep of candidateEndpoints) {
                 try {

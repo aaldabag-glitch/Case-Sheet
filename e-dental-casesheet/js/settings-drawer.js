@@ -257,7 +257,17 @@
       });
       modal.querySelector('#emt-settings-delete-acc')?.addEventListener('click', () => {
         if (confirm('هل ترغب بفتح صفحة طلب حذف الحساب والبيانات الرسمية؟')) {
-          window.open('../privacy-policy.html#delete-account', '_blank', 'noopener');
+          if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.openExternalUrl === 'function') {
+            window.AndroidNativeNfc.openExternalUrl('https://halatdental.com/privacy-policy.html#delete-account');
+          } else {
+            window.open('https://halatdental.com/privacy-policy.html#delete-account', '_blank', 'noopener');
+          }
+        }
+      });
+      modal.querySelector('#emt-settings-learn-more')?.addEventListener('click', (e) => {
+        if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.openExternalUrl === 'function') {
+          e.preventDefault();
+          window.AndroidNativeNfc.openExternalUrl('https://halatdental.com/?web=1');
         }
       });
     }
