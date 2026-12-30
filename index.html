@@ -60,7 +60,7 @@
        1) ?web=1 always stays on this official Website
        2) Real Android Google Play App or Apple App Store iOS App opens straight into auth-portal.html
        3) Public browsers on *.netlify.app redirect straight to https://halatdental.com/
-       4) Public browsers on https://halatdental.com/ see ONLY this clean simple Website -->
+       4) Public browsers on https://halatdental.com/ see ONLY this clean Website -->
   <script>
     (function () {
       var search = location.search || '';
@@ -103,12 +103,12 @@
 
     .container {
       width: 100%;
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
       padding: 0 20px;
     }
 
-    /* Simple Calm Header — Brand Only, Zero Extra Buttons */
+    /* Simple Calm Header — Logo Only */
     header {
       position: sticky;
       top: 0;
@@ -152,9 +152,9 @@
       font-family: 'Inter', sans-serif;
     }
 
-    /* Clean Bright Hero — Zero Download Buttons */
+    /* Hero + Single Clean Showcase Image */
     .hero {
-      padding: 46px 0 36px;
+      padding: 46px 0 40px;
       text-align: center;
       background: radial-gradient(ellipse 75% 65% at 50% 0%, #ecfdf5 0%, #ffffff 74%);
     }
@@ -176,79 +176,148 @@
       display: block;
     }
     .hero h1 {
-      margin: 0 auto 12px;
-      font-size: clamp(27px, 5vw, 40px);
+      margin: 0 auto 14px;
+      font-size: clamp(27px, 5vw, 42px);
       font-weight: 900;
       color: #0f172a;
       line-height: 1.28;
     }
     .hero h1 span { color: #059669; }
     .hero-lead {
-      margin: 0 auto;
-      max-width: 620px;
-      font-size: clamp(14.5px, 2.2vw, 16.5px);
+      margin: 0 auto 14px;
+      max-width: 690px;
+      font-size: clamp(14.8px, 2.1vw, 16.8px);
       font-weight: 600;
       color: #475569;
+      line-height: 1.95;
+    }
+    .hero-lead-sub {
+      margin: 0 auto 28px;
+      max-width: 670px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #64748b;
       line-height: 1.9;
     }
+    .showcase-img-wrap {
+      max-width: 740px;
+      margin: 0 auto;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      box-shadow: 0 18px 42px -20px rgba(15, 23, 42, 0.16);
+    }
+    .showcase-img-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
 
-    /* Clean Sections */
+    /* Clean Content Sections */
     .section {
-      padding: 36px 0;
+      padding: 42px 0;
       border-top: 1px solid #f1f5f9;
     }
     .section-soft {
       background: #f8fafc;
     }
-    .sec-title {
-      text-align: center;
-      margin: 0 0 8px;
-      font-size: clamp(20px, 3.2vw, 26px);
+    .eyebrow {
+      display: inline-block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #059669;
+      margin-bottom: 6px;
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: clamp(21px, 3.2vw, 28px);
       font-weight: 900;
       color: #0f172a;
+      line-height: 1.35;
     }
-    .sec-sub {
-      text-align: center;
-      margin: 0 auto 22px;
-      max-width: 520px;
-      font-size: 14px;
+    .prose {
+      margin: 0 0 14px;
+      font-size: 15px;
       font-weight: 600;
-      color: #64748b;
-      line-height: 1.8;
+      color: #475569;
+      line-height: 1.95;
     }
 
-    /* Simple 3 Clean Cards */
+    /* 6 Clean Feature Cards */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 22px;
+    }
+    .feat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 22px 20px;
+    }
+    .feat-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      color: #059669;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .feat-card h3 {
+      margin: 0 0 7px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .feat-card p {
+      margin: 0;
+      font-size: 13.8px;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.85;
+    }
+
+    /* 3 Role Cards */
     .cards-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
+      gap: 15px;
+      margin-top: 22px;
     }
     .simple-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
       border-radius: 18px;
-      padding: 20px 18px;
+      padding: 22px 18px;
     }
     .simple-card h3 {
-      margin: 0 0 6px;
+      margin: 0 0 8px;
       font-size: 16px;
       font-weight: 800;
       color: #0f172a;
     }
     .simple-card p {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 13.6px;
       font-weight: 600;
       color: #64748b;
-      line-height: 1.8;
+      line-height: 1.85;
     }
 
-    /* SINGLE Calm Bright Download Box at the Bottom */
+    /* SINGLE Calm Bright Download Box */
     .download-box {
       background: linear-gradient(145deg, #f0fdf4 0%, #f0f9ff 100%);
       border: 1.5px solid #bbf7d0;
       border-radius: 24px;
-      padding: 34px 22px;
+      padding: 36px 22px;
       text-align: center;
     }
     .download-box h2 {
@@ -259,7 +328,7 @@
     }
     .download-box p {
       margin: 0 auto 22px;
-      max-width: 480px;
+      max-width: 500px;
       font-size: 14.5px;
       font-weight: 600;
       color: #475569;
@@ -301,7 +370,105 @@
     .store-small { display: block; font-size: 11px; font-weight: 600; opacity: 0.88; }
     .store-big { display: block; font-size: 16px; font-weight: 800; font-family: 'Inter', 'Cairo', sans-serif; }
 
-    /* Clean Minimal Footer — Zero Privacy/Delete Links */
+    /* College Registration / Contact Form Card at the Very Bottom */
+    .college-form-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 30px 26px;
+      box-shadow: 0 12px 30px -18px rgba(15, 23, 42, 0.12);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .form-full { grid-column: 1 / -1; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: #059669;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: none;
+      background: #059669;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 20px -8px rgba(5, 150, 105, 0.45);
+      transition: background 0.18s ease;
+    }
+    .submit-btn:hover { background: #047857; }
+    .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .form-status {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 13.8px;
+      font-weight: 700;
+      line-height: 1.8;
+    }
+    .form-status.ok {
+      display: block;
+      background: #ecfdf5;
+      border: 1.5px solid #a7f3d0;
+      color: #065f46;
+    }
+    .form-status.err {
+      display: block;
+      background: #fff1f2;
+      border: 1.5px solid #fecdd3;
+      color: #9f1239;
+    }
+    .contact-strip {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .contact-strip a {
+      color: #059669;
+      text-decoration: none;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+    }
+    .contact-strip a:hover { text-decoration: underline; }
+
+    /* Clean Minimal Footer */
     footer {
       border-top: 1px solid #f1f5f9;
       padding: 20px 0;
@@ -350,9 +517,10 @@
     }
 
     @media (max-width: 680px) {
-      .hero { padding: 34px 0 28px; }
-      .section { padding: 28px 0; }
-      .cards-3 { grid-template-columns: 1fr; }
+      .hero { padding: 34px 0 30px; }
+      .section { padding: 32px 0; }
+      .features-grid, .cards-3, .form-grid { grid-template-columns: 1fr; }
+      .college-form-card { padding: 22px 18px; }
       .store-btn { width: 100%; max-width: 300px; }
     }
   </style>
@@ -373,7 +541,7 @@
   </header>
 
   <main id="top">
-    <!-- 1. CLEAN SIMPLE INTRO -->
+    <!-- 1. HERO + RICHER INTRO + ONE CLEAN SHOWCASE IMAGE -->
     <section class="hero">
       <div class="container">
         <div class="hero-logo">
@@ -381,39 +549,112 @@
         </div>
         <h1>منظومة <span>حالات طب الأسنان</span></h1>
         <p class="hero-lead">
-          التطبيق الأكاديمي والسريري المتكامل لكليات طب الأسنان لإدارة الكيس شيت السريري، ومخطط الأسنان التفاعلي، والامتحانات الإلكترونية والدرجات، وبطاقات الهوية الذكية NFC بسهولة وأمان.
+          التطبيق الأكاديمي والسريري المتكامل المصمّم خصيصاً لكليات طب الأسنان لإدارة التدريب السريري والامتحانات الإلكترونية بصورة رقمية منظمة، حديثة، وآمنة بالكامل.
+        </p>
+        <p class="hero-lead-sub">
+          تجمع المنظومة بين استمارة الكيس شيت السريري الذكية، ومخطط الأسنان التفاعلي، والتشخيص والوصفة الطبية، وإدارة الامتحانات اليومية والنهائية، وتقنية بطاقات الهوية الذكية NFC في بيئة موحّدة تربط الطالب بالتدريسي المشرف وعمادة الكلية بوضوح وسرعة عالية.
+        </p>
+
+        <div class="showcase-img-wrap">
+          <img src="e-dental-casesheet/assets/halat-showcase.jpg?v=20261230_v1" alt="واجهة تطبيق حالات طب الأسنان ومخطط الأسنان التفاعلي وبطاقة NFC" loading="eager">
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ABOUT THE PLATFORM (RICHER CLEAR EXPLANATION) -->
+    <section class="section">
+      <div class="container">
+        <span class="eyebrow">عن المنظومة</span>
+        <h2>نقلة رقمية شاملة للعيادات التعليمية في كليات طب الأسنان</h2>
+        <p class="prose">
+          صُمّمت منظومة <strong>حالات طب الأسنان (Halat Dental)</strong> لتكون البديل العملي والمتكامل للاستمارات الورقية التقليدية في العيادات التعليمية؛ فهي تحفظ كل حالة سريرية بدقة عالية منذ لحظة استقبال المريض وحتى اعتماد الدرجة النهائية من التدريسي المشرف، وتمنع ضياع الأوراق أو تضارب السجلات أو تأخر ترحيل الدرجات.
+        </p>
+        <p class="prose" style="margin-bottom:0;">
+          تغطي المنظومة جميع متطلبات التدريب السريري في مختلف الفروع مثل قلع الأسنان وجراحة الفم، أمراض وجراحة اللثة، زراعة الأسنان، تطبيقات الليزر الجراحي، والتشخيص الفموي، مع واجهة واضحة وهادئة تتيح للطالب التركيز على المريض والتعلم السريري بينما تمنح التدريسي وعمادة الكلية رؤية فورية ومنظمة لجميع الدرجات والمتطلبات.
         </p>
       </div>
     </section>
 
-    <!-- 2. SHORT CLEAR OVERVIEW CARDS -->
+    <!-- 3. PLATFORM FEATURES (6 CLEAR ADVANTAGES) -->
     <section class="section section-soft">
       <div class="container">
-        <div class="cards-3">
-          <article class="simple-card">
-            <h3>للطالب</h3>
-            <p>تعبئة الكيس شيت ومخطط الأسنان التفاعلي والتشخيص والوصفة الطبية وإرسال الحالة للمشرف، مع أداء الامتحانات ومتابعة الدرجات.</p>
+        <span class="eyebrow">مزايا التطبيق</span>
+        <h2>أبرز المزايا التي تقدمها حالات طب الأسنان</h2>
+        <p class="prose">
+          كل ميزة داخل التطبيق بُنيت بعناية لتخدم الواقع اليومي للعيادات التعليمية وقاعات الامتحانات في كليات طب الأسنان.
+        </p>
+
+        <div class="features-grid">
+          <article class="feat-card">
+            <div class="feat-num">01</div>
+            <h3>الكيس شيت الرقمي ومخطط الأسنان التفاعلي</h3>
+            <p>استمارة سريرية متكاملة تشمل التاريخ المرضي والاجتماعي والعائلي باختيارات مرنة متعددة، وفحص الفم والأنسجة، وتحديد السن المصاب مباشرة على مخطط الأسنان التفاعلي (Odontogram) بدقة عالية.</p>
           </article>
 
-          <article class="simple-card">
-            <h3>للتدريسي والمشرف</h3>
-            <p>استلام وتقييم حالات الطلبة فورياً، وإنشاء وبث الامتحانات الإلكترونية، والتصحيح التلقائي وترحيل الدرجات للعمادة.</p>
+          <article class="feat-card">
+            <div class="feat-num">02</div>
+            <h3>التشخيص التلقائي واليدوي والوصفة الطبية</h3>
+            <p>يتيح التطبيق اختيار التشخيص التلقائي الذكي بناءً على المعطيات السريرية أو إدخال التشخيص التفريقي والنهائي يدوياً، مع إعداد الوصفة الطبية (Rx) وإرسال الحالة مباشرة للتدريسي المشرف.</p>
           </article>
 
-          <article class="simple-card">
-            <h3>لعمادة الكلية</h3>
-            <p>إدارة مستقلة وآمنة لكل كلية تشمل اعتماد الحسابات، وربط بطاقات NFC الذكية، وتصدير كشوفات الدرجات بصيغة Excel.</p>
+          <article class="feat-card">
+            <div class="feat-num">03</div>
+            <h3>الامتحانات الإلكترونية واستيراد PDF</h3>
+            <p>يمكن للتدريسي إنشاء الامتحانات اليومية والنهائية أو استيراد الأسئلة تلقائياً من ملفات PDF، وتحديد المرحلة والكروب والوقت، مع مراقبة فورية وتصحيح تلقائي دقيق للنتائج.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-num">04</div>
+            <h3>بطاقات الهوية الذكية NFC ودخول دائم</h3>
+            <p>تسجيل دخول سريع وآمن للطلبة والتدريسيين بلمسة واحدة لبطاقة الهوية الذكية NFC أو بالحساب الجامعي، مع بقاء الحساب مفتوحاً بأمان دون الحاجة لإعادة الدخول في كل مرة.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-num">05</div>
+            <h3>لوحة عمادة مستقلة وتصدير كشوفات Excel</h3>
+            <p>تمتلك كل كلية لوحة إدارة مستقلة ومعزولة لاعتماد طلبات انضمام الطلبة والتدريسيين، وإصدار وربط بطاقات NFC، ومتابعة التقييمات والدرجات وتصديرها بصيغة Excel بضغطة زر.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-num">06</div>
+            <h3>أمان مشفّر وحماية عند انقطاع الإنترنت</h3>
+            <p>اتصال مشفّر بالكامل، وتوثيق للهوية عبر رمز التحقق (OTP)، وعزل تام بين بيانات كل كلية، مع حفظ تلقائي يعيدك إلى نفس الصفحة ونفس الموضع فور عودة الاتصال بالإنترنت.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 4. SINGLE DOWNLOAD BOX AT THE BOTTOM ONLY -->
-    <section class="section" id="download">
+    <!-- 4. WHO IT SERVES -->
+    <section class="section">
+      <div class="container">
+        <span class="eyebrow">لكل أطراف الكلية</span>
+        <h2>منظومة واحدة تجمع الطالب والتدريسي والعمادة</h2>
+
+        <div class="cards-3">
+          <article class="simple-card">
+            <h3>لطلبة طب الأسنان</h3>
+            <p>تعبئة الكيس شيت السريري بسهولة، وإرسال الحالات للمشرف، وأداء الامتحانات الإلكترونية، والاطلاع الدائم على الدرجات والمتطلبات السريرية المنجزة.</p>
+          </article>
+
+          <article class="simple-card">
+            <h3>للتدريسيين والمشرفين</h3>
+            <p>استلام استمارات الطلبة فورياً، ومراجعة التشخيص والمخطط السريري، وتقييم الحالات بلمسة واحدة، وبث الامتحانات وترحيل الدرجات للعمادة.</p>
+          </article>
+
+          <article class="simple-card">
+            <h3>لعمادات الكليات</h3>
+            <p>متابعة شاملة ومنظمة لجميع الشعب والمراحل والكروبات، واعتماد الحسابات الجديدة، وإدارة بطاقات NFC، واستخراج الكشوفات الرسمية بدقة وسرعة.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SINGLE DOWNLOAD BOX -->
+    <section class="section section-soft" id="download">
       <div class="container">
         <div class="download-box">
           <h2>حمّل تطبيق حالات طب الأسنان</h2>
-          <p>اختر متجر جهازك لتحميل التطبيق والبدء مباشرة.</p>
+          <p>متاح لطلبة وتدريسيي الكليات المعتمدة. اختر متجر جهازك لتحميل التطبيق الآن.</p>
 
           <div class="store-buttons">
             <a href="https://play.google.com/store/apps/details?id=iq.dental.emtihanati" target="_blank" rel="noopener" class="store-btn store-play">
@@ -431,6 +672,64 @@
                 <span class="store-big" dir="ltr">App Store</span>
               </span>
             </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. COLLEGE APPLICATION & DIRECT CONTACT AT THE BOTTOM -->
+    <section class="section" id="college-apply">
+      <div class="container">
+        <div class="college-form-card">
+          <span class="eyebrow">تقديم طلب للكلية والتواصل</span>
+          <h2>تقديم طلب انضمام كلية طب أسنان</h2>
+          <p class="prose" style="margin-bottom:0;">
+            لعمادات وإدارات كليات طب الأسنان الراغبة بتفعيل منظومة <strong>حالات طب الأسنان</strong> لطلبتها وتدريسييها، يرجى تعبئة الطلب أدناه ليصل مباشرة إلى إدارة المنظومة ويتم التواصل معكم وتجهيز حساب كليتكم المستقل.
+          </p>
+
+          <form id="college-apply-form" onsubmit="submitCollegeRequest(event)" autocomplete="off">
+            <div class="form-grid">
+              <div>
+                <label class="form-label" for="ca-college-name">اسم الكلية / الجامعة *</label>
+                <input type="text" id="ca-college-name" required placeholder="مثال: كلية طب الأسنان - جامعة ..." class="form-input">
+              </div>
+
+              <div>
+                <label class="form-label" for="ca-city">المحافظة / المدينة *</label>
+                <input type="text" id="ca-city" required placeholder="مثال: بغداد، الأنبار، البصرة..." class="form-input">
+              </div>
+
+              <div>
+                <label class="form-label" for="ca-dean-name">اسم العميد أو المسؤول المخول *</label>
+                <input type="text" id="ca-dean-name" required placeholder="الاسم الكامل واللقب العلمي" class="form-input">
+              </div>
+
+              <div>
+                <label class="form-label" for="ca-phone">رقم الهاتف / واتساب للتواصل *</label>
+                <input type="tel" id="ca-phone" required dir="ltr" placeholder="07XXXXXXXXX" class="form-input" style="text-align:left;">
+              </div>
+
+              <div class="form-full">
+                <label class="form-label" for="ca-email">البريد الإلكتروني الرسمي للكلية *</label>
+                <input type="email" id="ca-email" required dir="ltr" placeholder="college@university.edu.iq" class="form-input" style="text-align:left;">
+              </div>
+
+              <div class="form-full">
+                <label class="form-label" for="ca-notes">ملاحظات أو استفسارات إضافية (اختياري)</label>
+                <textarea id="ca-notes" rows="3" placeholder="عدد المراحل أو الطلبة التقريبي أو أي ملاحظة ترغب بإضافتها..." class="form-input" style="resize:vertical;"></textarea>
+              </div>
+
+              <div class="form-full">
+                <button type="submit" id="ca-submit-btn" class="submit-btn">إرسال طلب انضمام الكلية</button>
+              </div>
+            </div>
+          </form>
+
+          <div id="ca-status" class="form-status"></div>
+
+          <div class="contact-strip">
+            <span>للتواصل المباشر مع إدارة منظومة حالات طب الأسنان:</span>
+            <a href="mailto:aaldabag@gmail.com" dir="ltr">aaldabag@gmail.com</a>
           </div>
         </div>
       </div>
@@ -457,6 +756,65 @@
   <script>
     function openAppStoreModal() { document.getElementById('appstore-modal')?.classList.add('open'); }
     function closeAppStoreModal() { document.getElementById('appstore-modal')?.classList.remove('open'); }
+
+    async function submitCollegeRequest(e) {
+      e.preventDefault();
+      var btn = document.getElementById('ca-submit-btn');
+      var statusEl = document.getElementById('ca-status');
+      statusEl.className = 'form-status';
+      statusEl.textContent = '';
+
+      var collegeName = (document.getElementById('ca-college-name').value || '').trim();
+      var city = (document.getElementById('ca-city').value || '').trim();
+      var deanName = (document.getElementById('ca-dean-name').value || '').trim();
+      var phone = (document.getElementById('ca-phone').value || '').trim();
+      var email = (document.getElementById('ca-email').value || '').trim().toLowerCase();
+      var notes = (document.getElementById('ca-notes').value || '').trim();
+
+      if (!collegeName || !city || !deanName || !phone || !email) {
+        statusEl.className = 'form-status err';
+        statusEl.textContent = 'يرجى تعبئة جميع الحقول المطلوبة.';
+        return;
+      }
+
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'جاري إرسال طلب الكلية...';
+
+      var appObj = {
+        id: 'capp_' + Date.now(),
+        collegeName: collegeName,
+        city: city,
+        deanName: deanName,
+        phone: phone,
+        email: email,
+        notes: notes,
+        status: 'Pending',
+        source: 'halatdental.com',
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        var res = await fetch('/api/applications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ application: appObj })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'تعذر إرسال الطلب حالياً، يرجى المحاولة مرة أخرى.');
+        }
+        document.getElementById('college-apply-form').reset();
+        statusEl.className = 'form-status ok';
+        statusEl.textContent = 'تم استلام طلب انضمام (' + collegeName + ') بنجاح! سيقوم فريق منظومة حالات طب الأسنان بمراجعة الطلب والتواصل معكم قريباً.';
+      } catch (err) {
+        statusEl.className = 'form-status err';
+        statusEl.textContent = err.message || 'حدث خطأ أثناء الإرسال، يرجى المحاولة مجدداً.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
   </script>
 </body>
 </html>
