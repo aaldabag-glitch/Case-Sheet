@@ -2033,14 +2033,11 @@ function renderApp() {
     return;
   }
 
-  // Populate Header Profile & Logout
+  // Populate Header Profile Pill (Logout is exclusively inside Settings ⚙️ menu)
   if (authBox) {
     authBox.innerHTML = `
-      <div class="flex items-center gap-1 sm:gap-2 bg-sky-50 hover:bg-sky-100 px-2 sm:px-3 py-1 rounded-xl border border-sky-200 shrink-0">
-        <span class="text-[11px] sm:text-xs font-bold text-sky-950 max-w-[75px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
-        <button onclick="handleLogout()" class="text-rose-600 hover:text-rose-800 text-[10px] sm:text-xs font-black border-r border-sky-200 pr-1 sm:pr-2 mr-0.5 sm:mr-1 cursor-pointer py-0.5" title="تسجيل الخروج">
-          خروج 🚪
-        </button>
+      <div class="flex items-center gap-1.5 bg-sky-50 px-2.5 sm:px-3 py-1 rounded-xl border border-sky-200 shrink-0">
+        <span class="text-[11px] sm:text-xs font-bold text-sky-950 max-w-[110px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
       </div>
     `;
   }

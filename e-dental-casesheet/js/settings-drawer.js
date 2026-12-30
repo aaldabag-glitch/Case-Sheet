@@ -240,13 +240,19 @@
         renderModal();
       });
       modal.querySelector('#emt-settings-logout')?.addEventListener('click', () => {
+        if (!confirm('هل تريد تسجيل الخروج من حسابك؟')) return;
+        modal.remove();
+        if (typeof window.halatSendOfflineNow === 'function') {
+          window.halatSendOfflineNow();
+        }
         if (typeof window.handleLogout === 'function') {
-          modal.remove();
           window.handleLogout();
+        } else if (typeof window.handleStudentLogout === 'function') {
+          window.handleStudentLogout();
         } else {
-          sessionStorage.removeItem('cosmo_dental_college_session');
-          localStorage.removeItem('cosmo_dental_college_session');
-          window.location.replace('college-portal.html');
+          try { sessionStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
+          try { localStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
+          window.location.replace('auth-portal.html');
         }
       });
       modal.querySelector('#emt-settings-delete-acc')?.addEventListener('click', () => {
@@ -314,11 +320,18 @@
         return;
       }
 
-      // 6. Navigate back on secondary pages or history
+      // 6. Keep logged-in users safely inside their main dashboard (cannot exit account via Back button — only via Settings -> Logout!)
+      const activeAcc = getActiveAccountDetails();
+      const pathNow = (window.location.pathname || '').toLowerCase();
+      if (activeAcc && (/\/(index|college-portal)\.html$/.test(pathNow) || /\/e-dental-casesheet\/?$/.test(pathNow))) {
+        return;
+      }
+
+      // 7. Navigate back on secondary pages (e.g. standalone Case Sheet print pages)
       if (window.history && window.history.length > 1) {
         window.history.back();
-      } else if (!/college-portal\.html$/i.test(window.location.pathname)) {
-        window.location.href = 'college-portal.html';
+      } else if (!/auth-portal\.html$/i.test(pathNow)) {
+        window.location.href = activeAcc ? 'index.html' : 'auth-portal.html';
       }
     } catch (e) {}
   }
