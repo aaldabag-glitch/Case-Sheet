@@ -1291,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hpiData = {
         site: document.getElementById('aq-hpi-site')?.value || '',
         severity: document.getElementById('aq-hpi-severity')?.value || '',
-        onset: document.getElementById('aq-hpi-onset')?.value || '',
+        onset: getSelectedPainOnset(),
         aggravating: document.getElementById('aq-hpi-aggravating')?.value || '',
         duration: document.getElementById('aq-hpi-duration')?.value || '',
         relieving: document.getElementById('aq-hpi-relieving')?.value || '',
@@ -1567,7 +1567,7 @@ document.addEventListener('DOMContentLoaded', () => {
           hpi: {
             site: document.getElementById('aq-hpi-site')?.value || '',
             severity: document.getElementById('aq-hpi-severity')?.value || '',
-            onset: document.getElementById('aq-hpi-onset')?.value || '',
+            onset: getSelectedPainOnset(),
             aggravating: document.getElementById('aq-hpi-aggravating')?.value || '',
             duration: document.getElementById('aq-hpi-duration')?.value || '',
             relieving: document.getElementById('aq-hpi-relieving')?.value || ''
@@ -1757,10 +1757,20 @@ document.addEventListener('DOMContentLoaded', () => {
     return sel;
   }
 
+  function getSelectedPainOnset() {
+    const sel = document.getElementById('aq-hpi-onset')?.value || '';
+    if (sel === 'Other' || sel === 'Others') {
+      const custom = document.getElementById('aq-hpi-onset-other')?.value?.trim() || '';
+      return custom || 'Others';
+    }
+    return sel;
+  }
+
   function setupCustomOtherFields() {
     const pairs = [
       { selectId: 'aq-occ', inputId: 'aq-occ-other' },
-      { selectId: 'aq-cc', inputId: 'aq-cc-other' }
+      { selectId: 'aq-cc', inputId: 'aq-cc-other' },
+      { selectId: 'aq-hpi-onset', inputId: 'aq-hpi-onset-other' }
     ];
 
     pairs.forEach(({ selectId, inputId }) => {
@@ -1769,7 +1779,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!selectEl || !inputEl) return;
 
       const syncVisibility = (shouldFocus = false) => {
-        const isOther = selectEl.value === 'Other';
+        const isOther = selectEl.value === 'Other' || selectEl.value === 'Others';
         inputEl.classList.toggle('hidden', !isOther);
         if (isOther && shouldFocus) {
           inputEl.focus();
