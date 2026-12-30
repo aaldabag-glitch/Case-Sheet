@@ -217,84 +217,6 @@
       line-height: 1.8;
     }
 
-    /* Simple Clean Video Switcher + Player (Light, Calm, Zero Extra Buttons) */
-    .video-switch {
-      display: inline-flex;
-      padding: 5px;
-      border-radius: 16px;
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      gap: 6px;
-      margin: 0 auto 18px;
-    }
-    .video-switch-wrap {
-      text-align: center;
-    }
-    .v-btn {
-      padding: 9px 20px;
-      border-radius: 12px;
-      border: none;
-      background: transparent;
-      color: #475569;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-    .v-btn.active {
-      background: #059669;
-      color: #ffffff;
-      box-shadow: 0 6px 14px -6px rgba(5, 150, 105, 0.55);
-    }
-
-    .video-box {
-      position: relative;
-      border-radius: 20px;
-      overflow: hidden;
-      background: #06131d;
-      border: 1.5px solid #e2e8f0;
-      box-shadow: 0 14px 36px -14px rgba(15, 23, 42, 0.18);
-      aspect-ratio: 16 / 9;
-    }
-    .video-box video {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-      background: #06131d;
-    }
-    .play-cover {
-      position: absolute;
-      inset: 0;
-      z-index: 4;
-      border: none;
-      width: 100%;
-      background: rgba(6, 19, 29, 0.34);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: opacity 0.2s ease;
-    }
-    .play-cover.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .play-circle {
-      width: 66px;
-      height: 66px;
-      border-radius: 50%;
-      background: #059669;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.28), 0 14px 28px -8px rgba(5, 150, 105, 0.65);
-      transition: transform 0.18s ease;
-    }
-    .play-cover:hover .play-circle { transform: scale(1.06); }
-
     /* Simple 3 Clean Cards */
     .cards-3 {
       display: grid;
@@ -431,9 +353,6 @@
       .hero { padding: 34px 0 28px; }
       .section { padding: 28px 0; }
       .cards-3 { grid-template-columns: 1fr; }
-      .video-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-      .v-btn { padding: 9px 10px; font-size: 13px; }
-      .play-circle { width: 54px; height: 54px; }
       .store-btn { width: 100%; max-width: 300px; }
     }
   </style>
@@ -467,40 +386,7 @@
       </div>
     </section>
 
-    <!-- 2. CLEAN ARABIC VIDEOS (STUDENT & INSTRUCTOR — 30s EACH) -->
-    <section class="section">
-      <div class="container">
-        <h2 class="sec-title">شرح استخدام التطبيق في 30 ثانية</h2>
-        <p class="sec-sub">اختر الفيديو المناسب لك لمشاهدة الشرح الكامل بالصوت العربي.</p>
-
-        <div class="video-switch-wrap">
-          <div class="video-switch" role="tablist">
-            <button type="button" id="tab-student" class="v-btn active" role="tab" aria-selected="true" onclick="selectGuideVideo('student')">فيديو الطالب</button>
-            <button type="button" id="tab-instructor" class="v-btn" role="tab" aria-selected="false" onclick="selectGuideVideo('instructor')">فيديو التدريسي</button>
-          </div>
-        </div>
-
-        <div class="video-box">
-          <video
-            id="guide-video-player"
-            controls
-            playsinline
-            preload="none"
-            poster="e-dental-casesheet/assets/videos/poster-student.jpg?v=20261230_v1"
-          >
-            <source id="guide-video-src" src="e-dental-casesheet/assets/videos/halat-student-guide.mp4?v=20261230_v1" type="video/mp4">
-          </video>
-
-          <button type="button" id="guide-play-overlay" class="play-cover" onclick="startGuideVideo()" aria-label="تشغيل الفيديو">
-            <span class="play-circle">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-right:-3px;" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-            </span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. SHORT CLEAR OVERVIEW CARDS -->
+    <!-- 2. SHORT CLEAR OVERVIEW CARDS -->
     <section class="section section-soft">
       <div class="container">
         <div class="cards-3">
@@ -569,47 +455,6 @@
   </div>
 
   <script>
-    var GUIDES = {
-      student: {
-        src: 'e-dental-casesheet/assets/videos/halat-student-guide.mp4?v=20261230_v1',
-        poster: 'e-dental-casesheet/assets/videos/poster-student.jpg?v=20261230_v1'
-      },
-      instructor: {
-        src: 'e-dental-casesheet/assets/videos/halat-instructor-guide.mp4?v=20261230_v1',
-        poster: 'e-dental-casesheet/assets/videos/poster-instructor.jpg?v=20261230_v1'
-      }
-    };
-
-    var currentGuide = 'student';
-    var videoEl = document.getElementById('guide-video-player');
-    var overlayEl = document.getElementById('guide-play-overlay');
-
-    function selectGuideVideo(role) {
-      if (!GUIDES[role] || role === currentGuide) return;
-      currentGuide = role;
-      document.getElementById('tab-student').classList.toggle('active', role === 'student');
-      document.getElementById('tab-student').setAttribute('aria-selected', String(role === 'student'));
-      document.getElementById('tab-instructor').classList.toggle('active', role === 'instructor');
-      document.getElementById('tab-instructor').setAttribute('aria-selected', String(role === 'instructor'));
-
-      var wasPlaying = !videoEl.paused && !videoEl.ended;
-      videoEl.pause();
-      videoEl.poster = GUIDES[role].poster;
-      document.getElementById('guide-video-src').src = GUIDES[role].src;
-      videoEl.load();
-      if (wasPlaying) startGuideVideo();
-      else overlayEl.classList.remove('hidden');
-    }
-
-    function startGuideVideo() {
-      overlayEl.classList.add('hidden');
-      var p = videoEl.play();
-      if (p && typeof p.catch === 'function') p.catch(function () {});
-    }
-
-    videoEl.addEventListener('play', function () { overlayEl.classList.add('hidden'); });
-    videoEl.addEventListener('ended', function () { overlayEl.classList.remove('hidden'); });
-
     function openAppStoreModal() { document.getElementById('appstore-modal')?.classList.add('open'); }
     function closeAppStoreModal() { document.getElementById('appstore-modal')?.classList.remove('open'); }
   </script>
