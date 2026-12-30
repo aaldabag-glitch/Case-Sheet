@@ -3334,53 +3334,216 @@ function renderInstructorDashboard() {
     }
   }
 
-  // Section 2: College Students Directory Table
-  const studentsTbody = document.getElementById('instructor-students-tbody');
-  if (studentsTbody) {
-    if (collegeStudents.length === 0) {
-      studentsTbody.innerHTML = `<tr><td colspan="7" class="text-center p-8 text-slate-400 font-semibold">لم يتم تسجيل أي طلبة في كليتكم بعد. يمكنك إضافة طالب جديد من الزر أعلاه.</td></tr>`;
-    } else {
-      studentsTbody.innerHTML = collegeStudents.map(s => {
-        const nfcCellHtml = s.nfcUid
-          ? `<div class="flex flex-col items-center gap-1">
-               <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 font-latin text-[10px] font-black" dir="ltr">💳 ${s.nfcUid}</span>
-               <div class="flex items-center justify-center gap-1 flex-wrap">
-                 <button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 rounded text-[10px] font-bold transition-all cursor-pointer">🔄 تحديث NFC</button>
-                 <button type="button" onclick="removeUserNfcUid('STUDENT', '${s.id}')" class="px-2 py-0.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded text-[10px] font-bold transition-all cursor-pointer">🗑️ حذف NFC</button>
-               </div>
-             </div>`
-          : `<button type="button" onclick="openDeanBindNfcModal('STUDENT', '${s.id}')" class="px-2.5 py-1.5 bg-gradient-to-r from-slate-900 to-teal-900 hover:from-teal-700 hover:to-emerald-600 text-white rounded-xl font-black text-[11px] shadow-xs transition-all cursor-pointer inline-flex items-center gap-1">
-               <span>📲</span><span>تعريف كارت NFC</span>
-             </button>`;
+  // Section 2: Instructor Students, Groups & Grades Table (Case Sheets + Exams)
+  renderInstructorStudentsGradebook();
+}
 
-        return `
-          <tr class="hover:bg-slate-50/80 transition-colors">
-            <td data-label="اسم الطالب" class="p-3 whitespace-nowrap min-w-[150px]">
-              <strong class="font-bold text-slate-900 block">${s.name}</strong>
-              <span class="text-[10px] text-slate-400 font-latin">#ID-${s.id}</span>
-            </td>
-            <td data-label="المرحلة الأكاديمية" class="p-3 whitespace-nowrap min-w-[130px]">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.stage === '5th' ? 'bg-sky-100 text-sky-800' : 'bg-teal-100 text-teal-800'}">
-                ${s.stage === '5th' ? 'المرحلة الخامسة (5th Year)' : 'المرحلة الرابعة (4th Year)'}
+function renderInstructorStudentsGradebook() {
+  const user = getCurrentSession();
+  if (!user || user.role !== 'INSTRUCTOR') return;
+
+  const thead = document.getElementById('instructor-students-thead');
+  const tbody = document.getElementById('instructor-students-tbody');
+  if (!tbody) return;
+
+  const db = readErpDb();
+  const collegeStudents = (db.students || []).filter(s => s && s.collegeId === user.collegeId);
+  const collegeCases = (db.cases || []).filter(c => c && c.collegeId === user.collegeId);
+
+  // Pull MCQ exams & submissions (live window.mcqState with localStorage fallback)
+  let allExams = (window.mcqState && Array.isArray(window.mcqState.exams)) ? window.mcqState.exams : [];
+  let allSubs = (window.mcqState && Array.isArray(window.mcqState.submissions)) ? window.mcqState.submissions : [];
+  if (allExams.length === 0) {
+    try { allExams = JSON.parse(localStorage.getItem('cosmo_dental_mcq_exams_v1') || '[]') || []; } catch (e) {}
+  }
+  if (allSubs.length === 0) {
+    try { allSubs = JSON.parse(localStorage.getItem('cosmo_dental_mcq_submissions_v1') || '[]') || []; } catch (e) {}
+  }
+  const collegeSubs = allSubs.filter(sub => sub && (!sub.collegeId || sub.collegeId === user.collegeId));
+  const examMap = new Map();
+  allExams.forEach(ex => { if (ex && ex.id) examMap.set(ex.id, ex); });
+
+  // Populate dynamic Group filter while preserving selection
+  const groupFilterEl = document.getElementById('inst-students-group-filter');
+  if (groupFilterEl) {
+    const prevVal = groupFilterEl.value || 'ALL';
+    const groups = Array.from(new Set(collegeStudents.map(s => (s.group || 'A').trim()).filter(Boolean))).sort();
+    groupFilterEl.innerHTML = '<option value="ALL">جميع الكروبات</option>' +
+      groups.map(g => `<option value="${escapeCaseEvalHtml(g)}">كروب ${escapeCaseEvalHtml(g)}</option>`).join('');
+    if ([...groupFilterEl.options].some(o => o.value === prevVal)) groupFilterEl.value = prevVal;
+  }
+
+  const searchQ = (document.getElementById('inst-students-search')?.value || '').trim().toLowerCase();
+  const stageFilter = document.getElementById('inst-students-stage-filter')?.value || 'ALL';
+  const groupFilter = groupFilterEl ? (groupFilterEl.value || 'ALL') : 'ALL';
+
+  const filteredStudents = collegeStudents.filter(s => {
+    if (stageFilter !== 'ALL' && (s.stage || '4th') !== stageFilter) return false;
+    if (groupFilter !== 'ALL' && ((s.group || 'A').trim() !== groupFilter)) return false;
+    if (searchQ) {
+      const hay = `${s.name || ''} ${s.username || ''} ${s.group || ''}`.toLowerCase();
+      if (!hay.includes(searchQ)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const ga = (a.group || 'A').localeCompare(b.group || 'A');
+    if (ga !== 0) return ga;
+    return (a.name || '').localeCompare(b.name || '', 'ar');
+  });
+
+  const summaryEl = document.getElementById('inst-gradebook-summary');
+  if (summaryEl) {
+    summaryEl.textContent = `${filteredStudents.length} طالب • ${collegeCases.length} كيس شيت`;
+  }
+
+  // Group Case Sheets chronologically per student (Case 1, Case 2, Case 3...)
+  const casesByStudent = new Map();
+  filteredStudents.forEach(s => {
+    const sNameNorm = (s.name || '').trim().toLowerCase();
+    const sUserNorm = (s.username || '').trim().toLowerCase();
+    const list = collegeCases.filter(c =>
+      (c.studentId && c.studentId === s.id) ||
+      (c.studentUsername && sUserNorm && c.studentUsername.trim().toLowerCase() === sUserNorm) ||
+      (c.studentName && sNameNorm && c.studentName.trim().toLowerCase() === sNameNorm)
+    ).sort((a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime());
+    casesByStudent.set(s.id, list);
+  });
+
+  let maxCaseCols = 3;
+  casesByStudent.forEach(list => {
+    if (list.length > maxCaseCols) maxCaseCols = list.length;
+  });
+
+  // Collect distinct Exams that have submissions among this college's students (chronological)
+  const examColList = [];
+  const seenExamIds = new Set();
+  collegeSubs
+    .slice()
+    .sort((a, b) => new Date(a.submittedAt || 0).getTime() - new Date(b.submittedAt || 0).getTime())
+    .forEach(sub => {
+      const eid = sub.examId || sub.subject || sub.id;
+      if (!seenExamIds.has(eid)) {
+        seenExamIds.add(eid);
+        const exObj = examMap.get(sub.examId);
+        const label = (exObj && exObj.subject) || sub.subject || `امتحان ${examColList.length + 1}`;
+        const typeLbl = (exObj && exObj.examType) || sub.examType || '';
+        examColList.push({ id: eid, label, typeLbl });
+      }
+    });
+
+  // Build dynamic header
+  if (thead) {
+    const caseThs = Array.from({ length: maxCaseCols }, (_, idx) =>
+      `<th class="p-2.5 whitespace-nowrap text-center bg-teal-50/60 text-teal-900 border-l border-slate-200/70">كيس شيت ${idx + 1}</th>`
+    ).join('');
+    const examThs = examColList.length > 0
+      ? examColList.map((ex, idx) =>
+          `<th class="p-2.5 whitespace-nowrap text-center bg-sky-50/70 text-sky-900 border-l border-slate-200/70" title="${escapeCaseEvalHtml(ex.label)}">
+             <div>امتحان ${idx + 1}</div>
+             <div class="text-[10px] font-semibold text-sky-700 truncate max-w-[110px] mx-auto">${escapeCaseEvalHtml(ex.label)}</div>
+           </th>`
+        ).join('')
+      : `<th class="p-2.5 whitespace-nowrap text-center bg-sky-50/70 text-sky-900 border-l border-slate-200/70">الامتحانات</th>`;
+
+    thead.innerHTML = `
+      <tr>
+        <th class="p-2.5 whitespace-nowrap text-center text-slate-500">#</th>
+        <th class="p-2.5 whitespace-nowrap sticky right-0 bg-slate-50 z-10 border-l border-slate-200 min-w-[135px]">اسم الطالب</th>
+        <th class="p-2.5 whitespace-nowrap text-center">المرحلة</th>
+        <th class="p-2.5 whitespace-nowrap text-center border-l border-slate-200">الكروب</th>
+        ${caseThs}
+        ${examThs}
+        <th class="p-2.5 whitespace-nowrap text-center bg-emerald-50/70 text-emerald-900">المعدل السريري</th>
+      </tr>
+    `;
+  }
+
+  const totalCols = 5 + maxCaseCols + Math.max(1, examColList.length);
+  if (filteredStudents.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold">لا يوجد طلبة مطابقون حالياً. يتم تسجيل الطلبة من قِبل عمادة الكلية.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filteredStudents.map((s, rowIdx) => {
+    const stuCases = casesByStudent.get(s.id) || [];
+    const sNameNorm = (s.name || '').trim().toLowerCase();
+    const sUserNorm = (s.username || '').trim().toLowerCase();
+
+    const gradedMarks = [];
+    const caseTds = Array.from({ length: maxCaseCols }, (_, idx) => {
+      const c = stuCases[idx];
+      if (!c) {
+        return `<td class="p-2.5 text-center text-slate-300 font-bold border-l border-slate-100 whitespace-nowrap">—</td>`;
+      }
+      const isPending = c.status === 'Pending' || c.assignedMark === undefined || c.assignedMark === null || c.assignedMark === 'Pending' || c.assignedMark === '';
+      if (!isPending && !isNaN(parseFloat(c.assignedMark))) {
+        gradedMarks.push(parseFloat(c.assignedMark));
+      }
+      return `
+        <td class="p-2 text-center border-l border-slate-100 whitespace-nowrap">
+          <button
+            type="button"
+            onclick="openCaseEvaluationSheetModal('${c.id}')"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-black font-latin cursor-pointer transition-all ${isPending ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'}"
+            title="${escapeCaseEvalHtml((c.type || 'Case Sheet') + (c.patientName ? ' — ' + c.patientName : ''))}"
+          >
+            ${isPending ? 'قيد التقييم' : `${escapeCaseEvalHtml(c.assignedMark)} / 10`}
+          </button>
+        </td>
+      `;
+    }).join('');
+
+    const stuSubs = collegeSubs.filter(sub =>
+      (sub.studentId && sub.studentId === s.id) ||
+      (sub.studentUsername && sUserNorm && sub.studentUsername.trim().toLowerCase() === sUserNorm) ||
+      (sub.studentName && sNameNorm && sub.studentName.trim().toLowerCase() === sNameNorm)
+    );
+
+    const examTds = examColList.length > 0
+      ? examColList.map(ex => {
+          const sub = stuSubs.find(x => (x.examId || x.subject || x.id) === ex.id);
+          if (!sub) {
+            return `<td class="p-2.5 text-center text-slate-300 font-bold border-l border-slate-100 whitespace-nowrap">—</td>`;
+          }
+          const score = sub.earnedScore !== undefined ? sub.earnedScore : (sub.autoEarnedScore || 0);
+          const total = sub.totalScore || 100;
+          const approved = sub.gradingStatus === 'APPROVED';
+          return `
+            <td class="p-2 text-center border-l border-slate-100 whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-lg text-[11px] font-black font-latin ${approved ? 'bg-sky-50 text-sky-900 border border-sky-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}" title="${approved ? 'درجة معتمدة' : 'بانتظار مراجعة واعتماد التدريسي'}">
+                ${score} / ${total}${approved ? '' : ' ⏳'}
               </span>
             </td>
-            <td data-label="المجموعة / الكرسي" class="p-3 font-latin font-semibold text-slate-700 whitespace-nowrap min-w-[100px]">${s.group || 'Group A'}</td>
-            <td data-label="اسم المستخدم" class="p-3 font-latin font-bold text-teal-800 whitespace-nowrap min-w-[120px]">${s.username}</td>
-            <td data-label="كارت الهوية (NFC)" class="p-3 text-center whitespace-nowrap min-w-[140px]">${nfcCellHtml}</td>
-            <td data-label="حالة القيد" class="p-3 text-center whitespace-nowrap min-w-[90px]">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">طالب مسجل</span>
-            </td>
-            <td data-label="الإجراء" class="p-3 text-center whitespace-nowrap min-w-[85px]">
-              <button type="button" onclick="deleteStudent('${s.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer" title="حذف الطالب نهائياً">
-                <span>🗑️</span><span>حذف</span>
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-  }
+          `;
+        }).join('')
+      : `<td class="p-2.5 text-center text-slate-400 text-[11px] font-semibold border-l border-slate-100 whitespace-nowrap">—</td>`;
+
+    const avgBadge = gradedMarks.length > 0
+      ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-latin font-black text-[11px]">${(gradedMarks.reduce((a, b) => a + b, 0) / gradedMarks.length).toFixed(1)} / 10</span>`
+      : `<span class="text-slate-300 font-bold">—</span>`;
+
+    return `
+      <tr class="hover:bg-slate-50/90 transition-colors">
+        <td class="p-2.5 text-center text-slate-400 font-latin font-bold text-[11px]">${rowIdx + 1}</td>
+        <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-200/80 whitespace-nowrap">
+          <strong class="font-extrabold text-slate-900 block text-xs">${escapeCaseEvalHtml(s.name)}</strong>
+        </td>
+        <td class="p-2.5 text-center whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded-md text-[10.5px] font-extrabold ${s.stage === '5th' ? 'bg-sky-50 text-sky-800 border border-sky-200' : 'bg-teal-50 text-teal-800 border border-teal-200'}">
+            ${s.stage === '5th' ? 'خامسة' : 'رابعة'}
+          </span>
+        </td>
+        <td class="p-2.5 text-center border-l border-slate-200 whitespace-nowrap">
+          <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-800 font-latin font-black text-[11px]">${escapeCaseEvalHtml(s.group || 'A')}</span>
+        </td>
+        ${caseTds}
+        ${examTds}
+        <td class="p-2.5 text-center whitespace-nowrap bg-emerald-50/30">${avgBadge}</td>
+      </tr>
+    `;
+  }).join('');
 }
+window.renderInstructorStudentsGradebook = renderInstructorStudentsGradebook;
 
 function openEvalCaseModal(caseId) {
   const db = readErpDb();

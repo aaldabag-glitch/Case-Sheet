@@ -378,6 +378,9 @@
       renderInstructorLiveMonitor();
       renderInstructorGradingPanel();
       renderInstructorExamHistory();
+      if (typeof window.renderInstructorStudentsGradebook === 'function') {
+        window.renderInstructorStudentsGradebook();
+      }
     } else if (sess.role === 'STUDENT') {
       renderStudentExamGate();
       if (typeof window.renderStudentGradesHistory === 'function') {
