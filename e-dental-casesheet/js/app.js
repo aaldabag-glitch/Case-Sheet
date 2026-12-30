@@ -1291,13 +1291,13 @@ document.addEventListener('DOMContentLoaded', () => {
       hpiData = {
         site: document.getElementById('aq-hpi-site')?.value || '',
         severity: document.getElementById('aq-hpi-severity')?.value || '',
-        onset: getSelectedPainOnset(),
-        aggravating: document.getElementById('aq-hpi-aggravating')?.value || '',
-        duration: document.getElementById('aq-hpi-duration')?.value || '',
-        relieving: document.getElementById('aq-hpi-relieving')?.value || '',
-        character: document.getElementById('aq-hpi-character')?.value || '',
-        frequency: document.getElementById('aq-hpi-frequency')?.value || '',
-        associated: document.getElementById('aq-hpi-associated')?.value || ''
+        onset: getSelectValueOrOther('aq-hpi-onset', 'aq-hpi-onset-other'),
+        aggravating: getSelectValueOrOther('aq-hpi-aggravating', 'aq-hpi-aggravating-other'),
+        duration: getSelectValueOrOther('aq-hpi-duration', 'aq-hpi-duration-other'),
+        relieving: getSelectValueOrOther('aq-hpi-relieving', 'aq-hpi-relieving-other'),
+        character: getSelectValueOrOther('aq-hpi-character', 'aq-hpi-character-other'),
+        frequency: getSelectValueOrOther('aq-hpi-frequency', 'aq-hpi-frequency-other'),
+        associated: getSelectValueOrOther('aq-hpi-associated', 'aq-hpi-associated-other')
       };
 
       pastDentalHistory = {
@@ -1567,10 +1567,13 @@ document.addEventListener('DOMContentLoaded', () => {
           hpi: {
             site: document.getElementById('aq-hpi-site')?.value || '',
             severity: document.getElementById('aq-hpi-severity')?.value || '',
-            onset: getSelectedPainOnset(),
-            aggravating: document.getElementById('aq-hpi-aggravating')?.value || '',
-            duration: document.getElementById('aq-hpi-duration')?.value || '',
-            relieving: document.getElementById('aq-hpi-relieving')?.value || ''
+            onset: getSelectValueOrOther('aq-hpi-onset', 'aq-hpi-onset-other'),
+            aggravating: getSelectValueOrOther('aq-hpi-aggravating', 'aq-hpi-aggravating-other'),
+            duration: getSelectValueOrOther('aq-hpi-duration', 'aq-hpi-duration-other'),
+            relieving: getSelectValueOrOther('aq-hpi-relieving', 'aq-hpi-relieving-other'),
+            character: getSelectValueOrOther('aq-hpi-character', 'aq-hpi-character-other'),
+            frequency: getSelectValueOrOther('aq-hpi-frequency', 'aq-hpi-frequency-other'),
+            associated: getSelectValueOrOther('aq-hpi-associated', 'aq-hpi-associated-other')
           },
           medicalAlerts: Object.values(medHistory),
           medications: document.getElementById('aq-meds-class')?.value || '',
@@ -1757,20 +1760,30 @@ document.addEventListener('DOMContentLoaded', () => {
     return sel;
   }
 
-  function getSelectedPainOnset() {
-    const sel = document.getElementById('aq-hpi-onset')?.value || '';
+  function getSelectValueOrOther(selectId, otherInputId) {
+    const sel = document.getElementById(selectId)?.value || '';
     if (sel === 'Other' || sel === 'Others') {
-      const custom = document.getElementById('aq-hpi-onset-other')?.value?.trim() || '';
-      return custom || 'Others';
+      const custom = document.getElementById(otherInputId)?.value?.trim() || '';
+      return custom || sel;
     }
     return sel;
+  }
+
+  function getSelectedPainOnset() {
+    return getSelectValueOrOther('aq-hpi-onset', 'aq-hpi-onset-other');
   }
 
   function setupCustomOtherFields() {
     const pairs = [
       { selectId: 'aq-occ', inputId: 'aq-occ-other' },
       { selectId: 'aq-cc', inputId: 'aq-cc-other' },
-      { selectId: 'aq-hpi-onset', inputId: 'aq-hpi-onset-other' }
+      { selectId: 'aq-hpi-onset', inputId: 'aq-hpi-onset-other' },
+      { selectId: 'aq-hpi-aggravating', inputId: 'aq-hpi-aggravating-other' },
+      { selectId: 'aq-hpi-duration', inputId: 'aq-hpi-duration-other' },
+      { selectId: 'aq-hpi-relieving', inputId: 'aq-hpi-relieving-other' },
+      { selectId: 'aq-hpi-character', inputId: 'aq-hpi-character-other' },
+      { selectId: 'aq-hpi-frequency', inputId: 'aq-hpi-frequency-other' },
+      { selectId: 'aq-hpi-associated', inputId: 'aq-hpi-associated-other' }
     ];
 
     pairs.forEach(({ selectId, inputId }) => {
