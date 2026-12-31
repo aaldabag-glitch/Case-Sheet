@@ -2413,31 +2413,36 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!student) return;
 
     let submissions = [];
+    let examsMap = new Map();
+    try {
+      const exRaw = safeStorage.getItem('cosmo_dental_mcq_exams_v1');
+      if (exRaw) {
+        const exArr = JSON.parse(exRaw);
+        if (Array.isArray(exArr)) exArr.forEach(e => { if (e && e.id) examsMap.set(e.id, e); });
+      }
+    } catch (e) {}
     try {
       const raw = safeStorage.getItem('cosmo_dental_mcq_submissions_v1');
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          submissions = parsed.filter(s => 
-            (s.studentId && s.studentId === student.id) || 
+          submissions = parsed.filter(s =>
+            (s.studentId && s.studentId === student.id) ||
+            (s.studentUsername && student.username && s.studentUsername.toLowerCase() === student.username.toLowerCase()) ||
             (s.studentName && s.studentName === (student.name || student.username))
           );
         }
       }
     } catch (e) {}
 
-    // Exams & Quizzes ONLY (Clinical cases live exclusively in the Clinical Work tab!)
-    const allRecords = [...submissions].sort((a, b) => {
-      const ta = new Date(a.submittedAt || 0).getTime();
-      const tb = new Date(b.submittedAt || 0).getTime();
-      return tb - ta;
-    });
+    // Previous Exams ONLY: Exam Name, Exam Type, Date/Time, Supervisor, Score (NEVER show exam questions after OK!)
+    const allRecords = [...submissions].sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
 
     if (allRecords.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="7" class="py-8 text-center text-slate-400 font-semibold">
-            لا توجد امتحانات أو كويزات سابقة مسجلة في سجلك حتى الآن.
+          <td colspan="5" class="py-8 text-center text-slate-400 font-semibold">
+            لا توجد امتحانات سابقة مسجلة في سجلك حتى الآن.
           </td>
         </tr>
       `;
@@ -2445,69 +2450,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     tbody.innerHTML = allRecords.map(rec => {
-      const isPending = !rec.isClinicalCase && rec.gradingStatus === 'PENDING_REVIEW';
-      const percent = rec.percentage != null ? rec.percentage : (rec.totalScore ? Math.round((rec.earnedScore / rec.totalScore) * 100) : 0);
-      const percentBadgeClass = percent >= 80 
-        ? 'bg-emerald-100 text-emerald-800 border-emerald-300' 
-        : percent >= 50 
-          ? 'bg-sky-100 text-sky-800 border-sky-300' 
-          : 'bg-rose-100 text-rose-800 border-rose-300';
-      
-      const typeBadgeClass = rec.isClinicalCase
-        ? 'bg-purple-50 text-purple-700 border-purple-200'
-        : 'bg-teal-50 text-teal-700 border-teal-200';
+      const parentEx = examsMap.get(rec.examId) || {};
+      const examName = rec.examTitle || rec.subject || parentEx.subject || 'امتحان';
+      const examType = rec.examType || parentEx.examType || 'امتحان يومي';
+      const supervisorName = rec.instructorName || parentEx.instructorName || 'التدريسي المشرف';
+      const score = rec.earnedScore != null ? rec.earnedScore : (rec.autoEarnedScore || 0);
+      const total = rec.totalScore || parentEx.totalScore || 100;
+      const percent = rec.percentage != null ? rec.percentage : (total ? Math.round((score / total) * 100) : 0);
 
-      const dateStr = rec.submittedAt ? new Date(rec.submittedAt).toLocaleDateString('ar-IQ', { 
-        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' 
-      }) : '-';
+      const scoreBadgeClass = percent >= 80
+        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        : percent >= 50
+          ? 'bg-sky-50 text-sky-800 border-sky-200'
+          : 'bg-rose-50 text-rose-800 border-rose-200';
 
-      const qMeta = !rec.isClinicalCase && rec.totalQuestions
-        ? `<span class="block text-[10px] text-slate-400 font-semibold mt-0.5">${rec.totalQuestions} سؤال • من ${rec.totalScore} درجة</span>`
-        : '';
-
-      let scoreCell = `<span class="font-black text-slate-900 font-latin text-sm">${rec.earnedScore} <span class="text-xs text-slate-400 font-normal">/ ${rec.totalScore}</span></span>`;
-      let pctCell = `<span class="px-2 py-0.5 rounded-full text-xs font-black font-latin border ${percentBadgeClass}">${percent}%</span>`;
-      let statusCell = '';
-
-      if (isPending) {
-        scoreCell = `<span class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">قيد التصحيح</span>`;
-        pctCell = `<span class="text-xs text-slate-400 font-bold">—</span>`;
-        statusCell = `
-          <div class="flex flex-col items-center gap-1">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">⏳ بانتظار تصحيح التدريسي</span>
-            ${(rec.terminationReason === 'CHEATING_TERMINATED' || rec.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED') ? '<span class="text-[9px] font-bold text-rose-600">مغادرة الامتحان > 5ث</span>' : ''}
-          </div>
-        `;
-      } else if (rec.isClinicalCase) {
-        statusCell = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">معتمد سريرياً ✅</span>';
-      } else {
-        const wasExit = rec.terminationReason === 'CHEATING_TERMINATED' || rec.terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
-        statusCell = `
-          <div class="flex flex-col items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${wasExit ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
-              ${wasExit ? 'تم التصحيح (خروج > 5ث) ⚠️' : 'تم اعتماد الدرجة ✅'}
-            </span>
-            <button type="button" onclick="window.openStudentExamReviewModal && window.openStudentExamReviewModal('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-black cursor-pointer transition-colors">
-              🔍 عرض الأسئلة والأخطاء
-            </button>
-          </div>
-        `;
-      }
+      const dateStr = rec.submittedAt ? new Date(rec.submittedAt).toLocaleDateString('ar-IQ', {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      }) : '—';
 
       return `
-        <tr class="hover:bg-slate-50/70 transition-colors">
-          <td data-label="الامتحان / التقييم" class="py-3 px-3 font-bold text-slate-900">
-            <div>
-              ${escapeHtml(rec.examTitle || rec.subject || 'امتحان')}
-              ${qMeta}
-            </div>
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3 px-3 font-extrabold text-slate-900 whitespace-nowrap sticky right-0 bg-white z-10 border-l border-slate-100">
+            ${escapeHtml(examName)}
           </td>
-          <td data-label="النوع" class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadgeClass}">${escapeHtml(rec.examType || 'امتحان')}</span></td>
-          <td data-label="المادة / الفرع" class="py-3 px-3 text-slate-700 font-semibold">${escapeHtml(rec.subject || '-')}</td>
-          <td data-label="الدرجة" class="py-3 px-3 text-center">${scoreCell}</td>
-          <td data-label="النسبة" class="py-3 px-3 text-center">${pctCell}</td>
-          <td data-label="التاريخ" class="py-3 px-3 text-slate-500 font-latin text-[11px]">${dateStr}</td>
-          <td data-label="النتيجة" class="py-3 px-3 text-center">${statusCell}</td>
+          <td class="py-3 px-3 text-center whitespace-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(examType)}</span>
+          </td>
+          <td class="py-3 px-3 text-center text-slate-500 font-latin text-[11px] whitespace-nowrap">${dateStr}</td>
+          <td class="py-3 px-3 text-slate-700 font-bold whitespace-nowrap">د. ${escapeHtml(supervisorName.replace(/^د\.?\s*/, ''))}</td>
+          <td class="py-3 px-3 text-center whitespace-nowrap">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-black font-latin text-xs border ${scoreBadgeClass}">
+              ${score} / ${total}
+            </span>
+          </td>
         </tr>
       `;
     }).join('');

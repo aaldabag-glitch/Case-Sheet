@@ -88,6 +88,8 @@
     parsedQuestions: [],
     selectedStudentIds: new Set(),
     activeInstructorTab: 'clinical', // 'clinical' | 'mcq_builder' | 'exam_history'
+    ledgerStageFilter: 'ALL', // 'ALL' | '4th' | '5th'
+    ledgerTypeFilter: 'ALL', // 'ALL' | 'امتحان يومي' | 'كويز' | 'امتحان شهري' | 'امتحان نصف السنة' | 'امتحان نهائي'
     pollTimerId: null,
     broadcastChannel: null,
     supabaseChannel: null,
@@ -96,6 +98,7 @@
       answers: {}, // { questionIndex: optionIndex (0..4) }
       startedAt: null,
       isSubmitted: false,
+      isReviewingResult: false,
       isLockedByCheat: false,
       isVerifyingNfc: false,
       visibilityTimerId: null,
@@ -420,13 +423,15 @@
   // ============================================================================
   function switchInstructorTab(tabName) {
     if (tabName === 'mcq') tabName = 'mcq_builder';
-    if (tabName === 'history') tabName = 'exam_history';
+    if (tabName === 'history' || tabName === 'grading') tabName = 'exam_history';
     mcqState.activeInstructorTab = tabName;
+
+    const legacyGradingPanel = document.getElementById('inst-panel-grading');
+    if (legacyGradingPanel) legacyGradingPanel.classList.add('hidden');
 
     const tabs = [
       { id: 'clinical', btnId: 'inst-tab-btn-clinical', panelId: 'inst-panel-clinical' },
       { id: 'mcq_builder', btnId: 'inst-tab-btn-mcq', panelId: 'inst-panel-mcq' },
-      { id: 'grading', btnId: 'inst-tab-btn-grading', panelId: 'inst-panel-grading' },
       { id: 'exam_history', btnId: 'inst-tab-btn-history', panelId: 'inst-panel-history' }
     ];
 
@@ -437,9 +442,9 @@
       if (panel) panel.classList.toggle('hidden', !isActive);
       if (btn) {
         if (isActive) {
-          btn.className = 'px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-l from-sky-600 to-emerald-600 text-white shadow-md shadow-sky-600/20 flex items-center gap-2 transition-all cursor-pointer shrink-0';
+          btn.className = 'px-2 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-sm bg-gradient-to-l from-emerald-600 to-teal-600 text-white shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight';
         } else {
-          btn.className = 'px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/80 hover:bg-white text-sky-900 flex items-center gap-2 transition-all cursor-pointer shrink-0';
+          btn.className = 'px-2 sm:px-4 py-2.5 rounded-xl font-bold text-[11px] sm:text-sm bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80 flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight';
         }
       }
     });
@@ -449,10 +454,12 @@
       recalculateMcqScores();
       renderInstructorTargetStudentsChecklist();
       renderInstructorLiveMonitor();
-    } else if (tabName === 'grading') {
-      renderInstructorGradingPanel();
     } else if (tabName === 'exam_history') {
       renderInstructorExamHistory();
+    } else if (tabName === 'clinical') {
+      if (typeof window.renderInstructorStudentsGradebook === 'function') {
+        window.renderInstructorStudentsGradebook();
+      }
     }
 
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -2313,7 +2320,31 @@ Answer: D`;
   }
 
   function showExamGuardModal(opts = {}) {
-    const modal = document.getElementById('stu-exam-guard-modal');
+    let modal = document.getElementById('stu-exam-guard-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'stu-exam-guard-modal';
+      modal.className = 'hidden fixed inset-0 z-[100020] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4';
+      modal.style.display = 'none';
+      modal.setAttribute('dir', 'rtl');
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden text-center">
+          <div id="stu-guard-header" class="px-5 py-4 text-white flex flex-col items-center gap-1.5 bg-rose-600">
+            <div id="stu-guard-icon" class="text-3xl">⚠️</div>
+            <h4 id="stu-guard-title" class="text-base font-black">تحذير أمني</h4>
+            <span id="stu-guard-badge" class="hidden px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold"></span>
+          </div>
+          <div class="p-5 space-y-4">
+            <p id="stu-guard-message" class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed"></p>
+            <div class="flex flex-col gap-2">
+              <button type="button" id="stu-guard-primary-btn" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer">فهمت ✓</button>
+              <button type="button" id="stu-guard-secondary-btn" class="hidden w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"></button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
     const hdr = document.getElementById('stu-guard-header');
     const ico = document.getElementById('stu-guard-icon');
     const title = document.getElementById('stu-guard-title');
@@ -2321,7 +2352,6 @@ Answer: D`;
     const badge = document.getElementById('stu-guard-badge');
     const primaryBtn = document.getElementById('stu-guard-primary-btn');
     const secondaryBtn = document.getElementById('stu-guard-secondary-btn');
-    if (!modal) return;
 
     const tone = opts.tone || 'danger'; // 'danger' | 'warn'
     if (hdr) {
@@ -2374,6 +2404,8 @@ Answer: D`;
     }
     const shell = document.getElementById('stu-exam-shell');
     if (shell) shell.style.filter = '';
+    const resCard = document.getElementById('stu-exam-result-card');
+    if (resCard) resCard.style.filter = '';
   }
   window.dismissExamGuardModal = dismissExamGuardModal;
 
@@ -2415,6 +2447,7 @@ Answer: D`;
       startedAt: new Date().toISOString(),
       armedAt: Date.now() + 1500,
       isSubmitted: false,
+      isReviewingResult: false,
       isLockedByCheat: false,
       isVerifyingNfc: false,
       visibilityTimerId: null,
@@ -2462,7 +2495,9 @@ Answer: D`;
     const resultBox = document.getElementById('stu-exam-result-card');
     const bodyBox = document.getElementById('stu-exam-questions-body');
     const footerBox = document.getElementById('stu-exam-footer-actions');
+    const examHeaderBar = document.querySelector('#stu-exam-shell > div:first-child') || document.querySelector('#modal-student-mcq-exam > div > div:first-child');
 
+    if (examHeaderBar) examHeaderBar.classList.remove('hidden');
     if (warnBanner) warnBanner.classList.add('hidden');
     if (lockOverlay) lockOverlay.classList.add('hidden');
     if (resultBox) resultBox.classList.add('hidden');
@@ -2828,7 +2863,13 @@ Answer: D`;
 
   function handleScreenshotAttempt(sourceLabel = 'محاولة أخذ لقطة شاشة (Screenshot)') {
     const sExam = mcqState.studentExamSession;
-    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    const isExamOrResultProtected = Boolean(
+      sExam && sExam.exam && (
+        (!sExam.isSubmitted && !sExam.isLockedByCheat && !sExam.isVerifyingNfc) ||
+        sExam.isReviewingResult
+      )
+    );
+    if (!isExamOrResultProtected) return;
     if (Date.now() - (sExam.lastScreenshotAlertAt || 0) < 1500) return;
 
     sExam.lastScreenshotAlertAt = Date.now();
@@ -2838,35 +2879,37 @@ Answer: D`;
     sExam.exitEvents.push({
       at: new Date().toISOString(),
       type: 'SCREENSHOT_ATTEMPT',
-      detail: sourceLabel,
+      detail: sExam.isReviewingResult ? `${sourceLabel} (أثناء مراجعة الأسئلة والنتيجة)` : sourceLabel,
       durationSeconds: 0,
       exceededGrace: false
     });
 
-    // Instantly blur questions to protect exam content
-    const shell = document.getElementById('stu-exam-shell');
+    // Instantly blur exam & result review screen to protect exam questions
+    const shell = document.getElementById('stu-exam-shell') || document.getElementById('stu-exam-result-card');
     if (shell) shell.style.filter = 'blur(18px)';
 
     vibrateExamWarning([250, 80, 250]);
     playAlertTone(true);
     triggerDeviceExitWarningNotification(
-      '📸 ممنوع أخذ لقطة شاشة أثناء الامتحان!',
-      'تم رصد محاولة تصوير أو تسجيل شاشة الامتحان وإبلاغ التدريسي فوراً.'
+      '📸 ممنوع أخذ لقطة شاشة للأسئلة!',
+      'يُمنع منعاً باتاً تصوير شاشة الامتحان أو شاشة مراجعة الأسئلة، وقد تم إبلاغ التدريسي فوراً.'
     );
 
     const stats = computeStudentCurrentScore(sExam.exam, sExam.answers);
-    pushStudentLivePresence('LEFT_SCREEN', {
-      lastExitSeconds: 0,
-      message: `📸 ${sourceLabel} (#${sExam.screenshotViolationCount})`
-    }, true);
+    if (!sExam.isReviewingResult) {
+      pushStudentLivePresence('LEFT_SCREEN', {
+        lastExitSeconds: 0,
+        message: `📸 ${sourceLabel} (#${sExam.screenshotViolationCount})`
+      }, true);
+    }
     sendImmediateAttemptAlert(
-      `📸 ${sourceLabel} (المحاولة #${sExam.screenshotViolationCount}) — جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions}`,
+      `📸 ${sourceLabel}${sExam.isReviewingResult ? ' (أثناء عرض النتيجة والأسئلة)' : ''} (المحاولة #${sExam.screenshotViolationCount}) — جاوب ${stats.answeredCount}/${sExam.exam.totalQuestions}`,
       'CHEAT_SCREENSHOT'
     );
 
     const warnBanner = document.getElementById('stu-exam-cheat-warning');
     const warnText = document.getElementById('stu-exam-cheat-warning-text');
-    if (warnBanner && warnText) {
+    if (warnBanner && warnText && !sExam.isReviewingResult) {
       warnBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
       warnBanner.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
       warnText.textContent = `📸 تحذير صارم (#${sExam.screenshotViolationCount}): يُمنع أخذ لقطة شاشة (Screenshot) أو تسجيل الشاشة أثناء الامتحان! تم تسجيل المحاولة وإبلاغ التدريسي.`;
@@ -2875,10 +2918,10 @@ Answer: D`;
     showExamGuardModal({
       tone: 'danger',
       icon: '📸',
-      title: 'ممنوع أخذ لقطة شاشة أثناء الامتحان!',
-      message: 'تم رصد محاولة تصوير أو تسجيل الشاشة. يُمنع منعاً باتاً التقاط صور لأسئلة الامتحان، وقد تم إشعار التدريسي بهذه المحاولة فوراً.',
-      badgeText: `تنبيه تصوير شاشة #${sExam.screenshotViolationCount}`,
-      primaryText: 'فهمت — العودة للامتحان ✓'
+      title: sExam.isReviewingResult ? 'ممنوع تصوير أسئلة الامتحان والنتيجة!' : 'ممنوع أخذ لقطة شاشة أثناء الامتحان!',
+      message: 'تم رصد محاولة تصوير أو تسجيل الشاشة. يُمنع منعاً باتاً التقاط صور لأسئلة الامتحان أو مراجعة الإجابات، وقد تم إشعار التدريسي فوراً.',
+      badgeText: `حماية صارمة ضد السكرين #${sExam.screenshotViolationCount}`,
+      primaryText: sExam.isReviewingResult ? 'فهمت — العودة للنتيجة ✓' : 'فهمت — العودة للامتحان ✓'
     });
   }
   window.__onNativeScreenshotAttempt = function (src) {
@@ -2985,7 +3028,8 @@ Answer: D`;
 
   function onExamTouchStartGuard(e) {
     const sExam = mcqState.studentExamSession;
-    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat || sExam.isVerifyingNfc) return;
+    const isProtected = Boolean(sExam && sExam.exam && ((!sExam.isSubmitted && !sExam.isLockedByCheat && !sExam.isVerifyingNfc) || sExam.isReviewingResult));
+    if (!isProtected) return;
     // 3-finger screenshot / annotation gesture on Android phones, tablets, and iPads
     if (e.touches && e.touches.length >= 3) {
       e.preventDefault();
@@ -2995,7 +3039,8 @@ Answer: D`;
 
   function onExamScreenshotKeyDown(e) {
     const sExam = mcqState.studentExamSession;
-    if (!sExam || !sExam.exam || sExam.isSubmitted || sExam.isLockedByCheat) return;
+    const isProtected = Boolean(sExam && sExam.exam && ((!sExam.isSubmitted && !sExam.isLockedByCheat) || sExam.isReviewingResult));
+    if (!isProtected) return;
     const key = (e.key || '').toLowerCase();
     const isPrintScreen = key === 'printscreen' || e.keyCode === 44;
     const isMacShot = e.metaKey && e.shiftKey && ['3', '4', '5', 's'].includes(key);
@@ -3151,7 +3196,7 @@ Answer: D`;
 
   function onBlockExamCopyContext(e) {
     const sExam = mcqState.studentExamSession;
-    if (sExam && sExam.exam && !sExam.isSubmitted) {
+    if (sExam && sExam.exam && (!sExam.isSubmitted || sExam.isReviewingResult)) {
       e.preventDefault();
     }
   }
@@ -3238,6 +3283,41 @@ Answer: D`;
     lockExamDueToCheatViolation(5.1);
   }
 
+  function showCalmActionConfirm({ title, message, confirmText = 'تأكيد', cancelText = 'إلغاء' }) {
+    return new Promise((resolve) => {
+      try {
+        const prev = document.getElementById('halat-calm-confirm-modal');
+        if (prev) prev.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'halat-calm-confirm-modal';
+        overlay.setAttribute('dir', 'rtl');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100045;background:rgba(15,23,42,0.58);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;';
+        overlay.innerHTML = `
+          <div style="width:100%;max-width:380px;background:#ffffff;border:1px solid #e2e8f0;border-radius:24px;overflow:hidden;box-shadow:0 24px 50px -12px rgba(15,23,42,0.35);text-align:center;">
+            <div style="padding:18px 20px;background:linear-gradient(135deg,#0f766e 0%,#059669 100%);color:#fff;">
+              <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" style="width:44px;height:44px;border-radius:14px;background:#fff;padding:3px;margin:0 auto 8px;display:block;object-fit:cover;">
+              <div style="font-size:15px;font-weight:900;">${escapeHtml(title || 'تأكيد الإجراء')}</div>
+            </div>
+            <div style="padding:18px 20px 20px;">
+              <p style="margin:0 0 18px;font-size:13px;font-weight:700;color:#475569;line-height:1.8;white-space:pre-line;">${escapeHtml(message || '')}</p>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <button type="button" id="halat-calm-confirm-ok" style="padding:11px 12px;border-radius:13px;border:none;background:#059669;color:#fff;font-size:13px;font-weight:900;cursor:pointer;">${escapeHtml(confirmText)}</button>
+                <button type="button" id="halat-calm-confirm-cancel" style="padding:11px 12px;border-radius:13px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:13px;font-weight:800;cursor:pointer;">${escapeHtml(cancelText)}</button>
+              </div>
+            </div>
+          </div>
+        `;
+        const finish = (v) => { overlay.remove(); resolve(v); };
+        overlay.querySelector('#halat-calm-confirm-ok')?.addEventListener('click', () => finish(true));
+        overlay.querySelector('#halat-calm-confirm-cancel')?.addEventListener('click', () => finish(false));
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(false); });
+        document.body.appendChild(overlay);
+      } catch (e) {
+        resolve(confirm(message || title || 'هل أنت متأكد؟'));
+      }
+    });
+  }
+
   async function submitStudentMcqExam(isForced = false, terminationReason = 'NORMAL_SUBMIT') {
     const sExam = mcqState.studentExamSession;
     if (!sExam.exam || sExam.isSubmitted) return;
@@ -3250,9 +3330,13 @@ Answer: D`;
     if (!isForced) {
       const answeredCount = Object.keys(sExam.answers).length;
       if (answeredCount < sExam.exam.totalQuestions) {
-        if (!confirm(`لقد أجبت على ${answeredCount} من أصل ${sExam.exam.totalQuestions} سؤال. هل أنت متأكد من تسليم الامتحان الآن؟`)) {
-          return;
-        }
+        const proceed = await showCalmActionConfirm({
+          title: 'تأكيد تسليم الامتحان',
+          message: `لقد أجبت على ${answeredCount} من أصل ${sExam.exam.totalQuestions} سؤال.\nهل أنت متأكد من تسليم الامتحان وحساب درجتك الآن؟`,
+          confirmText: 'نعم، سلّم الامتحان ✓',
+          cancelText: 'العودة للأسئلة'
+        });
+        if (!proceed) return;
       }
 
       // Mandatory NFC verification on exam submission as well:
@@ -3277,16 +3361,50 @@ Answer: D`;
     }
 
     sExam.isSubmitted = true;
-    detachVisibilityAntiCheatListeners();
-    exitExamFullscreenMode();
+    // CRITICAL: Keep screenshot/recording/copy lock ACTIVE during spinner & one-time Q&A result review until student taps OK!
+    sExam.isReviewingResult = true;
+    setNativeExamSecureMode(true);
+
+    const bodyBox = document.getElementById('stu-exam-questions-body');
+    const footerBox = document.getElementById('stu-exam-footer-actions');
+    const resultBox = document.getElementById('stu-exam-result-card');
+    const warnBanner = document.getElementById('stu-exam-cheat-warning');
+    const lockOverlay = document.getElementById('stu-exam-violation-lock');
+    const examHeaderBar = document.querySelector('#stu-exam-shell > div:first-child') || document.querySelector('#modal-student-mcq-exam > div > div:first-child');
+
+    if (examHeaderBar) examHeaderBar.classList.add('hidden');
+    if (bodyBox) bodyBox.classList.add('hidden');
+    if (footerBox) footerBox.classList.add('hidden');
+    if (warnBanner) warnBanner.classList.add('hidden');
+    if (lockOverlay) lockOverlay.classList.add('hidden');
+
+    // Step 1: Calm branded loading spinner while auto-grading & syncing
+    if (resultBox) {
+      resultBox.classList.remove('hidden');
+      resultBox.innerHTML = `
+        <div class="min-h-[60vh] flex flex-col items-center justify-center text-center p-6 space-y-5 select-none" dir="rtl">
+          <div class="relative w-24 h-24 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border-4 border-emerald-100 border-t-emerald-600 animate-spin"></div>
+            <img src="assets/emtihanati-logo.png?v=20261210" alt="شعار حالات" class="w-16 h-16 rounded-full object-cover bg-white p-1 shadow-sm">
+          </div>
+          <div class="space-y-1.5">
+            <h4 class="text-base sm:text-lg font-black text-slate-900">جاري تصحيح إجاباتك وحساب الدرجة...</h4>
+            <p class="text-xs text-slate-500 font-semibold">يرجى الانتظار لحظات، يتم تجهيز نتيجتك وإرسالها إلى التدريسي</p>
+          </div>
+        </div>
+      `;
+    }
+
+    const spinnerMinWait = new Promise(r => setTimeout(r, 1100));
 
     const sess = getSession();
     const exam = sExam.exam;
+    const nowIso = new Date().toISOString();
 
     let correctCount = 0;
     let answeredCount = 0;
     const questionGrades = {};
-    exam.questions.forEach((q, idx) => {
+    (exam.questions || []).forEach((q, idx) => {
       const selected = sExam.answers[idx];
       const hasAnswer = selected !== undefined && selected !== null;
       if (hasAnswer) answeredCount += 1;
@@ -3300,7 +3418,8 @@ Answer: D`;
       };
     });
 
-    const autoEarnedScore = Number((correctCount * exam.pointsPerQuestion).toFixed(2));
+    const wrongCount = Math.max(0, (exam.totalQuestions || (exam.questions || []).length) - correctCount);
+    const autoEarnedScore = Number((correctCount * Number(exam.pointsPerQuestion || 0)).toFixed(2));
     const percentage = exam.totalScore > 0 ? Math.round((autoEarnedScore / exam.totalScore) * 100) : 0;
 
     const submission = {
@@ -3308,8 +3427,10 @@ Answer: D`;
       examId: exam.id,
       collegeId: exam.collegeId,
       instructorId: exam.instructorId,
+      instructorName: exam.instructorName || '',
       subject: exam.subject,
-      examType: exam.examType,
+      examTitle: exam.subject,
+      examType: exam.examType || 'امتحان يومي',
       studentId: sess?.id || 'unknown',
       studentName: sess?.name || 'طالب',
       studentUsername: sess?.username || '',
@@ -3319,20 +3440,23 @@ Answer: D`;
       questionGrades,
       answeredCount,
       correctCount,
-      totalQuestions: exam.totalQuestions,
+      wrongCount,
+      totalQuestions: exam.totalQuestions || (exam.questions || []).length,
       autoEarnedScore,
       earnedScore: autoEarnedScore,
       totalScore: exam.totalScore,
       percentage,
-      gradingStatus: 'PENDING_REVIEW', // Hidden from student until instructor reviews & approves!
+      gradingStatus: 'APPROVED', // Auto-graded immediately from instructor's answer key!
+      approvedBy: 'التصحيح التلقائي',
+      approvedAt: nowIso,
       instructorNote: '',
       terminationReason,
       exitDurationSeconds: sExam.lastExitSeconds || 0,
       exitEvents: Array.isArray(sExam.exitEvents) ? sExam.exitEvents : [],
       warningCount: sExam.warningCount || 0,
       nfcSubmissionUid: verifiedNfcUid || 'VERIFIED',
-      submittedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      submittedAt: nowIso,
+      updatedAt: nowIso
     };
 
     mcqState.submissions = mergeById(mcqState.submissions, [{ ...submission, _pendingSync: true }]);
@@ -3342,72 +3466,123 @@ Answer: D`;
     // Update live presence to SUBMITTED
     pushStudentLivePresence('SUBMITTED', {
       lastExitSeconds: sExam.lastExitSeconds || 0,
-      message: terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED' ? 'سُلّم بـ NFC بعد تجاوز 5ث' : 'تم التسليم بـ NFC بنجاح'
+      message: terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED' ? 'سُلّم بـ NFC بعد مخالفة' : `تم التسليم (${autoEarnedScore}/${exam.totalScore})`
     });
 
-    await cloudPushItem('exam_submissions', submission);
+    await Promise.all([
+      spinnerMinWait,
+      cloudPushItem('exam_submissions', submission).catch(() => {})
+    ]);
+
     mcqState.submissions = mergeById(mcqState.submissions, [submission]);
     saveLocalMcqData();
 
-    const bodyBox = document.getElementById('stu-exam-questions-body');
-    const footerBox = document.getElementById('stu-exam-footer-actions');
-    const resultBox = document.getElementById('stu-exam-result-card');
-    const warnBanner = document.getElementById('stu-exam-cheat-warning');
-    const lockOverlay = document.getElementById('stu-exam-violation-lock');
-
-    if (bodyBox) bodyBox.classList.add('hidden');
-    if (footerBox) footerBox.classList.add('hidden');
-    if (warnBanner) warnBanner.classList.add('hidden');
-    if (lockOverlay) lockOverlay.classList.add('hidden');
-
+    // Step 2: Calm, modern, branded Result & One-Time Q&A Review (Screenshot LOCKED until OK!)
     if (resultBox) {
-      resultBox.classList.remove('hidden');
-      const wasCheat = terminationReason === 'CHEATING_TERMINATED' || terminationReason === 'CHEATING_LOCKED_NFC_VERIFIED';
-      const wasTimeExpired = terminationReason === 'TIME_EXPIRED';
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const scoreTone = percentage >= 75
+        ? { ring: 'border-emerald-200 bg-emerald-50/70', text: 'text-emerald-700', badge: 'bg-emerald-100 text-emerald-800', label: 'أداء ممتاز' }
+        : percentage >= 50
+          ? { ring: 'border-sky-200 bg-sky-50/70', text: 'text-sky-700', badge: 'bg-sky-100 text-sky-800', label: 'ناجح' }
+          : { ring: 'border-rose-200 bg-rose-50/70', text: 'text-rose-700', badge: 'bg-rose-100 text-rose-800', label: 'يحتاج مراجعة' };
 
-      let headline = 'تم توثيق وتسليم إجاباتك ببطاقة الـ NFC بنجاح!';
-      let subline = 'تم إرسال ورقتك الامتحانية إلى التدريسي للمراجعة والتصحيح. ستظهر درجتك النهائية وتفاصيل الأخطاء في سجل الامتحانات فور إتمام التدريسي للتصحيح واعتماد الدرجة.';
-      let icon = '📡';
-      let iconBg = 'bg-teal-100 text-teal-700';
+      const questionsHtml = (exam.questions || []).map((q, qIdx) => {
+        const sel = sExam.answers[qIdx];
+        const hasAns = sel !== undefined && sel !== null;
+        const isCorrect = hasAns && sel === q.correctIndex;
+        const stuText = hasAns && q.options[sel] !== undefined ? `${letters[sel]}) ${q.options[sel]}` : 'لم تتم الإجابة';
+        const corText = q.options[q.correctIndex] !== undefined ? `${letters[q.correctIndex]}) ${q.options[q.correctIndex]}` : '-';
 
-      if (wasTimeExpired) {
-        headline = 'انتهى وقت الامتحان وتم إرسال إجاباتك للتدريسي';
-        subline = 'ستظهر درجتك النهائية وتفاصيل الأخطاء في سجل الامتحانات فور مراجعة واعتماد التدريسي.';
-        icon = '⏰';
-        iconBg = 'bg-amber-100 text-amber-800';
-      } else if (wasCheat) {
-        headline = 'تم توثيق هويتك بـ NFC وإرسال الإجابات المجمدة للتدريسي';
-        subline = 'تم إرسال الأسئلة التي أجبت عليها قبل خروجك من الامتحان فقط إلى التدريسي لمراجعتها وتقييمها، وستظهر نتيجتك بعد اعتماد التدريسي.';
-        icon = '🛡️';
-        iconBg = 'bg-rose-100 text-rose-700';
-      }
+        return `
+          <div class="p-4 rounded-2xl bg-white border ${isCorrect ? 'border-emerald-200/90' : 'border-rose-200/90'} shadow-xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} font-latin font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">${qIdx + 1}</span>
+                <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed" dir="auto">${escapeHtml(q.text)}</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-black shrink-0 ${isCorrect ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                ${isCorrect ? '✓ صح' : '✕ خطأ'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 ${isCorrect ? '' : 'sm:grid-cols-2'} gap-2 text-xs">
+              <div class="p-2.5 rounded-xl ${isCorrect ? 'bg-emerald-50/70 border border-emerald-200/70 text-emerald-950' : 'bg-rose-50/70 border border-rose-200/70 text-rose-950'}">
+                <span class="text-[10px] font-bold opacity-70 block mb-0.5">إجابتك:</span>
+                <strong class="font-bold" dir="auto">${escapeHtml(stuText)}</strong>
+              </div>
+              ${!isCorrect ? `
+                <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 text-teal-950">
+                  <span class="text-[10px] font-bold text-teal-700 block mb-0.5">الإجابة الصحيحة:</span>
+                  <strong class="font-bold" dir="auto">${escapeHtml(corText)}</strong>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
 
       resultBox.innerHTML = `
-        <div class="text-center space-y-5 p-6 sm:p-10 max-w-xl mx-auto">
-          <div class="w-20 h-20 rounded-3xl ${iconBg} flex items-center justify-center mx-auto text-4xl shadow-sm">
-            ${icon}
+        <div class="max-w-3xl mx-auto space-y-5 pb-6 select-none" dir="rtl" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;">
+          <!-- Branded Calm Header -->
+          <div class="p-5 sm:p-6 rounded-3xl bg-gradient-to-l from-slate-50 via-white to-emerald-50/60 border border-slate-200/90 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" class="w-12 h-12 rounded-2xl border border-emerald-200 bg-white p-0.5 object-cover shadow-xs shrink-0">
+                <div>
+                  <span class="text-[10.5px] font-black text-emerald-700 block">منظومة حالات • نتيجة الامتحان الفورية</span>
+                  <h4 class="text-base sm:text-lg font-black text-slate-900">${escapeHtml(exam.subject)}</h4>
+                  <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(exam.examType || 'امتحان')} • المشرف: ${escapeHtml(exam.instructorName || 'التدريسي')}</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-[10.5px] font-bold self-start sm:self-center">
+                <span>🔒</span>
+                <span>ممنوع تصوير الشاشة</span>
+              </span>
+            </div>
+
+            <!-- Calm Score Summary Strip -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3.5 rounded-2xl border ${scoreTone.ring} text-center">
+                <span class="text-[10.5px] font-bold text-slate-500 block">درجتك النهائية</span>
+                <span class="text-xl sm:text-2xl font-black font-latin ${scoreTone.text} block mt-0.5">${autoEarnedScore} / ${exam.totalScore}</span>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black ${scoreTone.badge}">${percentage}% • ${scoreTone.label}</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white border border-emerald-200/80 text-center flex flex-col justify-center">
+                <span class="text-[10.5px] font-bold text-slate-500 block">إجابات صحيحة</span>
+                <span class="text-xl sm:text-2xl font-black font-latin text-emerald-600 mt-0.5">${correctCount}</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white border border-rose-200/80 text-center flex flex-col justify-center">
+                <span class="text-[10.5px] font-bold text-slate-500 block">أخطاء</span>
+                <span class="text-xl sm:text-2xl font-black font-latin text-rose-600 mt-0.5">${wrongCount}</span>
+              </div>
+            </div>
           </div>
-          <div class="space-y-2">
-            <h4 class="text-lg sm:text-2xl font-black text-slate-900">
-              ${headline}
-            </h4>
-            <p class="text-xs sm:text-sm text-slate-600 font-semibold leading-relaxed">
-              ${subline}
+
+          <!-- Questions & Mistakes One-Time Review -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <h5 class="text-xs sm:text-sm font-black text-slate-800">مراجعة الأسئلة والأجوبة الصحيحة (عرض لمرة واحدة فقط)</h5>
+              <span class="text-[11px] font-bold text-slate-400 font-latin">${(exam.questions || []).length} سؤال</span>
+            </div>
+            <div class="space-y-2.5">
+              ${questionsHtml}
+            </div>
+          </div>
+
+          <!-- One-Time Notice & Prominent OK Button -->
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
+            <p class="text-[11px] sm:text-xs font-semibold text-slate-600 leading-relaxed">
+              تم إرسال درجتك وتفاصيل إجاباتك إلى التدريسي تلقائياً. بعد الضغط على <strong>«حسناً (OK)»</strong> ستُغلق الأسئلة نهائياً وسيظهر في سجل امتحاناتك السابقة اسم الامتحان، النوع، التاريخ والوقت، المشرف والدرجة فقط.
             </p>
+            <button
+              type="button"
+              id="btn-stu-exam-result-ok"
+              onclick="closeStudentMcqExamModal()"
+              class="w-full sm:w-auto px-10 py-3.5 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] text-white rounded-2xl font-black text-sm shadow-md shadow-emerald-600/20 cursor-pointer transition-all"
+            >
+              حسناً (OK) ✓
+            </button>
           </div>
-          <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-[11px] font-bold text-slate-500 block">الأسئلة المجابة</span>
-              <span class="text-xl font-black font-latin text-slate-900">${answeredCount} / ${exam.totalQuestions}</span>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
-              <span class="text-[11px] font-bold text-amber-700 block">حالة الدرجة</span>
-              <span class="text-sm font-black text-amber-900 mt-1 block">⏳ بانتظار تصحيح التدريسي</span>
-            </div>
-          </div>
-          <button type="button" onclick="closeStudentMcqExamModal()" class="px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs sm:text-sm cursor-pointer shadow-md">
-            إغلاق والعودة للبوابة
-          </button>
         </div>
       `;
     }
@@ -3434,6 +3609,18 @@ Answer: D`;
       clearInterval(sExam.timerIntervalId);
       sExam.timerIntervalId = null;
     }
+    // End one-time result review, wipe questions from DOM, and release screenshot lock ONLY NOW!
+    sExam.isReviewingResult = false;
+    const shell = document.getElementById('stu-exam-shell');
+    if (shell) shell.style.filter = '';
+    const resultBox = document.getElementById('stu-exam-result-card');
+    if (resultBox) {
+      resultBox.style.filter = '';
+      resultBox.innerHTML = '';
+      resultBox.classList.add('hidden');
+    }
+    const examHeaderBar = document.querySelector('#stu-exam-shell > div:first-child') || document.querySelector('#modal-student-mcq-exam > div > div:first-child');
+    if (examHeaderBar) examHeaderBar.classList.remove('hidden');
     detachVisibilityAntiCheatListeners();
     exitExamFullscreenMode();
     const modal = document.getElementById('modal-student-mcq-exam');
@@ -3449,121 +3636,392 @@ Answer: D`;
   window.closeStudentMcqExamModal = closeStudentMcqExamModal;
 
   // ============================================================================
-  // 6. EXAM HISTORY, ANALYTICS & PRINT MEDIA REPORTS
+  // 6. SIMPLE SEPARATED INSTRUCTOR EXAM GRADES LEDGER (EXAMS ONLY)
   // ============================================================================
+  function matchesLedgerExamType(rawType, filterType) {
+    if (!filterType || filterType === 'ALL') return true;
+    const t = String(rawType || '').trim().toLowerCase();
+    const f = String(filterType || '').trim().toLowerCase();
+    if (t === f) return true;
+    if (f.includes('كويز') || f.includes('quiz')) return t.includes('كويز') || t.includes('quiz');
+    if (f.includes('يومي')) return t.includes('يومي') || t.includes('daily');
+    if (f.includes('شهري')) return t.includes('شهري') || t.includes('monthly');
+    if (f.includes('نصف')) return t.includes('نصف') || t.includes('فصلي') || t.includes('مد') || t.includes('mid');
+    if (f.includes('نهائي') || f.includes('نهاية')) return t.includes('نهائي') || t.includes('نهاية') || t.includes('فاينل') || t.includes('final');
+    return t.includes(f);
+  }
+
+  function getLedgerTypeFriendlyLabel(filterType) {
+    if (!filterType || filterType === 'ALL') return 'الامتحانات';
+    if (filterType.includes('كويز')) return 'الكويزات';
+    if (filterType.includes('يومي')) return 'الامتحانات اليومية';
+    if (filterType.includes('شهري')) return 'الامتحانات الشهرية';
+    if (filterType.includes('نصف')) return 'نصف السنة';
+    if (filterType.includes('نهائي')) return 'نهاية السنة';
+    return filterType;
+  }
+
+  function getLedgerStageFriendlyLabel(stage) {
+    if (stage === '4th') return 'المرحلة الرابعة';
+    if (stage === '5th') return 'المرحلة الخامسة';
+    return 'جميع المراحل';
+  }
+
+  window.setInstExamLedgerStage = function (stage) {
+    mcqState.ledgerStageFilter = stage || 'ALL';
+    document.querySelectorAll('.inst-ledger-stage-btn').forEach((btn) => {
+      const active = btn.getAttribute('data-ledger-stage') === mcqState.ledgerStageFilter;
+      btn.className = active
+        ? 'inst-ledger-stage-btn px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white cursor-pointer'
+        : 'inst-ledger-stage-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+    });
+    renderInstructorExamHistory();
+  };
+
+  window.setInstExamLedgerType = function (type) {
+    mcqState.ledgerTypeFilter = type || 'ALL';
+    document.querySelectorAll('.inst-ledger-type-btn').forEach((btn) => {
+      const active = btn.getAttribute('data-ledger-type') === mcqState.ledgerTypeFilter;
+      btn.className = active
+        ? 'inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white cursor-pointer'
+        : 'inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+    });
+    renderInstructorExamHistory();
+  };
+
+  function getFilteredInstructorExamLedgerData() {
+    const sess = getSession();
+    if (!sess) return { exams: [], students: [], subMap: new Map(), matchingSubs: [], stageFilter: 'ALL', typeFilter: 'ALL' };
+
+    const stageFilter = mcqState.ledgerStageFilter || 'ALL';
+    const typeFilter = mcqState.ledgerTypeFilter || 'ALL';
+    const searchVal = (document.getElementById('inst-exam-ledger-search')?.value || '').trim().toLowerCase();
+    const groupSelect = document.getElementById('inst-exam-ledger-group');
+    const selectedGroup = groupSelect ? groupSelect.value : 'ALL';
+
+    const myExams = mcqState.exams
+      .filter(e => e && e.collegeId === sess.collegeId && e.instructorId === sess.id)
+      .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+    const filteredExams = myExams.filter((exam) => {
+      if (stageFilter !== 'ALL') {
+        const exStage = normalizeStageCode(exam.stage);
+        if (exStage !== 'ALL' && exStage !== stageFilter) return false;
+      }
+      if (!matchesLedgerExamType(exam.examType, typeFilter)) return false;
+      return true;
+    });
+
+    const filteredExamIds = new Set(filteredExams.map(e => e.id));
+    const examById = new Map(filteredExams.map(e => [e.id, e]));
+
+    // Build student list from college ERP DB + any students present in submissions
+    let erpStudentsList = [];
+    try {
+      if (typeof window.readErpDb === 'function') {
+        erpStudentsList = window.readErpDb()?.students || [];
+      } else {
+        const rawDb = safeStore.getItem('cosmo_dental_college_erp_v3');
+        if (rawDb) erpStudentsList = JSON.parse(rawDb)?.students || [];
+      }
+    } catch (e) {}
+    const collegeStudents = Array.isArray(erpStudentsList)
+      ? erpStudentsList.filter(st => st && st.collegeId === sess.collegeId)
+      : [];
+
+    const studentMap = new Map();
+    collegeStudents.forEach((st) => {
+      studentMap.set(String(st.id), {
+        id: st.id,
+        name: st.name || 'طالب',
+        username: st.username || '',
+        stage: normalizeStageCode(st.stage),
+        group: st.group || 'A'
+      });
+    });
+
+    mcqState.submissions.forEach((s) => {
+      if (!s || !filteredExamIds.has(s.examId)) return;
+      const key = String(s.studentId || s.studentUsername || s.studentName);
+      if (!studentMap.has(key)) {
+        studentMap.set(key, {
+          id: s.studentId || key,
+          name: s.studentName || 'طالب',
+          username: s.studentUsername || '',
+          stage: normalizeStageCode(s.stage || examById.get(s.examId)?.stage),
+          group: s.group || examById.get(s.examId)?.group || 'A'
+        });
+      }
+    });
+
+    const allStudents = Array.from(studentMap.values());
+
+    // Populate group dropdown dynamically
+    if (groupSelect) {
+      const groups = Array.from(new Set(allStudents.map(st => st.group).filter(Boolean))).sort();
+      const prevVal = selectedGroup || 'ALL';
+      groupSelect.innerHTML = `<option value="ALL">جميع الكروبات</option>` +
+        groups.map(g => `<option value="${escapeHtml(g)}" ${prevVal === g ? 'selected' : ''}>كروب ${escapeHtml(g)}</option>`).join('');
+    }
+
+    const activeGroup = groupSelect ? groupSelect.value : 'ALL';
+    const filteredStudents = allStudents.filter((st) => {
+      if (stageFilter !== 'ALL' && st.stage !== 'ALL' && st.stage !== stageFilter) return false;
+      if (activeGroup !== 'ALL' && normalizeGroupCode(st.group) !== normalizeGroupCode(activeGroup)) return false;
+      if (searchVal) {
+        const hay = `${st.name} ${st.username} ${st.group}`.toLowerCase();
+        if (!hay.includes(searchVal)) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      if (a.stage !== b.stage) return a.stage.localeCompare(b.stage);
+      if (a.group !== b.group) return String(a.group).localeCompare(String(b.group));
+      return String(a.name).localeCompare(String(b.name), 'ar');
+    });
+
+    const filteredStudentIds = new Set(filteredStudents.map(st => String(st.id)));
+    const filteredStudentUsernames = new Set(filteredStudents.map(st => String(st.username || '').toLowerCase()).filter(Boolean));
+
+    const subMap = new Map(); // key: `${studentKey}::${examId}` -> submission
+    const matchingSubs = [];
+    mcqState.submissions.forEach((s) => {
+      if (!s || !filteredExamIds.has(s.examId)) return;
+      const stId = String(s.studentId || '');
+      const stUser = String(s.studentUsername || '').toLowerCase();
+      const matchesStudent = filteredStudentIds.has(stId) || (stUser && filteredStudentUsernames.has(stUser));
+      if (matchesStudent) matchingSubs.push(s);
+      if (stId) subMap.set(`${stId}::${s.examId}`, s);
+      if (stUser) subMap.set(`u:${stUser}::${s.examId}`, s);
+    });
+
+    return { exams: filteredExams, students: filteredStudents, subMap, matchingSubs, stageFilter, typeFilter };
+  }
+
   function renderInstructorExamHistory() {
     const sess = getSession();
     const tbody = document.getElementById('mcq-history-tbody');
-    const summaryCards = document.getElementById('mcq-analytics-summary-cards');
-    const chartBox = document.getElementById('mcq-analytics-chart-bars');
+    const thead = document.getElementById('inst-exam-ledger-thead');
+    const pillsBox = document.getElementById('inst-exam-ledger-pills');
+    const fwdLabel = document.getElementById('btn-forward-filtered-label');
     const printHeaderMeta = document.getElementById('mcq-print-header-meta');
     if (!tbody || !sess || sess.role !== 'INSTRUCTOR') return;
 
-    const myExams = mcqState.exams.filter(e => e.collegeId === sess.collegeId && e.instructorId === sess.id);
+    const { exams, students, subMap, matchingSubs, stageFilter, typeFilter } = getFilteredInstructorExamLedgerData();
 
     if (printHeaderMeta) {
-      printHeaderMeta.textContent = `${sess.collegeName || 'كلية طب الأسنان'} • التدريسي: د. ${sess.name} • تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}`;
+      printHeaderMeta.textContent = `${sess.collegeName || 'كلية طب الأسنان'} • التدريسي: د. ${sess.name} • ${getLedgerStageFriendlyLabel(stageFilter)} • ${getLedgerTypeFriendlyLabel(typeFilter)}`;
     }
 
-    let totalParticipations = 0;
-    let sumPercentAllExams = 0;
-    let examsWithParticipants = 0;
+    if (fwdLabel) {
+      const typeLbl = getLedgerTypeFriendlyLabel(typeFilter);
+      const stgLbl = stageFilter === '4th' ? ' (الرابعة)' : stageFilter === '5th' ? ' (الخامسة)' : '';
+      fwdLabel.textContent = `رفع درجات ${typeLbl}${stgLbl} للعمادة (${matchingSubs.length})`;
+    }
 
-    const enriched = myExams.map(exam => {
-      const subs = mcqState.submissions.filter(s => s.examId === exam.id);
-      const count = subs.length;
-      totalParticipations += count;
-      const avgScore = count > 0
-        ? (subs.reduce((acc, s) => acc + Number(s.earnedScore || 0), 0) / count)
-        : 0;
-      const avgPct = (count > 0 && exam.totalScore > 0)
-        ? Math.round((avgScore / exam.totalScore) * 100)
-        : 0;
-      if (count > 0) {
-        sumPercentAllExams += avgPct;
-        examsWithParticipants += 1;
+    // Compact exam chips with quick delete button
+    if (pillsBox) {
+      if (exams.length === 0) {
+        pillsBox.innerHTML = `<span class="text-[11px] font-semibold text-slate-400">لا توجد امتحانات ضمن هذا التصنيف حالياً.</span>`;
+      } else {
+        pillsBox.innerHTML = exams.map((ex) => {
+          const exSubs = mcqState.submissions.filter(s => s && s.examId === ex.id);
+          const allForwarded = exSubs.length > 0 && exSubs.every(s => s.forwardedToDean);
+          return `
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shadow-2xs">
+              <span class="text-slate-900 font-black">${escapeHtml(ex.subject)}</span>
+              <span class="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">${escapeHtml(ex.examType || 'امتحان')}</span>
+              <span class="text-[10px] font-latin text-slate-500">(${exSubs.length})</span>
+              ${allForwarded ? '<span class="text-[10px] text-emerald-600" title="مرفوعة للعمادة">✅</span>' : ''}
+              <button type="button" onclick="deleteExamPermanently('${ex.id}')" class="w-5 h-5 rounded-md hover:bg-rose-100 text-rose-600 font-black text-[11px] flex items-center justify-center cursor-pointer" title="حذف هذا الامتحان نهائياً">✕</button>
+            </div>
+          `;
+        }).join('');
       }
-      return { exam, subs, count, avgScore: Number(avgScore.toFixed(2)), avgPct };
-    });
+    }
 
-    const overallAvgPct = examsWithParticipants > 0 ? Math.round(sumPercentAllExams / examsWithParticipants) : 0;
+    // Table Header: Students x Filtered Exams ONLY
+    if (thead) {
+      const examCols = exams.map((ex) => `
+        <th class="p-2.5 text-center whitespace-nowrap min-w-[115px]">
+          <div class="font-black text-slate-900 text-[11.5px] truncate max-w-[130px] mx-auto" title="${escapeHtml(ex.subject)}">${escapeHtml(ex.subject)}</div>
+          <div class="text-[9.5px] font-bold text-emerald-700">${escapeHtml(ex.examType || '')} • /${ex.totalScore}</div>
+        </th>
+      `).join('');
 
-    if (summaryCards) {
-      summaryCards.innerHTML = `
-        <div class="p-3 rounded-2xl bg-white border border-slate-200 text-center">
-          <span class="text-[11px] font-bold text-slate-500 block">الامتحانات</span>
-          <span class="text-lg sm:text-xl font-black font-latin text-slate-900 block">${myExams.length}</span>
-        </div>
-        <div class="p-3 rounded-2xl bg-white border border-slate-200 text-center">
-          <span class="text-[11px] font-bold text-slate-500 block">المشاركات</span>
-          <span class="text-lg sm:text-xl font-black font-latin text-teal-700 block">${totalParticipations}</span>
-        </div>
-        <div class="p-3 rounded-2xl bg-white border border-slate-200 text-center">
-          <span class="text-[11px] font-bold text-slate-500 block">المعدل العام</span>
-          <span class="text-lg sm:text-xl font-black font-latin text-emerald-700 block">${overallAvgPct}%</span>
-        </div>
+      thead.innerHTML = `
+        <tr>
+          <th class="p-2.5 text-center w-9">#</th>
+          <th class="p-2.5 sticky right-0 bg-slate-50 z-10 border-l border-slate-200 whitespace-nowrap min-w-[140px]">اسم الطالب</th>
+          <th class="p-2.5 text-center whitespace-nowrap">المرحلة</th>
+          <th class="p-2.5 text-center whitespace-nowrap">الكروب</th>
+          ${exams.length > 0 ? examCols : '<th class="p-2.5 text-center">الامتحانات</th>'}
+          ${exams.length > 1 ? '<th class="p-2.5 text-center whitespace-nowrap bg-emerald-50/60 text-emerald-900">المجموع</th>' : ''}
+        </tr>
       `;
     }
 
-    if (chartBox) {
-      if (enriched.length === 0) {
-        chartBox.innerHTML = `<p class="text-xs text-slate-400 font-semibold text-center py-4">ستظهر مقارنة معدلات الامتحانات هنا بعد إجراء أول امتحان.</p>`;
-      } else {
-        chartBox.innerHTML = enriched.slice(0, 8).map(item => `
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-xs font-bold">
-              <span class="text-slate-800 truncate max-w-[220px]">${escapeHtml(item.exam.subject)} (${escapeHtml(item.exam.examType)})</span>
-              <span class="font-latin text-teal-800">${item.avgScore} / ${item.exam.totalScore} (${item.avgPct}%)</span>
-            </div>
-            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-              <div class="h-full bg-gradient-to-r from-teal-600 to-emerald-500 rounded-full transition-all" style="width: ${Math.max(item.avgPct, 3)}%;"></div>
-            </div>
-          </div>
-        `).join('');
-      }
-    }
+    const totalCols = 4 + Math.max(1, exams.length) + (exams.length > 1 ? 1 : 0);
 
-    if (enriched.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-slate-400 font-semibold">لا يوجد سجل امتحانات سابقة حتى الآن.</td></tr>`;
+    if (exams.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold text-xs">لا توجد امتحانات مسجلة في (${getLedgerStageFriendlyLabel(stageFilter)} • ${getLedgerTypeFriendlyLabel(typeFilter)}) حتى الآن.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = enriched.map(({ exam, subs, count, avgScore, avgPct }) => {
-      const pendingCnt = subs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
-      const isLive = exam.status === 'ACTIVE' && !isExamTimeExpired(exam);
+    if (students.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold text-xs">لا يوجد طلاب مطابقون لخيارات البحث أو المرحلة المختارة.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = students.map((st, idx) => {
+      const stageBadge = st.stage === '4th'
+        ? '<span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 font-bold text-[10.5px]">الرابعة</span>'
+        : st.stage === '5th'
+          ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 font-bold text-[10.5px]">الخامسة</span>'
+          : `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10.5px]">${escapeHtml(st.stage || '-')}</span>`;
+
+      let sumEarned = 0;
+      let sumTotal = 0;
+      let takenCount = 0;
+
+      const cells = exams.map((ex) => {
+        const sub = subMap.get(`${String(st.id)}::${ex.id}`) ||
+          (st.username ? subMap.get(`u:${String(st.username).toLowerCase()}::${ex.id}`) : null);
+
+        if (!sub) {
+          return `<td class="p-2.5 text-center text-slate-300 font-bold">—</td>`;
+        }
+
+        const earned = Number(sub.earnedScore ?? sub.autoEarnedScore ?? 0);
+        const total = Number(sub.totalScore || ex.totalScore || 10);
+        const pct = total > 0 ? Math.round((earned / total) * 100) : 0;
+        sumEarned += earned;
+        sumTotal += total;
+        takenCount += 1;
+
+        const tone = pct >= 70
+          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+          : pct >= 50
+            ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200';
+
+        const hasWrong = Number(sub.totalQuestions || 0) > Number(sub.correctCount || 0);
+        return `
+          <td class="p-2 text-center whitespace-nowrap">
+            <button
+              type="button"
+              onclick="openStudentExamReviewModal('${sub.id}')"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border ${tone} font-latin font-black text-[11.5px] cursor-pointer transition-all"
+              title="اضغط لعرض إجابات وأخطاء الطالب"
+            >
+              <span>${earned}/${total}</span>
+              ${sub.forwardedToDean ? '<span class="text-[9.5px]" title="مرفوعة للعمادة">✅</span>' : ''}
+              ${hasWrong ? '<span class="text-[9px] opacity-70">🔍</span>' : ''}
+            </button>
+          </td>
+        `;
+      }).join('');
+
+      const sumCell = exams.length > 1
+        ? `<td class="p-2.5 text-center font-latin font-black text-emerald-800 bg-emerald-50/30 whitespace-nowrap">${takenCount > 0 ? `${Number(sumEarned.toFixed(2))} / ${Number(sumTotal.toFixed(2))}` : '—'}</td>`
+        : '';
+
       return `
-      <tr class="hover:bg-slate-50/90 transition-colors">
-        <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-200/80 whitespace-nowrap">
-          <strong class="font-extrabold text-slate-900 block text-xs">${escapeHtml(exam.subject)}</strong>
-          <div class="flex items-center gap-1 mt-0.5">
-            <span class="text-[10.5px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
-            ${isLive ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-black">مباشر</span>' : ''}
-            ${pendingCnt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-black">⏳ ${pendingCnt}</span>` : ''}
-          </div>
-        </td>
-        <td class="p-2.5 text-center text-[11px] text-slate-500 font-latin whitespace-nowrap" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</td>
-        <td class="p-2.5 text-center whitespace-nowrap">
-          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[10.5px] font-bold">${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}</span>
-        </td>
-        <td class="p-2.5 text-center font-black font-latin text-teal-800 whitespace-nowrap">${count}</td>
-        <td class="p-2.5 text-center whitespace-nowrap">
-          <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-latin font-black text-[11px]">${avgScore}/${exam.totalScore} (${avgPct}%)</span>
-        </td>
-        <td class="p-2.5 text-center no-print whitespace-nowrap">
-          <div class="inline-flex items-center justify-center gap-1.5">
-            <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold text-[11px] cursor-pointer">
-              كشف الدرجات
-            </button>
-            <button type="button" onclick="deleteExamPermanently('${exam.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-[11px] transition-colors cursor-pointer" title="حذف الامتحان نهائياً">
-              🗑️
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="p-2.5 text-center font-latin font-bold text-slate-400 text-[11px]">${idx + 1}</td>
+          <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-100 font-black text-slate-900 text-xs whitespace-nowrap">${escapeHtml(st.name)}</td>
+          <td class="p-2.5 text-center whitespace-nowrap">${stageBadge}</td>
+          <td class="p-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10.5px]">${escapeHtml(st.group || '-')}</span></td>
+          ${cells}
+          ${sumCell}
+        </tr>
+      `;
     }).join('');
   }
   window.renderInstructorExamHistory = renderInstructorExamHistory;
+
+  window.forwardFilteredExamGradesToDean = async function () {
+    const sess = getSession();
+    if (!sess || sess.role !== 'INSTRUCTOR') return;
+    const { exams, matchingSubs, stageFilter, typeFilter } = getFilteredInstructorExamLedgerData();
+    const typeLbl = getLedgerTypeFriendlyLabel(typeFilter);
+    const stageLbl = getLedgerStageFriendlyLabel(stageFilter);
+
+    if (matchingSubs.length === 0) {
+      if (typeof window.halatShowToast === 'function') {
+        window.halatShowToast(`⚠️ لا توجد درجات طلاب في (${typeLbl} — ${stageLbl}) للرفع حالياً.`);
+      }
+      return;
+    }
+
+    const ok = await showCalmActionConfirm({
+      title: `رفع درجات ${typeLbl} للعمادة`,
+      message: `سيتم رفع درجات (${typeLbl} • ${stageLbl}) وعددها (${matchingSubs.length}) درجة إلى عمادة الكلية فوراً.\nهل تريد المتابعة؟`,
+      confirmText: 'نعم، ارفع للعمادة 📤',
+      cancelText: 'إلغاء'
+    });
+    if (!ok) return;
+
+    const examMap = new Map(exams.map(e => [e.id, e]));
+    const nowIso = new Date().toISOString();
+    matchingSubs.forEach((s) => {
+      const ex = examMap.get(s.examId) || {};
+      s.gradingStatus = 'APPROVED';
+      s.forwardedToDean = true;
+      s.forwardedAt = nowIso;
+      s.forwardedBy = sess.name || '';
+      s.instructorName = s.instructorName || ex.instructorName || sess.name || '';
+      s.subject = s.subject || ex.subject || '';
+      s.examType = s.examType || ex.examType || 'امتحان يومي';
+      s.collegeId = s.collegeId || sess.collegeId;
+      s.updatedAt = nowIso;
+    });
+
+    saveLocalMcqData();
+    await Promise.all(matchingSubs.map(s => cloudPushItem('exam_submissions', s).catch(() => {})));
+    renderInstructorExamHistory();
+
+    if (typeof window.halatShowToast === 'function') {
+      window.halatShowToast(`✅ تم رفع درجات ${typeLbl} (${matchingSubs.length} درجة) إلى عمادة الكلية بنجاح.`);
+    }
+  };
+
+  window.exportFilteredExamGradesCsv = function () {
+    const { exams, students, subMap, stageFilter, typeFilter } = getFilteredInstructorExamLedgerData();
+    if (exams.length === 0 || students.length === 0) {
+      if (typeof window.halatShowToast === 'function') {
+        window.halatShowToast('⚠️ لا توجد درجات مطابقة للتصدير حالياً.');
+      }
+      return;
+    }
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['#', 'اسم الطالب', 'المرحلة', 'الكروب', ...exams.map(ex => `${ex.subject} (${ex.examType || ''}) /${ex.totalScore}`)];
+    const lines = [headers.map(esc).join(',')];
+
+    students.forEach((st, idx) => {
+      const row = [
+        idx + 1,
+        st.name,
+        st.stage === '4th' ? 'الرابعة' : st.stage === '5th' ? 'الخامسة' : st.stage,
+        st.group || '-'
+      ];
+      exams.forEach((ex) => {
+        const sub = subMap.get(`${String(st.id)}::${ex.id}`) ||
+          (st.username ? subMap.get(`u:${String(st.username).toLowerCase()}::${ex.id}`) : null);
+        row.push(sub ? `${sub.earnedScore ?? sub.autoEarnedScore ?? 0}/${sub.totalScore || ex.totalScore}` : '-');
+      });
+      lines.push(row.map(esc).join(','));
+    });
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `درجات_${getLedgerTypeFriendlyLabel(typeFilter)}_${stageFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   async function deleteExamPermanently(examId) {
     const exam = mcqState.exams.find(e => e.id === examId);
@@ -4366,12 +4824,18 @@ Answer: D`;
   }
   window.approveAllPendingExamSubmissions = approveAllPendingExamSubmissions;
 
-  function openStudentExamReviewModal(submissionId) {
-    const sub = mcqState.submissions.find(s => s.id === submissionId);
-    if (!sub) return alert('⚠️ لم يتم العثور على تفاصيل هذا الامتحان.');
-    if (sub.gradingStatus === 'PENDING_REVIEW') {
-      return alert('⏳ ورقتك الامتحانية لا تزال قيد المراجعة والتصحيح من قبل التدريسي.');
+  function openStudentExamReviewModal(submissionId, onlyWrong = false) {
+    const sess = getSession();
+    // STRICT SECURITY: Students can NEVER reopen exam questions after closing the one-time result screen!
+    if (!sess || sess.role === 'STUDENT') {
+      if (typeof window.halatShowToast === 'function') {
+        window.halatShowToast('🔒 أسئلة الامتحان محمية ولا يمكن إعادة فتحها بعد الإغلاق.');
+      }
+      return;
     }
+
+    const sub = mcqState.submissions.find(s => s.id === submissionId);
+    if (!sub) return;
     const exam = mcqState.exams.find(e => e.id === sub.examId);
     const letters = ['A', 'B', 'C', 'D', 'E'];
 
@@ -4379,63 +4843,77 @@ Answer: D`;
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'modal-student-exam-review';
-      modal.className = 'fixed inset-0 z-[100000] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      modal.className = 'fixed inset-0 z-[100000] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto';
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
       document.body.appendChild(modal);
     }
 
     const questionsList = exam && Array.isArray(exam.questions) ? exam.questions : [];
+    const items = questionsList.map((q, qIdx) => {
+      const g = sub.questionGrades && sub.questionGrades[qIdx];
+      const sel = sub.answers && sub.answers[qIdx] !== undefined && sub.answers[qIdx] !== null ? sub.answers[qIdx] : null;
+      const isCorrect = g ? Boolean(g.isCorrect) : (sel !== null && sel === q.correctIndex);
+      return { q, qIdx, sel, isCorrect };
+    });
+
+    const wrongItems = items.filter(it => !it.isCorrect);
+    const visibleItems = onlyWrong ? wrongItems : items;
+    const earned = sub.earnedScore ?? sub.autoEarnedScore ?? 0;
+    const total = sub.totalScore ?? exam?.totalScore ?? 10;
+
     modal.innerHTML = `
-      <div class="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] my-auto">
-        <div class="bg-gradient-to-r from-slate-900 via-teal-900 to-emerald-900 text-white p-4 sm:p-5 flex items-start justify-between gap-3 shrink-0">
-          <div>
-            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-[11px] font-black">✅ نتيجة معتمدة من التدريسي</span>
-            <h3 class="text-base sm:text-lg font-black mt-1.5">${escapeHtml(sub.subject || exam?.subject || 'الامتحان')} (${escapeHtml(sub.examType || exam?.examType || '')})</h3>
-            <p class="text-xs text-slate-200 font-semibold mt-0.5">الدرجة النهائية المعتمدة: <strong class="font-latin text-emerald-300 text-sm">${sub.earnedScore} / ${sub.totalScore} (${sub.percentage}%)</strong> • الإجابات الصحيحة: ${sub.correctCount} من ${sub.totalQuestions}</p>
+      <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] my-auto" dir="rtl">
+        <div class="bg-gradient-to-l from-slate-900 via-teal-900 to-emerald-900 text-white p-4 sm:p-5 flex items-start justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-3">
+            <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" class="w-10 h-10 rounded-xl bg-white p-0.5 object-cover shrink-0">
+            <div>
+              <h3 class="text-sm sm:text-base font-black">${escapeHtml(sub.studentName || 'الطالب')} — ${escapeHtml(sub.subject || exam?.subject || 'الامتحان')}</h3>
+              <p class="text-[11px] text-slate-200 font-semibold mt-0.5">
+                ${escapeHtml(sub.examType || exam?.examType || '')} • الدرجة: <strong class="font-latin text-emerald-300">${earned} / ${total} (${sub.percentage || 0}%)</strong> • صحيحة: ${sub.correctCount ?? 0} • أخطاء: ${wrongItems.length}
+              </p>
+            </div>
           </div>
-          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden')" class="text-slate-200 hover:text-white text-2xl font-bold leading-none cursor-pointer">&times;</button>
+          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden')" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-bold leading-none cursor-pointer shrink-0">&times;</button>
         </div>
 
-        <div class="p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-3 flex-1 bg-slate-50">
-          ${sub.instructorNote ? `
-            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-300 text-sky-950 text-xs font-bold">
-              💬 ملاحظة التدريسي: ${escapeHtml(sub.instructorNote)}
-            </div>
-          ` : ''}
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openStudentExamReviewModal('${sub.id}', false)" class="px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${!onlyWrong ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200'}">جميع الأسئلة (${items.length})</button>
+            <button type="button" onclick="openStudentExamReviewModal('${sub.id}', true)" class="px-3 py-1 rounded-xl text-xs font-black cursor-pointer ${onlyWrong ? 'bg-rose-600 text-white' : 'bg-white text-rose-700 border border-rose-200'}">الأخطاء فقط (${wrongItems.length})</button>
+          </div>
+          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden'); resetStudentExamAttempt('${sub.id}');" class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-colors">
+            🗑️ حذف المحاولة
+          </button>
+        </div>
 
-          ${questionsList.length === 0 ? `
-            <div class="p-6 rounded-2xl bg-white border border-slate-200 text-center text-xs font-bold text-slate-500">
-              تم تسجيل درجتك المعتمدة (${sub.earnedScore} / ${sub.totalScore}) في سجلك بنجاح.
+        <div class="p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-2.5 flex-1 bg-slate-50/70">
+          ${visibleItems.length === 0 ? `
+            <div class="p-8 rounded-2xl bg-white border border-slate-200 text-center text-xs font-bold text-emerald-700">
+              ${onlyWrong ? '✅ ممتاز! لا توجد أخطاء لهذا الطالب في هذا الامتحان.' : `تم تسجيل الدرجة (${earned} / ${total}) بنجاح.`}
             </div>
-          ` : questionsList.map((q, qIdx) => {
-            const g = sub.questionGrades && sub.questionGrades[qIdx];
-            const sel = sub.answers && sub.answers[qIdx] !== undefined && sub.answers[qIdx] !== null ? sub.answers[qIdx] : null;
-            const isCorrect = g ? Boolean(g.isCorrect) : (sel !== null && sel === q.correctIndex);
-            const stuText = sel !== null && q.options[sel] !== undefined ? `${letters[sel]}) ${q.options[sel]}` : 'لم تُجب على هذا السؤال';
+          ` : visibleItems.map(({ q, qIdx, sel, isCorrect }) => {
+            const stuText = sel !== null && q.options[sel] !== undefined ? `${letters[sel]}) ${q.options[sel]}` : 'لم يجب على السؤال';
             const corText = q.options[q.correctIndex] !== undefined ? `${letters[q.correctIndex]}) ${q.options[q.correctIndex]}` : '-';
 
             return `
-              <div class="p-4 rounded-2xl bg-white border-2 ${isCorrect ? 'border-emerald-200' : 'border-rose-300'} space-y-2">
+              <div class="p-3.5 rounded-2xl bg-white border ${isCorrect ? 'border-emerald-200' : 'border-rose-200'} space-y-2">
                 <div class="flex items-start justify-between gap-2">
-                  <p class="text-xs sm:text-sm font-black text-slate-900" dir="auto">${qIdx + 1}. ${escapeHtml(q.text)}</p>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black shrink-0 ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                    ${isCorrect ? '✅ إجابة صحيحة' : '❌ خطأ'}
+                  <p class="text-xs sm:text-sm font-bold text-slate-900" dir="auto">${qIdx + 1}. ${escapeHtml(q.text)}</p>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-black shrink-0 ${isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                    ${isCorrect ? '✓ صح' : '✕ خطأ'}
                   </span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div class="p-2.5 rounded-xl ${isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'}">
-                    <span class="text-[10px] font-bold opacity-75 block">إجابتك:</span>
+                <div class="grid grid-cols-1 ${isCorrect ? '' : 'sm:grid-cols-2'} gap-2 text-xs">
+                  <div class="p-2.5 rounded-xl ${isCorrect ? 'bg-emerald-50/70 border border-emerald-200/70 text-emerald-950' : 'bg-rose-50/70 border border-rose-200/70 text-rose-950'}">
+                    <span class="text-[10px] font-bold opacity-75 block">إجابة الطالب:</span>
                     <strong dir="auto">${escapeHtml(stuText)}</strong>
                   </div>
                   ${!isCorrect ? `
-                    <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
+                    <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 text-teal-950">
                       <span class="text-[10px] font-bold text-teal-700 block">الإجابة الصحيحة:</span>
                       <strong dir="auto">${escapeHtml(corText)}</strong>
                     </div>
-                  ` : `
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex items-center">
-                      <span>✓ إجابتك مطابقة للإجابة النموذجية.</span>
-                    </div>
-                  `}
+                  ` : ''}
                 </div>
               </div>
             `;
@@ -4443,8 +4921,8 @@ Answer: D`;
         </div>
 
         <div class="p-3.5 bg-white border-t border-slate-200 text-center shrink-0">
-          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden')" class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer">
-            إغلاق المراجعة
+          <button type="button" onclick="document.getElementById('modal-student-exam-review')?.classList.add('hidden')" class="px-7 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer">
+            إغلاق
           </button>
         </div>
       </div>
@@ -4475,9 +4953,9 @@ Answer: D`;
   // ============================================================================
   function isStudentExamActivelyRunning() {
     const s = mcqState.studentExamSession;
-    const modal = document.getElementById('modal-student-live-exam') || document.getElementById('student-mcq-exam-modal');
+    const modal = document.getElementById('modal-student-mcq-exam') || document.getElementById('modal-student-live-exam') || document.getElementById('student-mcq-exam-modal');
     const isModalVisible = Boolean(modal && !modal.classList.contains('hidden'));
-    return Boolean(s && s.examId && !s.isTerminated && !s.submitted && isModalVisible);
+    return Boolean(s && s.exam && (!s.isSubmitted || s.isReviewingResult) && isModalVisible);
   }
 
   function installExamAntiCheatListeners() {
@@ -4568,9 +5046,11 @@ Answer: D`;
       s.collegeId = s.collegeId || sess.collegeId;
     });
     saveLocalMcqData();
-    await Promise.all(approvedSubs.map(s => pushMcqItemToCloud('exam_submissions', s)));
-    renderInstructorGradingPanel();
-    alert(`✅ تم إرسال جميع الدرجات المعتمدة (${approvedSubs.length} درجة) بنجاح إلى لوحة عمادة الكلية!`);
+    await Promise.all(approvedSubs.map(s => cloudPushItem('exam_submissions', s)));
+    renderInstructorExamHistory();
+    if (typeof window.halatShowToast === 'function') {
+      window.halatShowToast(`✅ تم إرسال جميع الدرجات المعتمدة (${approvedSubs.length} درجة) بنجاح إلى عمادة الكلية!`);
+    }
   }
   window.forwardAllInstructorExamGradesToDean = forwardAllInstructorExamGradesToDean;
 

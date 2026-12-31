@@ -3378,19 +3378,6 @@ function renderInstructorStudentsGradebook() {
   const collegeStudents = (db.students || []).filter(s => s && s.collegeId === user.collegeId);
   const collegeCases = (db.cases || []).filter(c => c && c.collegeId === user.collegeId);
 
-  // Pull MCQ exams & submissions (live window.mcqState with localStorage fallback)
-  let allExams = (window.mcqState && Array.isArray(window.mcqState.exams)) ? window.mcqState.exams : [];
-  let allSubs = (window.mcqState && Array.isArray(window.mcqState.submissions)) ? window.mcqState.submissions : [];
-  if (allExams.length === 0) {
-    try { allExams = JSON.parse(localStorage.getItem('cosmo_dental_mcq_exams_v1') || '[]') || []; } catch (e) {}
-  }
-  if (allSubs.length === 0) {
-    try { allSubs = JSON.parse(localStorage.getItem('cosmo_dental_mcq_submissions_v1') || '[]') || []; } catch (e) {}
-  }
-  const collegeSubs = allSubs.filter(sub => sub && (!sub.collegeId || sub.collegeId === user.collegeId));
-  const examMap = new Map();
-  allExams.forEach(ex => { if (ex && ex.id) examMap.set(ex.id, ex); });
-
   // Populate dynamic Group filter while preserving selection
   const groupFilterEl = document.getElementById('inst-students-group-filter');
   if (groupFilterEl) {
@@ -3424,7 +3411,7 @@ function renderInstructorStudentsGradebook() {
     summaryEl.textContent = `${filteredStudents.length} طالب • ${collegeCases.length} كيس شيت`;
   }
 
-  // Group Case Sheets chronologically per student (Case 1, Case 2, Case 3...)
+  // Group Clinical Case Sheets ONLY per student (Case 1, Case 2, Case 3...) — Strictly separate from Exams!
   const casesByStudent = new Map();
   filteredStudents.forEach(s => {
     const sNameNorm = (s.name || '').trim().toLowerCase();
@@ -3442,36 +3429,10 @@ function renderInstructorStudentsGradebook() {
     if (list.length > maxCaseCols) maxCaseCols = list.length;
   });
 
-  // Collect distinct Exams that have submissions among this college's students (chronological)
-  const examColList = [];
-  const seenExamIds = new Set();
-  collegeSubs
-    .slice()
-    .sort((a, b) => new Date(a.submittedAt || 0).getTime() - new Date(b.submittedAt || 0).getTime())
-    .forEach(sub => {
-      const eid = sub.examId || sub.subject || sub.id;
-      if (!seenExamIds.has(eid)) {
-        seenExamIds.add(eid);
-        const exObj = examMap.get(sub.examId);
-        const label = (exObj && exObj.subject) || sub.subject || `امتحان ${examColList.length + 1}`;
-        const typeLbl = (exObj && exObj.examType) || sub.examType || '';
-        examColList.push({ id: eid, label, typeLbl });
-      }
-    });
-
-  // Build dynamic header
   if (thead) {
     const caseThs = Array.from({ length: maxCaseCols }, (_, idx) =>
       `<th class="p-2.5 whitespace-nowrap text-center bg-teal-50/60 text-teal-900 border-l border-slate-200/70">كيس شيت ${idx + 1}</th>`
     ).join('');
-    const examThs = examColList.length > 0
-      ? examColList.map((ex, idx) =>
-          `<th class="p-2.5 whitespace-nowrap text-center bg-sky-50/70 text-sky-900 border-l border-slate-200/70" title="${escapeCaseEvalHtml(ex.label)}">
-             <div>امتحان ${idx + 1}</div>
-             <div class="text-[10px] font-semibold text-sky-700 truncate max-w-[110px] mx-auto">${escapeCaseEvalHtml(ex.label)}</div>
-           </th>`
-        ).join('')
-      : `<th class="p-2.5 whitespace-nowrap text-center bg-sky-50/70 text-sky-900 border-l border-slate-200/70">الامتحانات</th>`;
 
     thead.innerHTML = `
       <tr>
@@ -3480,23 +3441,19 @@ function renderInstructorStudentsGradebook() {
         <th class="p-2.5 whitespace-nowrap text-center">المرحلة</th>
         <th class="p-2.5 whitespace-nowrap text-center border-l border-slate-200">الكروب</th>
         ${caseThs}
-        ${examThs}
         <th class="p-2.5 whitespace-nowrap text-center bg-emerald-50/70 text-emerald-900">المعدل السريري</th>
       </tr>
     `;
   }
 
-  const totalCols = 5 + maxCaseCols + Math.max(1, examColList.length);
+  const totalCols = 5 + maxCaseCols;
   if (filteredStudents.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold">لا يوجد طلبة مطابقون حالياً. يتم تسجيل الطلبة من قِبل عمادة الكلية.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold">لا يوجد طلبة مطابقون حالياً.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = filteredStudents.map((s, rowIdx) => {
     const stuCases = casesByStudent.get(s.id) || [];
-    const sNameNorm = (s.name || '').trim().toLowerCase();
-    const sUserNorm = (s.username || '').trim().toLowerCase();
-
     const gradedMarks = [];
     const caseTds = Array.from({ length: maxCaseCols }, (_, idx) => {
       const c = stuCases[idx];
@@ -3521,31 +3478,6 @@ function renderInstructorStudentsGradebook() {
       `;
     }).join('');
 
-    const stuSubs = collegeSubs.filter(sub =>
-      (sub.studentId && sub.studentId === s.id) ||
-      (sub.studentUsername && sUserNorm && sub.studentUsername.trim().toLowerCase() === sUserNorm) ||
-      (sub.studentName && sNameNorm && sub.studentName.trim().toLowerCase() === sNameNorm)
-    );
-
-    const examTds = examColList.length > 0
-      ? examColList.map(ex => {
-          const sub = stuSubs.find(x => (x.examId || x.subject || x.id) === ex.id);
-          if (!sub) {
-            return `<td class="p-2.5 text-center text-slate-300 font-bold border-l border-slate-100 whitespace-nowrap">—</td>`;
-          }
-          const score = sub.earnedScore !== undefined ? sub.earnedScore : (sub.autoEarnedScore || 0);
-          const total = sub.totalScore || 100;
-          const approved = sub.gradingStatus === 'APPROVED';
-          return `
-            <td class="p-2 text-center border-l border-slate-100 whitespace-nowrap">
-              <span class="inline-block px-2.5 py-1 rounded-lg text-[11px] font-black font-latin ${approved ? 'bg-sky-50 text-sky-900 border border-sky-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}" title="${approved ? 'درجة معتمدة' : 'بانتظار مراجعة واعتماد التدريسي'}">
-                ${score} / ${total}${approved ? '' : ' ⏳'}
-              </span>
-            </td>
-          `;
-        }).join('')
-      : `<td class="p-2.5 text-center text-slate-400 text-[11px] font-semibold border-l border-slate-100 whitespace-nowrap">—</td>`;
-
     const avgBadge = gradedMarks.length > 0
       ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-latin font-black text-[11px]">${(gradedMarks.reduce((a, b) => a + b, 0) / gradedMarks.length).toFixed(1)} / 10</span>`
       : `<span class="text-slate-300 font-bold">—</span>`;
@@ -3565,7 +3497,6 @@ function renderInstructorStudentsGradebook() {
           <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-800 font-latin font-black text-[11px]">${escapeCaseEvalHtml(s.group || 'A')}</span>
         </td>
         ${caseTds}
-        ${examTds}
         <td class="p-2.5 text-center whitespace-nowrap bg-emerald-50/30">${avgBadge}</td>
       </tr>
     `;

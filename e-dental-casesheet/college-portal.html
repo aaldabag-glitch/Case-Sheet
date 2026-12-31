@@ -1124,44 +1124,34 @@
         </div>
       </div>
 
-      <!-- Instructor Section Switcher Tabs (Segmented Bar) -->
-      <div class="segmented-bar w-full min-w-0 max-w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar no-print scroll-smooth">
+      <!-- Instructor Section Switcher Tabs (3 Clean Separate Tabs: Clinical Case Sheets | Create Exam | Exam Grades Ledger) -->
+      <div class="segmented-bar w-full grid grid-cols-3 sm:inline-flex sm:w-auto items-stretch sm:items-center gap-1.5 sm:gap-2 no-print">
         <button
           type="button"
           id="inst-tab-btn-clinical"
           onclick="switchInstructorTab('clinical')"
-          class="px-4 py-2 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-l from-sky-600 to-emerald-600 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer shrink-0"
+          class="px-2 sm:px-4 py-2.5 rounded-xl font-black text-[11px] sm:text-sm bg-gradient-to-l from-emerald-600 to-teal-600 text-white shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight"
         >
-          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0 hidden sm:inline"></i>
           <span>الحالات السريرية</span>
         </button>
         <button
           type="button"
           id="inst-tab-btn-mcq"
           onclick="switchInstructorTab('mcq_builder')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-white/80 hover:bg-white text-sky-900 flex items-center gap-2 transition-all cursor-pointer shrink-0"
+          class="px-2 sm:px-4 py-2.5 rounded-xl font-bold text-[11px] sm:text-sm bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80 flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight"
         >
-          <i data-lucide="file-check-2" class="w-4 h-4 text-sky-600"></i>
-          <span>الامتحانات</span>
-        </button>
-        <button
-          type="button"
-          id="inst-tab-btn-grading"
-          onclick="switchInstructorTab('grading')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-white/80 hover:bg-white text-sky-900 flex items-center gap-2 transition-all cursor-pointer shrink-0"
-        >
-          <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
-          <span>تصحيح الأسئلة</span>
-          <span id="inst-grading-pending-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white font-latin">0</span>
+          <i data-lucide="file-plus-2" class="w-4 h-4 text-teal-600 shrink-0 hidden sm:inline"></i>
+          <span>إنشاء امتحان</span>
         </button>
         <button
           type="button"
           id="inst-tab-btn-history"
           onclick="switchInstructorTab('exam_history')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-white/80 hover:bg-white text-sky-900 flex items-center gap-2 transition-all cursor-pointer shrink-0"
+          class="px-2 sm:px-4 py-2.5 rounded-xl font-bold text-[11px] sm:text-sm bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80 flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer text-center leading-tight"
         >
-          <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-700"></i>
-          <span>السجل والإحصائيات</span>
+          <i data-lucide="award" class="w-4 h-4 text-emerald-600 shrink-0 hidden sm:inline"></i>
+          <span>سجل الامتحانات</span>
         </button>
       </div>
 
@@ -1202,16 +1192,16 @@
         </div>
       </div>
 
-      <!-- Section 2: Instructor Students, Groups & Grades Table (View & Grade Tracking Only — Add/NFC/Delete belong to Dean) -->
+      <!-- Section 2: Clinical Case Sheets Gradebook ONLY (Strictly Separate from Exams!) -->
       <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
               <i data-lucide="table-2" class="w-4 h-4 text-teal-600"></i>
-              <span>جدول الطلبة والقروبات والدرجات</span>
+              <span>جدول درجات الكيس شيت السريري</span>
             </h3>
             <p class="text-[11px] text-slate-500 font-semibold mt-0.5">
-              عرض جميع الطلبة مع قروباتهم ودرجات الكيس شيت (الأولى، الثانية، الثالثة...) والامتحانات الإلكترونية
+              درجات الحالات السريرية لكل طالب حسب المرحلة والكروب (منفصل تماماً عن الامتحانات)
             </p>
           </div>
           <span id="inst-gradebook-summary" class="px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-extrabold shrink-0"></span>
@@ -1296,7 +1286,9 @@
                 <label class="block font-bold text-slate-700 mb-1">نوع الامتحان *</label>
                 <select id="mcq-meta-type" required class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-teal-600 focus:bg-white">
                   <option value="امتحان يومي">امتحان يومي</option>
+                  <option value="كويز">كويز (Quiz)</option>
                   <option value="امتحان شهري">امتحان شهري</option>
+                  <option value="امتحان نصف السنة">امتحان نصف السنة</option>
                   <option value="امتحان فصلي">امتحان فصلي</option>
                   <option value="امتحان نهائي">امتحان نهائي</option>
                   <option value="اختبار سريري / OSCE">اختبار سريري / OSCE</option>
@@ -1541,48 +1533,97 @@
         </div>
       </div> <!-- End #inst-panel-grading -->
 
-      <!-- INSTRUCTOR TAB 4: EXAM HISTORY, ANALYTICS & PRINT REPORTS -->
-      <div id="inst-panel-history" class="hidden glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 space-y-5">
-        <!-- Print-Only Official Academic Header -->
+      <!-- INSTRUCTOR TAB 3: SIMPLE EXAM GRADES LEDGER (EXAMS ONLY — STRICTLY SEPARATE FROM CASE SHEETS) -->
+      <div id="inst-panel-history" class="hidden glass-card rounded-3xl p-4 sm:p-6 border border-slate-200/80 space-y-4">
         <div class="hidden print-only-header border-b-2 border-teal-800 pb-4 mb-4">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-xl font-black text-slate-900">التقرير الأكاديمي لسجل الامتحانات والإحصائيات (History of Exams)</h2>
+              <h2 class="text-xl font-black text-slate-900">سجل درجات الامتحانات الإلكترونية</h2>
               <p id="mcq-print-header-meta" class="text-xs font-bold text-slate-600 mt-1"></p>
             </div>
-            <div class="text-left font-latin text-xs font-black text-teal-800">Dental College Academic ERP</div>
+            <div class="text-left font-latin text-xs font-black text-teal-800">halatdental.com</div>
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <h3 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-            <i data-lucide="history" class="w-5 h-5 text-teal-600"></i>
-            <span>سجل الامتحانات والإحصائيات</span>
-          </h3>
-          <button
-            type="button"
-            onclick="printMcqHistoryReport()"
-            class="no-print w-full sm:w-auto justify-center px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold text-xs shadow-sm flex items-center gap-2 cursor-pointer shrink-0"
-          >
-            <i data-lucide="printer" class="w-4 h-4 text-teal-400"></i>
-            <span>طباعة التقرير</span>
-          </button>
+        <!-- Calm Header with Halat Brand & Action Buttons -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div class="flex items-center gap-2.5">
+            <img src="assets/emtihanati-logo.png?v=20261210" alt="حالات" class="w-9 h-9 rounded-xl border border-emerald-200 bg-white object-cover shrink-0">
+            <div>
+              <h3 class="text-sm sm:text-base font-black text-slate-900">سجل درجات الامتحانات</h3>
+              <p class="text-[11px] text-slate-500 font-semibold">درجات الطلبة في الامتحانات فقط حسب المرحلة ونوع الامتحان — مع الرفع المباشر للعمادة</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap no-print">
+            <button
+              type="button"
+              id="btn-forward-filtered-exams-dean"
+              onclick="forwardFilteredExamGradesToDean()"
+              class="px-3.5 py-2 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black shadow-sm cursor-pointer flex items-center gap-1.5"
+            >
+              <span>📤</span>
+              <span id="btn-forward-filtered-label">رفع درجات الامتحانات للعمادة</span>
+            </button>
+            <button
+              type="button"
+              onclick="exportFilteredExamGradesCsv()"
+              class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold cursor-pointer"
+            >
+              📥 Excel
+            </button>
+          </div>
         </div>
 
-        <!-- Compact 3-Column Summary Strip (Stays Clean Side-by-Side on Mobile) -->
-        <div id="mcq-analytics-summary-cards" class="grid grid-cols-3 gap-2"></div>
+        <!-- Clean Stage Switcher Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 no-print">
+          <span class="text-[11px] font-extrabold text-slate-500 ml-1">المرحلة:</span>
+          <button type="button" data-ledger-stage="ALL" onclick="setInstExamLedgerStage('ALL')" class="inst-ledger-stage-btn px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white cursor-pointer">الكل</button>
+          <button type="button" data-ledger-stage="4th" onclick="setInstExamLedgerStage('4th')" class="inst-ledger-stage-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">المرحلة الرابعة</button>
+          <button type="button" data-ledger-stage="5th" onclick="setInstExamLedgerStage('5th')" class="inst-ledger-stage-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">المرحلة الخامسة</button>
+        </div>
 
-        <!-- Exams History Clean Compact Record Table -->
+        <!-- Clean Exam Type Switcher Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 no-print">
+          <span class="text-[11px] font-extrabold text-slate-500 ml-1">نوع الامتحان:</span>
+          <button type="button" data-ledger-type="ALL" onclick="setInstExamLedgerType('ALL')" class="inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white cursor-pointer">الكل</button>
+          <button type="button" data-ledger-type="امتحان يومي" onclick="setInstExamLedgerType('امتحان يومي')" class="inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">يومي</button>
+          <button type="button" data-ledger-type="كويز" onclick="setInstExamLedgerType('كويز')" class="inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">كويزات</button>
+          <button type="button" data-ledger-type="امتحان شهري" onclick="setInstExamLedgerType('امتحان شهري')" class="inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">شهري</button>
+          <button type="button" data-ledger-type="امتحان نصف السنة" onclick="setInstExamLedgerType('امتحان نصف السنة')" class="inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">نصف السنة</button>
+          <button type="button" data-ledger-type="امتحان نهائي" onclick="setInstExamLedgerType('امتحان نهائي')" class="inst-ledger-type-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">نهاية السنة</button>
+        </div>
+
+        <!-- Compact Search & Group Filter -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 no-print">
+          <input
+            type="text"
+            id="inst-exam-ledger-search"
+            oninput="renderInstructorExamHistory()"
+            placeholder="🔍 بحث باسم الطالب..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 focus:bg-white"
+          >
+          <select
+            id="inst-exam-ledger-group"
+            onchange="renderInstructorExamHistory()"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500 focus:bg-white"
+          >
+            <option value="ALL">جميع الكروبات</option>
+          </select>
+        </div>
+
+        <!-- Compact Matching Exams Pills (with quick Delete Exam) -->
+        <div id="inst-exam-ledger-pills" class="flex flex-wrap items-center gap-1.5 no-print"></div>
+
+        <!-- Clean Compact Students x Exams Grades Table -->
         <div class="overflow-x-auto rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar bg-white">
           <table class="w-full text-right text-xs border-collapse">
-            <thead class="bg-slate-50 text-slate-700 font-extrabold border-b border-slate-200">
+            <thead id="inst-exam-ledger-thead" class="bg-slate-50 text-slate-700 font-extrabold border-b border-slate-200">
               <tr>
-                <th class="p-2.5 whitespace-nowrap sticky right-0 bg-slate-50 z-10 border-l border-slate-200">المادة والامتحان</th>
-                <th class="p-2.5 whitespace-nowrap text-center">التاريخ</th>
-                <th class="p-2.5 whitespace-nowrap text-center">الكروب</th>
-                <th class="p-2.5 whitespace-nowrap text-center">الطلبة</th>
-                <th class="p-2.5 whitespace-nowrap text-center">المعدل</th>
-                <th class="p-2.5 whitespace-nowrap text-center no-print">الإجراء</th>
+                <th class="p-2.5 text-center">#</th>
+                <th class="p-2.5 sticky right-0 bg-slate-50 z-10 border-l border-slate-200">اسم الطالب</th>
+                <th class="p-2.5 text-center">المرحلة</th>
+                <th class="p-2.5 text-center">الكروب</th>
+                <th class="p-2.5 text-center">الامتحانات</th>
               </tr>
             </thead>
             <tbody id="mcq-history-tbody" class="divide-y divide-slate-100 bg-white">
@@ -1590,18 +1631,6 @@
             </tbody>
           </table>
         </div>
-
-        <!-- Collapsible Compact Chart (Keeps Screen Clean & Short) -->
-        <details class="rounded-2xl bg-slate-50 border border-slate-200 p-3 no-print">
-          <summary class="text-xs font-extrabold text-slate-700 cursor-pointer flex items-center justify-between">
-            <span class="flex items-center gap-1.5">
-              <i data-lucide="bar-chart-2" class="w-4 h-4 text-teal-700"></i>
-              <span>مقارنة معدلات الامتحانات (اضغط للعرض)</span>
-            </span>
-            <span class="text-[11px] text-teal-700">عرض ▾</span>
-          </summary>
-          <div id="mcq-analytics-chart-bars" class="space-y-2.5 mt-3 pt-3 border-t border-slate-200"></div>
-        </details>
       </div>
 
     </section>
@@ -3135,9 +3164,9 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261231_del1"></script>
+  <script src="js/college-erp.js?v=20261231_ex2"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261231_del1"></script>
+  <script src="js/mcq-exam-system.js?v=20261231_ex2"></script>
   <script src="js/settings-drawer.js?v=20261231_del1"></script>
   <script src="js/halat-live.js?v=20261224_live1"></script>
 
