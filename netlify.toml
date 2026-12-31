@@ -74,31 +74,49 @@
   force = true
 
 [[redirects]]
-  from = "/*.ps1"
+  from = "/backup-to-google-drive.ps1"
   to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
-  from = "/*.sql"
+  from = "/start-server.ps1"
   to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
-  from = "/*.bak"
+  from = "/ANTIGRAVITY-PROJECT-HANDOFF.md"
   to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
-  from = "/*.log"
+  from = "/git-pull-updates.bat"
   to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
-  from = "/*.md"
+  from = "/git-push-updates.bat"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/git-pull-updates-mac.command"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/git-push-updates-mac.command"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/setup-ios-xcode-mac.command"
   to = "/404.html"
   status = 404
   force = true
