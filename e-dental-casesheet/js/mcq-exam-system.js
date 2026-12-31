@@ -110,14 +110,34 @@
     }
   };
 
+  function getMcqDeletedSet(key) {
+    try {
+      const arr = JSON.parse(safeStore.getItem(key) || '[]');
+      return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function addMcqDeletedId(key, id) {
+    if (!id) return;
+    try {
+      const set = getMcqDeletedSet(key);
+      set.add(String(id));
+      safeStore.setItem(key, JSON.stringify(Array.from(set).slice(-300)));
+    } catch (e) {}
+  }
+
   function loadLocalMcqData() {
     try {
+      const delExams = getMcqDeletedSet('mcq_deleted_exam_ids');
+      const delSubs = getMcqDeletedSet('mcq_deleted_sub_ids');
       const ex = JSON.parse(safeStore.getItem(EXAMS_STORAGE_KEY) || '[]');
       const sub = JSON.parse(safeStore.getItem(SUBMISSIONS_STORAGE_KEY) || '[]');
       const al = JSON.parse(safeStore.getItem(ALERTS_STORAGE_KEY) || '[]');
-      if (Array.isArray(ex)) mcqState.exams = ex;
-      if (Array.isArray(sub)) mcqState.submissions = sub;
-      if (Array.isArray(al)) mcqState.alerts = al;
+      if (Array.isArray(ex)) mcqState.exams = ex.filter(x => x && !delExams.has(String(x.id)));
+      if (Array.isArray(sub)) mcqState.submissions = sub.filter(x => x && !delSubs.has(String(x.id)) && !delExams.has(String(x.examId)));
+      if (Array.isArray(al)) mcqState.alerts = al.filter(x => x && !delExams.has(String(x.examId)));
     } catch (e) {}
   }
 
@@ -276,20 +296,26 @@
       ]);
 
       let changed = false;
+      const delExams = getMcqDeletedSet('mcq_deleted_exam_ids');
+      const delSubs = getMcqDeletedSet('mcq_deleted_sub_ids');
       if (Array.isArray(remoteExams)) {
+        const cleanRemoteExams = remoteExams.filter(e => e && !delExams.has(String(e.id)));
         const prevJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.updatedAt || '')));
-        mcqState.exams = mergeById(remoteExams, mcqState.exams.filter(e => e._pendingSync));
+        mcqState.exams = mergeById(cleanRemoteExams, mcqState.exams.filter(e => e._pendingSync && !delExams.has(String(e.id))));
         const nextJson = JSON.stringify(mcqState.exams.map(e => e.id + ':' + e.status + ':' + (e.updatedAt || '')));
         if (prevJson !== nextJson) changed = true;
       }
       if (Array.isArray(remoteSubs)) {
+        const cleanRemoteSubs = remoteSubs.filter(s => s && !delSubs.has(String(s.id)) && !delExams.has(String(s.examId)));
         const prevSig = JSON.stringify(mcqState.submissions.map(s => `${s.id}:${s.gradingStatus || ''}:${s.earnedScore}:${s.updatedAt || ''}`));
         const recentPendingSubs = mcqState.submissions.filter(s =>
           s._pendingSync &&
+          !delSubs.has(String(s.id)) &&
+          !delExams.has(String(s.examId)) &&
           s.submittedAt &&
           (Date.now() - new Date(s.submittedAt).getTime() < 20000)
         );
-        mcqState.submissions = mergeById(remoteSubs, recentPendingSubs);
+        mcqState.submissions = mergeById(cleanRemoteSubs, recentPendingSubs);
         const nextSig = JSON.stringify(mcqState.submissions.map(s => `${s.id}:${s.gradingStatus || ''}:${s.earnedScore}:${s.updatedAt || ''}`));
         if (prevSig !== nextSig) changed = true;
       }
@@ -3186,27 +3212,25 @@ Answer: D`;
 
   async function resetStudentExamAttempt(submissionId) {
     if (!submissionId) return;
-    if (!confirm('هل تريد حذف هذه المحاولة والسماح للطالب بالدخول للامتحان مجدداً؟')) return;
+    const ok = typeof window.halatConfirmDelete === 'function'
+      ? await window.halatConfirmDelete({
+          title: 'هل أنت متأكد من حذف المحاولة؟',
+          message: 'سيتم حذف إجابة ودرجة الطالب نهائياً من المنصة والسماح له بإعادة الامتحان.'
+        })
+      : confirm('هل تريد حذف هذه المحاولة والسماح للطالب بالدخول للامتحان مجدداً؟');
+    if (!ok) return;
+
+    addMcqDeletedId('mcq_deleted_sub_ids', submissionId);
     mcqState.submissions = mcqState.submissions.filter(s => s.id !== submissionId);
     saveLocalMcqData();
-    const endpoints = [
-      '/api/exam-submissions',
-      '/.netlify/functions/applications?type=exam_submissions',
-      'https://halatdental.com/api/exam-submissions'
-    ];
-    for (const ep of endpoints) {
-      try {
-        const res = await fetch(ep, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'exam_submissions', action: 'delete', id: submissionId })
-        });
-        if (res.ok) break;
-      } catch (e) {}
-    }
+
     renderInstructorLiveMonitor();
+    renderInstructorGradingPanel();
     renderInstructorExamHistory();
-    alert('✅ تم السماح للطالب بإعادة دخول الامتحان بنجاح.');
+    if (typeof window.renderInstructorStudentsGradebook === 'function') window.renderInstructorStudentsGradebook();
+
+    await cloudDeleteItem('exam_submissions', submissionId);
+    if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف المحاولة نهائياً من المنصة بالكامل.');
   }
   window.resetStudentExamAttempt = resetStudentExamAttempt;
 
@@ -3466,17 +3490,17 @@ Answer: D`;
 
     if (summaryCards) {
       summaryCards.innerHTML = `
-        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span class="text-xs font-bold text-slate-500 block">إجمالي الامتحانات المنشأة</span>
-          <span class="text-2xl font-black font-latin text-slate-900 mt-1 block">${myExams.length}</span>
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 text-center">
+          <span class="text-[11px] font-bold text-slate-500 block">الامتحانات</span>
+          <span class="text-lg sm:text-xl font-black font-latin text-slate-900 block">${myExams.length}</span>
         </div>
-        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span class="text-xs font-bold text-slate-500 block">إجمالي مشاركات الطلبة</span>
-          <span class="text-2xl font-black font-latin text-teal-800 mt-1 block">${totalParticipations}</span>
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 text-center">
+          <span class="text-[11px] font-bold text-slate-500 block">المشاركات</span>
+          <span class="text-lg sm:text-xl font-black font-latin text-teal-700 block">${totalParticipations}</span>
         </div>
-        <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span class="text-xs font-bold text-slate-500 block">متوسط المجموع الكلي للامتحانات</span>
-          <span class="text-2xl font-black font-latin text-emerald-700 mt-1 block">${overallAvgPct}%</span>
+        <div class="p-3 rounded-2xl bg-white border border-slate-200 text-center">
+          <span class="text-[11px] font-bold text-slate-500 block">المعدل العام</span>
+          <span class="text-lg sm:text-xl font-black font-latin text-emerald-700 block">${overallAvgPct}%</span>
         </div>
       `;
     }
@@ -3500,7 +3524,7 @@ Answer: D`;
     }
 
     if (enriched.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="text-center p-8 text-slate-400 font-semibold">لا يوجد سجل امتحانات سابقة حتى الآن.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-slate-400 font-semibold">لا يوجد سجل امتحانات سابقة حتى الآن.</td></tr>`;
       return;
     }
 
@@ -3508,30 +3532,29 @@ Answer: D`;
       const pendingCnt = subs.filter(s => s.gradingStatus === 'PENDING_REVIEW').length;
       const isLive = exam.status === 'ACTIVE' && !isExamTimeExpired(exam);
       return `
-      <tr class="hover:bg-slate-50/80 transition-colors">
-        <td data-label="المادة ونوع الامتحان" class="p-3">
-          <strong class="font-bold text-slate-900 block">${escapeHtml(exam.subject)}</strong>
-          <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-            <span class="text-[11px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
-            ${isLive ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">🟢 مباشر</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">مؤرشف</span>'}
-            ${pendingCnt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-black">⏳ ${pendingCnt} بانتظار التصحيح</span>` : ''}
+      <tr class="hover:bg-slate-50/90 transition-colors">
+        <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-200/80 whitespace-nowrap">
+          <strong class="font-extrabold text-slate-900 block text-xs">${escapeHtml(exam.subject)}</strong>
+          <div class="flex items-center gap-1 mt-0.5">
+            <span class="text-[10.5px] text-teal-700 font-semibold">${escapeHtml(exam.examType)}</span>
+            ${isLive ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-black">مباشر</span>' : ''}
+            ${pendingCnt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-black">⏳ ${pendingCnt}</span>` : ''}
           </div>
         </td>
-        <td data-label="تاريخ الإجراء" class="p-3 text-xs text-slate-600 whitespace-nowrap"><span class="font-latin" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</span></td>
-        <td data-label="الفئة المستهدفة" class="p-3 whitespace-nowrap">
-          <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-bold">
-            مرحلة ${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}
-          </span>
+        <td class="p-2.5 text-center text-[11px] text-slate-500 font-latin whitespace-nowrap" dir="ltr">${new Date(exam.createdAt).toLocaleDateString('ar-EG')}</td>
+        <td class="p-2.5 text-center whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[10.5px] font-bold">${escapeHtml(exam.stage)} • ${escapeHtml(exam.group)}</span>
         </td>
-        <td data-label="الدرجة الكلية" class="p-3 text-center font-bold text-slate-800"><span class="font-latin" dir="ltr">${exam.totalScore}</span> <span class="text-[10px] text-slate-400 block">(${exam.totalQuestions} سؤال)</span></td>
-        <td data-label="الطلبة المشاركون" class="p-3 text-center font-black text-teal-800"><span class="font-latin" dir="ltr">${count}</span></td>
-        <td data-label="معدل درجات الطلبة" class="p-3 text-center font-black text-emerald-700"><span class="font-latin" dir="ltr">${avgScore}</span> <span class="text-[10px] text-slate-500 font-latin" dir="ltr">(${avgPct}%)</span></td>
-        <td data-label="التفاصيل وكشف الدرجات" class="p-3 text-center no-print whitespace-nowrap">
-          <div class="flex items-center justify-center gap-1.5 flex-wrap">
-            <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-2 bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-800 border border-slate-300 rounded-xl font-bold text-xs transition-all cursor-pointer">
-              الدرجات والأسئلة 📄
+        <td class="p-2.5 text-center font-black font-latin text-teal-800 whitespace-nowrap">${count}</td>
+        <td class="p-2.5 text-center whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-latin font-black text-[11px]">${avgScore}/${exam.totalScore} (${avgPct}%)</span>
+        </td>
+        <td class="p-2.5 text-center no-print whitespace-nowrap">
+          <div class="inline-flex items-center justify-center gap-1.5">
+            <button type="button" onclick="openExamHistoryDetailsModal('${exam.id}')" class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold text-[11px] cursor-pointer">
+              كشف الدرجات
             </button>
-            <button type="button" onclick="deleteExamPermanently('${exam.id}')" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs transition-all cursor-pointer" title="حذف الامتحان نهائياً">
+            <button type="button" onclick="deleteExamPermanently('${exam.id}')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-[11px] transition-colors cursor-pointer" title="حذف الامتحان نهائياً">
               🗑️
             </button>
           </div>
@@ -3545,14 +3568,37 @@ Answer: D`;
   async function deleteExamPermanently(examId) {
     const exam = mcqState.exams.find(e => e.id === examId);
     if (!exam) return;
-    if (!confirm(`⚠️ هل أنت متأكد من حذف امتحان (${exam.subject} - ${exam.examType}) نهائياً؟\nملاحظة: لا يُحذف أي امتحان من المنظومة إلا بهذا الأمر.`)) return;
+    const ok = typeof window.halatConfirmDelete === 'function'
+      ? await window.halatConfirmDelete({
+          title: 'هل أنت متأكد من حذف الامتحان؟',
+          message: `الامتحان: ${exam.subject} (${exam.examType})\n\nسيتم حذفه مع جميع أوراق ودرجات الطلبة التابعة له نهائياً من المنصة بالكامل.`
+        })
+      : confirm(`هل أنت متأكد من حذف امتحان (${exam.subject}) نهائياً من المنصة بالكامل؟`);
+    if (!ok) return;
+
+    const childSubs = mcqState.submissions.filter(s => s && s.examId === examId);
+    const childAlerts = mcqState.alerts.filter(a => a && a.examId === examId);
+
+    addMcqDeletedId('mcq_deleted_exam_ids', examId);
+    childSubs.forEach(s => addMcqDeletedId('mcq_deleted_sub_ids', s.id));
 
     mcqState.exams = mcqState.exams.filter(e => e.id !== examId);
+    mcqState.submissions = mcqState.submissions.filter(s => s.examId !== examId);
+    mcqState.alerts = mcqState.alerts.filter(a => a.examId !== examId);
     saveLocalMcqData();
-    await cloudDeleteItem('exams', examId);
+
     renderInstructorLiveMonitor();
+    renderInstructorGradingPanel();
     renderInstructorExamHistory();
-    alert('✅ تم حذف الامتحان بنجاح.');
+    if (typeof window.renderInstructorStudentsGradebook === 'function') window.renderInstructorStudentsGradebook();
+
+    await Promise.all([
+      cloudDeleteItem('exams', examId),
+      ...childSubs.map(s => cloudDeleteItem('exam_submissions', s.id)),
+      ...childAlerts.map(a => cloudDeleteItem('exam_alerts', a.id))
+    ]);
+
+    if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف الامتحان وجميع درجاته نهائياً من المنصة بالكامل.');
   }
   window.deleteExamPermanently = deleteExamPermanently;
 

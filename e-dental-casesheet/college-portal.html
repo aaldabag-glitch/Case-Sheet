@@ -1183,18 +1183,16 @@
           </button>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-200/70 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs mobile-card-table">
-            <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+        <div class="overflow-x-auto rounded-2xl border border-slate-200/80 table-scroll-container custom-scrollbar bg-white">
+          <table class="w-full text-right text-xs border-collapse">
+            <thead class="bg-slate-50 text-slate-700 font-extrabold border-b border-slate-200">
               <tr>
-                <th class="p-3 whitespace-nowrap">رقم الكيس شيت</th>
-                <th class="p-3 whitespace-nowrap">اسم الطالب والمرحلة</th>
-                <th class="p-3 whitespace-nowrap">العيادة / النوع</th>
-                <th class="p-3 whitespace-nowrap">المريض / الشكوى الرئيسية</th>
-                <th class="p-3 whitespace-nowrap">تاريخ الإرسال</th>
-                <th class="p-3 text-center whitespace-nowrap">الدرجة المقيدة</th>
-                <th class="p-3 text-center whitespace-nowrap">الحالة</th>
-                <th class="p-3 text-center whitespace-nowrap">الإجراء والتقييم</th>
+                <th class="p-2.5 whitespace-nowrap sticky right-0 bg-slate-50 z-10 border-l border-slate-200">اسم الطالب</th>
+                <th class="p-2.5 whitespace-nowrap">العيادة والمريض</th>
+                <th class="p-2.5 whitespace-nowrap text-center">التاريخ</th>
+                <th class="p-2.5 whitespace-nowrap text-center">الدرجة</th>
+                <th class="p-2.5 whitespace-nowrap text-center">الحالة</th>
+                <th class="p-2.5 whitespace-nowrap text-center">الإجراء</th>
               </tr>
             </thead>
             <tbody id="instructor-cases-tbody" class="divide-y divide-slate-100 bg-white">
@@ -1571,37 +1569,39 @@
           </button>
         </div>
 
-        <!-- Analytics Summary Cards -->
-        <div id="mcq-analytics-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        <!-- Compact 3-Column Summary Strip (Stays Clean Side-by-Side on Mobile) -->
+        <div id="mcq-analytics-summary-cards" class="grid grid-cols-3 gap-2"></div>
 
-        <!-- Visual Comparison Chart across Exams -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-          <h4 class="text-xs font-black text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="bar-chart-2" class="w-4 h-4 text-teal-700"></i>
-            <span>مقارنة معدلات درجات الطلبة بين الامتحانات المُجراة</span>
-          </h4>
-          <div id="mcq-analytics-chart-bars" class="space-y-2.5"></div>
-        </div>
-
-        <!-- Exams History Table -->
-        <div class="overflow-x-auto rounded-xl sm:rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar">
-          <table class="w-full text-right text-xs mobile-card-table">
-            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+        <!-- Exams History Clean Compact Record Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 table-scroll-container custom-scrollbar bg-white">
+          <table class="w-full text-right text-xs border-collapse">
+            <thead class="bg-slate-50 text-slate-700 font-extrabold border-b border-slate-200">
               <tr>
-                <th class="p-3 whitespace-nowrap">المادة ونوع الامتحان</th>
-                <th class="p-3 whitespace-nowrap">التاريخ</th>
-                <th class="p-3 whitespace-nowrap">الفئة المستهدفة</th>
-                <th class="p-3 text-center whitespace-nowrap">الدرجة الكلية</th>
-                <th class="p-3 text-center whitespace-nowrap">الطلبة المشاركون</th>
-                <th class="p-3 text-center whitespace-nowrap">معدل الدرجات</th>
-                <th class="p-3 text-center whitespace-nowrap no-print">التفاصيل</th>
+                <th class="p-2.5 whitespace-nowrap sticky right-0 bg-slate-50 z-10 border-l border-slate-200">المادة والامتحان</th>
+                <th class="p-2.5 whitespace-nowrap text-center">التاريخ</th>
+                <th class="p-2.5 whitespace-nowrap text-center">الكروب</th>
+                <th class="p-2.5 whitespace-nowrap text-center">الطلبة</th>
+                <th class="p-2.5 whitespace-nowrap text-center">المعدل</th>
+                <th class="p-2.5 whitespace-nowrap text-center no-print">الإجراء</th>
               </tr>
             </thead>
-            <tbody id="mcq-history-tbody" class="divide-y divide-slate-200 bg-white">
+            <tbody id="mcq-history-tbody" class="divide-y divide-slate-100 bg-white">
               <!-- Rendered via JS -->
             </tbody>
           </table>
         </div>
+
+        <!-- Collapsible Compact Chart (Keeps Screen Clean & Short) -->
+        <details class="rounded-2xl bg-slate-50 border border-slate-200 p-3 no-print">
+          <summary class="text-xs font-extrabold text-slate-700 cursor-pointer flex items-center justify-between">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="bar-chart-2" class="w-4 h-4 text-teal-700"></i>
+              <span>مقارنة معدلات الامتحانات (اضغط للعرض)</span>
+            </span>
+            <span class="text-[11px] text-teal-700">عرض ▾</span>
+          </summary>
+          <div id="mcq-analytics-chart-bars" class="space-y-2.5 mt-3 pt-3 border-t border-slate-200"></div>
+        </details>
       </div>
 
     </section>
@@ -3135,10 +3135,10 @@
   </div>
 
   <!-- Core ERP Engine Script (Cache-busted) -->
-  <script src="js/college-erp.js?v=20261231_sec1"></script>
+  <script src="js/college-erp.js?v=20261231_del1"></script>
   <!-- Interactive MCQ Exam & Real-time System -->
-  <script src="js/mcq-exam-system.js?v=20261230_v16"></script>
-  <script src="js/settings-drawer.js?v=20261230_v15"></script>
+  <script src="js/mcq-exam-system.js?v=20261231_del1"></script>
+  <script src="js/settings-drawer.js?v=20261231_del1"></script>
   <script src="js/halat-live.js?v=20261224_live1"></script>
 
   <!-- Auto-login & Credential Drop from NFC Tap (?nfc_u=...&nfc_p=...) -->

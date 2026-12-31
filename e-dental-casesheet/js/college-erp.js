@@ -2399,16 +2399,23 @@ async function editCollegeOfficialEmail(collegeId) {
 }
 window.editCollegeOfficialEmail = editCollegeOfficialEmail;
 
-function deleteCollege(collegeId) {
-  if (!confirm('هل أنت متأكد من حذف هذه الكلية نهائياً من المنظومة؟\nسيتم حذف جميع التدريسيين والطلبة التابعين لها.')) return;
+async function deleteCollege(collegeId) {
+  const ok = typeof window.halatConfirmDelete === 'function'
+    ? await window.halatConfirmDelete({
+        title: 'هل أنت متأكد من حذف الكلية؟',
+        message: 'سيتم حذف هذه الكلية مع جميع التدريسيين والطلبة والحالات التابعة لها نهائياً من المنصة بالكامل.'
+      })
+    : confirm('هل أنت متأكد من حذف هذه الكلية نهائياً من المنظومة؟');
+  if (!ok) return;
   const db = readErpDb();
   db.colleges = db.colleges.filter(c => c.id !== collegeId);
   db.instructors = db.instructors.filter(i => i.collegeId !== collegeId);
   db.students = db.students.filter(s => s.collegeId !== collegeId);
   db.cases = db.cases.filter(c => c.collegeId !== collegeId);
   writeErpDb(db);
-  syncDeleteCollege(collegeId);
+  await syncDeleteCollege(collegeId);
   renderSuperAdminDashboard();
+  if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف الكلية نهائياً من المنصة.');
 }
 
 async function syncDeleteCollege(collegeId) {
@@ -3112,16 +3119,21 @@ async function syncDeleteCaseFromCloud(caseId) {
 }
 window.syncDeleteCaseFromCloud = syncDeleteCaseFromCloud;
 
-function deleteClinicalCase(caseId) {
+async function deleteClinicalCase(caseId) {
   const db = readErpDb();
   const target = (db.cases || []).find(c => c.id === caseId);
-  const label = target ? `${target.id} — الطالب: ${target.studentName || ''} (${target.patientName || ''})` : caseId;
-  if (!confirm(`⚠️ تأكيد الحذف النهائي\n\nهل أنت متأكد من حذف الحالة السريرية والدرجة:\n${label}\n\nسيتم الحذف من المنظومة والسحابة بالكامل ولا يمكن التراجع.`)) return;
+  const label = target ? `${target.studentName || ''} — ${target.type || 'Case Sheet'}` : caseId;
+  const ok = typeof window.halatConfirmDelete === 'function'
+    ? await window.halatConfirmDelete({
+        title: 'هل أنت متأكد من حذف الحالة؟',
+        message: `الحالة السريرية: ${label}\n\nسيتم حذفها نهائياً من المنصة ومن سجل الطالب والتدريسي والعمادة.`
+      })
+    : confirm(`هل أنت متأكد من حذف الحالة السريرية (${label}) نهائياً؟`);
+  if (!ok) return;
 
   addDeletedCaseTombstone(caseId);
   db.cases = (db.cases || []).filter(c => c.id !== caseId);
   writeErpDb(db);
-  syncDeleteCaseFromCloud(caseId);
 
   const user = getCurrentSession();
   if (user?.role === 'COLLEGE_ADMIN') {
@@ -3131,7 +3143,9 @@ function deleteClinicalCase(caseId) {
   } else {
     renderApp();
   }
-  alert('✅ تم حذف الحالة السريرية والدرجة نهائياً من المنظومة.');
+
+  await syncDeleteCaseFromCloud(caseId);
+  if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف الحالة والدرجة نهائياً من المنصة بالكامل.');
 }
 window.deleteClinicalCase = deleteClinicalCase;
 
@@ -3154,43 +3168,63 @@ function addDeletedAccountTombstone(key, id) {
   } catch (e) {}
 }
 
-function deleteStudent(studentId) {
+async function deleteStudent(studentId) {
   const db = readErpDb();
   const st = (db.students || []).find(s => s.id === studentId);
   const nameLabel = st ? `${st.name} (@${st.username})` : studentId;
-  if (!confirm(`⚠️ تأكيد حذف الطالب\n\nهل أنت متأكد من حذف الطالب:\n${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنظومة بالكامل.`)) return;
+  const ok = typeof window.halatConfirmDelete === 'function'
+    ? await window.halatConfirmDelete({
+        title: 'هل أنت متأكد من حذف الطالب؟',
+        message: `الطالب: ${nameLabel}\n\nسيتم حذفه نهائياً مع جميع حالاته من سجلات الكلية والمنصة بالكامل.`
+      })
+    : confirm(`هل أنت متأكد من حذف الطالب (${nameLabel}) نهائياً؟`);
+  if (!ok) return;
+
   addDeletedAccountTombstone('erp_deleted_student_ids', studentId);
-  db.students = db.students.filter(s => s.id !== studentId);
+  const studentCases = (db.cases || []).filter(c => c.studentId === studentId);
+  studentCases.forEach(c => addDeletedCaseTombstone(c.id));
+  db.students = (db.students || []).filter(s => s.id !== studentId);
+  db.cases = (db.cases || []).filter(c => c.studentId !== studentId);
   writeErpDb(db);
-  syncDeleteStudent(studentId);
-  if (typeof syncDeleteStudentFromCloud === 'function') {
-    syncDeleteStudentFromCloud(studentId);
-  }
+
   const user = getCurrentSession();
   if (user?.role === 'INSTRUCTOR') {
     renderInstructorDashboard();
   } else {
     renderCollegeAdminDashboard();
   }
+
+  await Promise.all([
+    syncDeleteStudent(studentId),
+    typeof syncDeleteStudentFromCloud === 'function' ? syncDeleteStudentFromCloud(studentId) : Promise.resolve(),
+    ...studentCases.map(c => syncDeleteCaseFromCloud(c.id))
+  ]);
+  if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف الطالب نهائياً من المنصة بالكامل.');
 }
 window.deleteStudent = deleteStudent;
 
-function removeUserNfcUid(role, userId) {
+async function removeUserNfcUid(role, userId) {
   const db = readErpDb();
   const isInst = role === 'INSTRUCTOR';
   const list = isInst ? (db.instructors || []) : (db.students || []);
   const target = list.find(u => u.id === userId);
   if (!target) return;
   const uidLabel = target.nfcUid || 'البطاقة الحالية';
-  if (!confirm(`⚠️ تأكيد حذف إشارة NFC\n\nهل تريد حذف كارت NFC (${uidLabel}) من حساب:\n${target.name}؟`)) return;
+  const ok = typeof window.halatConfirmDelete === 'function'
+    ? await window.halatConfirmDelete({
+        title: 'هل أنت متأكد من حذف كارت NFC؟',
+        message: `سيتم إلغاء ربط البطاقة (${uidLabel}) من حساب: ${target.name}`
+      })
+    : confirm(`هل تريد حذف كارت NFC (${uidLabel}) من حساب ${target.name}؟`);
+  if (!ok) return;
 
   target.nfcUid = '';
   writeErpDb(db);
 
   if (isInst) {
-    if (typeof syncPushInstructorToCloud === 'function') syncPushInstructorToCloud(target).catch(() => {});
+    if (typeof syncPushInstructorToCloud === 'function') await syncPushInstructorToCloud(target).catch(() => {});
   } else {
-    if (typeof syncPushStudentsToCloud === 'function') syncPushStudentsToCloud([target]).catch(() => {});
+    if (typeof syncPushStudentsToCloud === 'function') await syncPushStudentsToCloud([target]).catch(() => {});
   }
 
   const user = getCurrentSession();
@@ -3199,22 +3233,32 @@ function removeUserNfcUid(role, userId) {
   } else {
     renderCollegeAdminDashboard();
   }
+  if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف كارت NFC بنجاح.');
 }
 window.removeUserNfcUid = removeUserNfcUid;
 
-function deleteInstructor(instructorId) {
+async function deleteInstructor(instructorId) {
   const db = readErpDb();
   const inst = (db.instructors || []).find(i => i.id === instructorId);
   const nameLabel = inst ? `${inst.name} (@${inst.username})` : instructorId;
-  if (!confirm(`⚠️ تأكيد حذف التدريسي\n\nهل أنت متأكد من حذف التدريسي:\n${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنظومة بالكامل.`)) return;
+  const ok = typeof window.halatConfirmDelete === 'function'
+    ? await window.halatConfirmDelete({
+        title: 'هل أنت متأكد من حذف التدريسي؟',
+        message: `التدريسي: ${nameLabel}\n\nسيتم حذفه نهائياً من سجلات الكلية والمنصة بالكامل.`
+      })
+    : confirm(`هل أنت متأكد من حذف التدريسي (${nameLabel}) نهائياً؟`);
+  if (!ok) return;
+
   addDeletedAccountTombstone('erp_deleted_instructor_ids', instructorId);
-  db.instructors = db.instructors.filter(i => i.id !== instructorId);
+  db.instructors = (db.instructors || []).filter(i => i.id !== instructorId);
   writeErpDb(db);
-  syncDeleteInstructor(instructorId);
-  if (typeof syncDeleteInstructorFromCloud === 'function') {
-    syncDeleteInstructorFromCloud(instructorId);
-  }
   renderCollegeAdminDashboard();
+
+  await Promise.all([
+    syncDeleteInstructor(instructorId),
+    typeof syncDeleteInstructorFromCloud === 'function' ? syncDeleteInstructorFromCloud(instructorId) : Promise.resolve()
+  ]);
+  if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف التدريسي نهائياً من المنصة بالكامل.');
 }
 window.deleteInstructor = deleteInstructor;
 
@@ -3268,64 +3312,48 @@ function renderInstructorDashboard() {
   const pendingBadge = document.getElementById('inst-pending-badge');
   if (pendingBadge) pendingBadge.textContent = pendingCases.length;
 
-  // Section 1: Cases Table
+  // Section 1: Compact Clean Clinical Cases Table
   const casesTbody = document.getElementById('instructor-cases-tbody');
   if (casesTbody) {
     if (myCases.length === 0) {
-      casesTbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 text-slate-400 font-semibold">لا توجد حالات مرفوعة حالياً من طلبة الكلية.</td></tr>`;
+      casesTbody.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-slate-400 font-semibold">لا توجد حالات مرفوعة حالياً من طلبة الكلية.</td></tr>`;
     } else {
       casesTbody.innerHTML = myCases.map(item => {
         const isPending = item.status === 'Pending';
         return `
-          <tr class="hover:bg-slate-50/80 transition-colors">
-            <td data-label="رقم الكيس شيت" class="p-3 font-latin font-bold text-slate-800 whitespace-nowrap min-w-[80px]">${item.id}</td>
-            <td data-label="الطالب والمرحلة" class="p-3 whitespace-nowrap min-w-[150px]">
-              <strong class="font-bold text-slate-900 block">${item.studentName}</strong>
-              <span class="text-[11px] text-teal-700 font-semibold">مرحلة ${item.stage === '5th' ? 'خامسة' : 'رابعة'} BDS</span>
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-200/80 whitespace-nowrap">
+              <strong class="font-extrabold text-slate-900 block text-xs">${escapeCaseEvalHtml(item.studentName)}</strong>
+              <span class="text-[10.5px] text-teal-700 font-semibold">${item.stage === '5th' ? 'المرحلة الخامسة' : 'المرحلة الرابعة'}</span>
             </td>
-            <td data-label="العيادة / النوع" class="p-3 font-semibold text-slate-700 whitespace-nowrap min-w-[120px]">${item.type}</td>
-            <td data-label="المريض والشكوى" class="p-3 whitespace-nowrap min-w-[150px]">
-              <span class="block font-bold text-slate-800">${item.patientName}</span>
-              <span class="text-[11px] text-slate-500">${item.chiefComplaint || ''}</span>
+            <td class="p-2.5 whitespace-nowrap">
+              <span class="font-bold text-slate-800 block text-xs">${escapeCaseEvalHtml(item.type || 'Case Sheet')}</span>
+              <span class="text-[10.5px] text-slate-500">${escapeCaseEvalHtml(item.patientName || '')}</span>
             </td>
-            <td data-label="تاريخ الإرسال" class="p-3 text-slate-500 font-latin text-[11px] whitespace-nowrap min-w-[90px]">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
-            <td data-label="الدرجة المقيدة" class="p-3 text-center whitespace-nowrap min-w-[100px]">
-              <span class="px-2 py-0.5 rounded text-xs font-black font-latin ${isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}">
+            <td class="p-2.5 text-center text-slate-500 font-latin text-[11px] whitespace-nowrap">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td class="p-2.5 text-center whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-black font-latin ${isPending ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
                 ${isPending ? 'قيد التقييم' : item.assignedMark + ' / 10'}
               </span>
             </td>
-            <td data-label="حالة التقييم" class="p-3 text-center whitespace-nowrap min-w-[110px]">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${isPending ? 'bg-amber-100 text-amber-800' : (item.forwardedToDean ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-teal-100 text-teal-800')}">
-                ${isPending ? 'بانتظار التقييم' : (item.forwardedToDean ? 'مرفوعة للعمادة ✅' : 'معتمدة محلياً ✍️')}
+            <td class="p-2.5 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${isPending ? 'bg-amber-50 text-amber-800' : (item.forwardedToDean ? 'bg-emerald-100 text-emerald-800' : 'bg-teal-50 text-teal-800')}">
+                ${isPending ? 'بانتظار التقييم' : (item.forwardedToDean ? 'مرفوعة للعمادة' : 'مقيّمة')}
               </span>
             </td>
-            <td data-label="الإجراء والتقييم" class="p-3 text-center whitespace-nowrap min-w-[200px]">
-              <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                <button 
+            <td class="p-2.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <button
                   type="button"
                   onclick="openCaseEvaluationSheetModal('${item.id}')"
-                  class="px-3 py-2 bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900 text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer w-full sm:w-auto"
-                >
-                  <span>فتح طبلة التقييم ورصد الدرجة</span>
-                  <span>📋</span>
-                </button>
-                <button 
-                  type="button"
-                  onclick="openEvalCaseModal('${item.id}')"
-                  class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer w-full sm:w-auto"
-                >
-                  <span>رصد سريع</span>
-                  <span>✍️</span>
-                </button>
-                <button 
+                  class="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-bold text-[11px] cursor-pointer"
+                >تقييم</button>
+                <button
                   type="button"
                   onclick="deleteClinicalCase('${item.id}')"
-                  class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer w-full sm:w-auto"
-                  title="حذف الحالة السريرية نهائياً"
-                >
-                  <span>🗑️</span>
-                  <span>حذف</span>
-                </button>
+                  class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-[11px] cursor-pointer transition-colors"
+                  title="حذف الحالة نهائياً"
+                >🗑️</button>
               </div>
             </td>
           </tr>
@@ -6719,13 +6747,20 @@ async function rejectStudentApplication(appId) {
 window.rejectStudentApplication = rejectStudentApplication;
 
 async function deleteStudentApplication(appId) {
-  if (!confirm('هل أنت متأكد من حذف هذا الطلب من السجل؟')) return;
+  const ok = typeof window.halatConfirmDelete === 'function'
+    ? await window.halatConfirmDelete({
+        title: 'هل أنت متأكد من حذف الطلب؟',
+        message: 'سيتم حذف طلب التسجيل نهائياً من سجلات الكلية والمنصة.'
+      })
+    : confirm('هل أنت متأكد من حذف هذا الطلب من السجل؟');
+  if (!ok) return;
   const db = readErpDb();
   db.studentApplications = (db.studentApplications || []).filter(a => a.id !== appId);
   writeErpDb(db);
-  syncDeleteStudentApplication(appId);
   renderCollegeStudentApplications();
   renderSuperAdminStudentApplications();
+  await syncDeleteStudentApplication(appId);
+  if (typeof window.halatShowToast === 'function') window.halatShowToast('✅ تم حذف الطلب نهائياً من المنصة.');
 }
 window.deleteStudentApplication = deleteStudentApplication;
 

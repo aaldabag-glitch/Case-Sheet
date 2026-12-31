@@ -364,6 +364,69 @@
     mountFab();
   }
 
+  window.halatShowToast = function (message, isError = false) {
+    try {
+      const old = document.getElementById('halat-global-toast');
+      if (old) old.remove();
+      const el = document.createElement('div');
+      el.id = 'halat-global-toast';
+      el.setAttribute('dir', 'rtl');
+      el.style.cssText = `position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100050;padding:11px 20px;border-radius:16px;font-family:'Cairo','Inter',sans-serif;font-size:13px;font-weight:800;color:#fff;background:${isError ? '#e11d48' : '#059669'};box-shadow:0 16px 34px -10px rgba(2,6,23,0.45);max-width:92vw;text-align:center;`;
+      el.textContent = message;
+      document.body.appendChild(el);
+      setTimeout(() => { try { el.remove(); } catch (e) {} }, 3200);
+    } catch (e) {}
+  };
+
+  window.halatConfirmDelete = function (opts = {}) {
+    return new Promise((resolve) => {
+      try {
+        const prev = document.getElementById('halat-confirm-delete-modal');
+        if (prev) prev.remove();
+
+        const isDark = document.documentElement.classList.contains('emt-dark');
+        const bg = isDark ? '#0f172a' : '#ffffff';
+        const border = isDark ? '#334155' : '#fecdd3';
+        const txtMain = isDark ? '#f1f5f9' : '#0f172a';
+        const txtSub = isDark ? '#94a3b8' : '#475569';
+        const title = esc(opts.title || 'هل أنت متأكد من الحذف؟');
+        const message = esc(opts.message || 'سيتم الحذف نهائياً من المنصة بالكامل ولا يمكن التراجع.');
+        const confirmLabel = esc(opts.confirmText || 'نعم، احذف نهائياً 🗑️');
+
+        const overlay = document.createElement('div');
+        overlay.id = 'halat-confirm-delete-modal';
+        overlay.setAttribute('dir', 'rtl');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100040;background:rgba(2,6,23,0.68);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:\'Cairo\',\'Inter\',sans-serif;';
+        overlay.innerHTML = `
+          <div style="width:100%;max-width:360px;background:${bg};border:1.5px solid ${border};border-radius:24px;overflow:hidden;box-shadow:0 24px 56px -14px rgba(2,6,23,0.55);text-align:center;">
+            <div style="padding:18px 20px;background:linear-gradient(135deg,#e11d48 0%,#be123c 100%);color:#fff;">
+              <div style="width:46px;height:46px;border-radius:15px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:22px;">🗑️</div>
+              <div style="font-size:16px;font-weight:900;">${title}</div>
+            </div>
+            <div style="padding:18px 20px 20px;">
+              <p style="margin:0 0 18px;font-size:13px;font-weight:700;color:${txtSub};line-height:1.8;white-space:pre-line;">${message}</p>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <button type="button" id="halat-del-confirm" style="padding:11px 12px;border-radius:13px;border:none;background:#e11d48;color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;">${confirmLabel}</button>
+                <button type="button" id="halat-del-cancel" style="padding:11px 12px;border-radius:13px;border:1.5px solid ${isDark ? '#334155' : '#cbd5e1'};background:${isDark ? '#1e293b' : '#f8fafc'};color:${txtMain};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">إلغاء</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const done = (val) => {
+          try { overlay.remove(); } catch (e) {}
+          resolve(val);
+        };
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) done(false); });
+        overlay.querySelector('#halat-del-confirm')?.addEventListener('click', () => done(true));
+        overlay.querySelector('#halat-del-cancel')?.addEventListener('click', () => done(false));
+        document.body.appendChild(overlay);
+      } catch (e) {
+        resolve(window.confirm(opts.message || 'هل أنت متأكد من الحذف نهائياً؟'));
+      }
+    });
+  };
+
   window.EmtihanatiSettings = {
     open: openSettingsModal,
     setTheme: applyTheme
