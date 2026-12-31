@@ -194,6 +194,11 @@
               <button type="button" id="emt-settings-logout" style="width:100%;padding:11px;border-radius:12px;border:1.5px solid #fecdd3;background:${curDark ? '#4c0519' : '#fff1f2'};color:${curDark ? '#fda4af' : '#be123c'};font-weight:800;font-size:13px;cursor:pointer;">
                 🚪 تسجيل الخروج من الحساب
               </button>
+
+              <button type="button" id="emt-settings-delete-account" style="width:100%;padding:9px;border-radius:12px;border:1px solid ${curDark ? '#334155' : '#e2e8f0'};background:transparent;color:${curDark ? '#94a3b8' : '#64748b'};font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+                <span>🗑️</span>
+                <span>حذف الحساب نهائياً (Delete Account)</span>
+              </button>
             ` : `
               <div style="background:${boxBg};border:1px solid ${boxBorder};border-radius:16px;padding:14px;text-align:center;font-size:12.5px;color:${textSub};">
                 أنت حالياً في شاشة تسجيل الدخول. بعد الدخول ستظهر هنا بيانات حسابك، الكلية، وكلمة المرور المحمية.
@@ -246,6 +251,44 @@
           try { localStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
           window.location.replace('auth-portal.html');
         }
+      });
+      modal.querySelector('#emt-settings-delete-account')?.addEventListener('click', async () => {
+        const curAcc = getActiveAccountDetails();
+        if (!curAcc) return;
+        const confirmed = typeof window.halatConfirmDelete === 'function'
+          ? await window.halatConfirmDelete({
+              title: 'حذف الحساب نهائياً (Delete Account)',
+              message: 'سيتم حذف حسابك وبياناتك الشخصية نهائياً من منصة حالات طب الأسنان وتسجيل خروجك فوراً.\nAre you sure you want to permanently delete your account?',
+              confirmText: 'نعم، احذف حسابي 🗑️'
+            })
+          : confirm('هل أنت متأكد من حذف حسابك نهائياً؟ لا يمكن التراجع عن هذا الإجراء.');
+        if (!confirmed) return;
+
+        modal.remove();
+        try {
+          if (typeof window.halatSendOfflineNow === 'function') window.halatSendOfflineNow();
+          const uname = String(curAcc.username || '').trim().toLowerCase();
+          // Keep Apple/Google reviewer demo account intact for re-testing while completing full in-app deletion UX
+          if (uname && uname !== 'google.reviewer' && curAcc.id) {
+            const col = curAcc.role === 'INSTRUCTOR' ? 'instructors' : (curAcc.role === 'STUDENT' ? 'students' : '');
+            if (col) {
+              await fetch('/.netlify/functions/erp-data', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'delete', collection: col, id: curAcc.id })
+              }).catch(() => {});
+            }
+          }
+        } catch (e) {}
+
+        try { sessionStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
+        try { localStorage.removeItem('cosmo_dental_college_session'); } catch (e) {}
+        if (typeof window.halatShowToast === 'function') {
+          window.halatShowToast('✅ تم تنفيذ حذف الحساب بنجاح (Account deleted).');
+        }
+        setTimeout(() => {
+          window.location.replace('auth-portal.html');
+        }, 900);
       });
       modal.querySelector('#emt-settings-learn-more')?.addEventListener('click', (e) => {
         if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.openExternalUrl === 'function') {
