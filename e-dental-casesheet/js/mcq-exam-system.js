@@ -809,7 +809,7 @@
           <span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-latin" id="mcq-broadcast-countdown">--:--</span>
         </div>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
-          <button type="button" onclick="document.getElementById('mcq-live-monitor-container')?.scrollIntoView({behavior:'smooth',block:'start'})" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black cursor-pointer">📡 مراقبة الامتحان مباشرة</button>
+          <button type="button" id="mcq-broadcast-primary-btn" onclick="syncMcqFromCloud(true); renderInstructorLiveMonitor(); document.getElementById('mcq-live-monitor-container')?.scrollIntoView({behavior:'smooth',block:'start'})" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black cursor-pointer">📡 مراقبة الامتحان مباشرة</button>
           <button type="button" onclick="startNewMcqExamDraft()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-black cursor-pointer">➕ إنشاء امتحان جديد</button>
         </div>
       </div>
@@ -820,7 +820,16 @@
       const left = Math.max(0, endsAtMs - Date.now());
       const s = Math.floor(left / 1000);
       el.textContent = left <= 0 ? 'انتهى الامتحان' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-      if (left <= 0) { clearInterval(window.__mcqBroadcastCountdownId); window.__mcqBroadcastCountdownId = null; }
+      if (left <= 0) {
+        clearInterval(window.__mcqBroadcastCountdownId);
+        window.__mcqBroadcastCountdownId = null;
+        const primaryBtn = document.getElementById('mcq-broadcast-primary-btn');
+        if (primaryBtn) {
+          primaryBtn.textContent = '📊 عرض درجات الامتحان في السجل';
+          primaryBtn.setAttribute('onclick', "switchInstructorTab('exam_history')");
+        }
+        renderInstructorLiveMonitor();
+      }
     };
     tick();
     window.__mcqBroadcastCountdownId = setInterval(tick, 1000);
@@ -2226,10 +2235,61 @@ Answer: D`;
       }
     } catch (e) {}
 
-    // Mandatory NFC Student ID Card verification before opening exam questions
-    verifyStudentNfcCardBeforeExam(sess, exam, function (verifiedNfcUid) {
-      launchVerifiedStudentExamSession(sess, exam, verifiedNfcUid);
+    // Mandatory Pre-Exam Security & No-Screenshot Warning before ANY question is shown!
+    showPreExamSecurityWarningModal(exam, function () {
+      // Arm OS-level screenshot lock IMMEDIATELY before questions even appear
+      setNativeExamSecureMode(true);
+      verifyStudentNfcCardBeforeExam(sess, exam, function (verifiedNfcUid) {
+        launchVerifiedStudentExamSession(sess, exam, verifiedNfcUid);
+      });
     });
+  }
+
+  function showPreExamSecurityWarningModal(exam, onProceed) {
+    try {
+      const prev = document.getElementById('halat-pre-exam-warning-modal');
+      if (prev) prev.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'halat-pre-exam-warning-modal';
+      overlay.setAttribute('dir', 'rtl');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:100048;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:400px;background:#ffffff;border:1.5px solid #fecdd3;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px -12px rgba(2,6,23,0.55);font-family:'Cairo','Inter',sans-serif;text-align:center;">
+          <div style="padding:18px 20px;background:linear-gradient(135deg,#be123c 0%,#9f1239 100%);color:#fff;">
+            <div style="width:48px;height:48px;border-radius:16px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:24px;">🛡️</div>
+            <div style="font-size:16px;font-weight:900;">تنبيه أمني هام قبل بدء الامتحان</div>
+            <div style="font-size:11.5px;font-weight:700;opacity:0.92;margin-top:3px;">${escapeHtml(exam?.subject || 'الامتحان الإلكتروني')}</div>
+          </div>
+          <div style="padding:18px 20px 20px;text-align:right;display:flex;flex-direction:column;gap:10px;">
+            <div style="padding:11px 12px;border-radius:14px;background:#fff1f2;border:1px solid #fecdd3;font-size:12.5px;font-weight:800;color:#9f1239;line-height:1.7;">
+              📸 <strong>ممنوع منعاً باتاً أخذ لقطة شاشة (Screenshot)</strong> أو تسجيل الشاشة أثناء الامتحان وأثناء عرض النتيجة والأخطاء.
+            </div>
+            <div style="padding:10px 12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;font-weight:700;color:#334155;line-height:1.75;">
+              • يُحظر الخروج من التطبيق أو تقسيم الشاشة أو الرسم على الآيباد والتابلت.<br>
+              • سيتم تفعيل حماية منع التصوير تلقائياً الآن، وأي محاولة مخالفة تُبلّغ التدريسي فوراً.
+            </div>
+            <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px;">
+              <button type="button" id="halat-pre-exam-agree" style="padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;font-family:inherit;font-size:13.5px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px -6px rgba(5,150,105,0.45);">
+                أوافق — تفعيل الحماية وبدء الامتحان ✓
+              </button>
+              <button type="button" id="halat-pre-exam-cancel" style="padding:10px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;">
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      overlay.querySelector('#halat-pre-exam-agree')?.addEventListener('click', () => {
+        overlay.remove();
+        if (typeof onProceed === 'function') onProceed();
+      });
+      overlay.querySelector('#halat-pre-exam-cancel')?.addEventListener('click', () => {
+        overlay.remove();
+      });
+      document.body.appendChild(overlay);
+    } catch (e) {
+      if (typeof onProceed === 'function') onProceed();
+    }
   }
 
   function computeStudentCurrentScore(exam, answers) {
@@ -2292,6 +2352,22 @@ Answer: D`;
   }
 
   function setNativeExamSecureMode(enabled) {
+    // Hide floating Settings/Back buttons during active exam & result review so they never overlap the exam header
+    try {
+      const fab = document.getElementById('emt-settings-fab');
+      const backFab = document.getElementById('emt-back-fab');
+      if (enabled) {
+        if (fab) fab.style.setProperty('display', 'none', 'important');
+        if (backFab) backFab.style.setProperty('display', 'none', 'important');
+      } else {
+        if (typeof window.syncHalatSettingsFabVisibility === 'function') {
+          window.syncHalatSettingsFabVisibility();
+        } else if (fab) {
+          fab.style.removeProperty('display');
+        }
+        if (backFab) backFab.style.removeProperty('display');
+      }
+    } catch (e) {}
     try {
       if (window.AndroidNativeNfc && typeof window.AndroidNativeNfc.setExamSecureMode === 'function') {
         window.AndroidNativeNfc.setExamSecureMode(Boolean(enabled));
@@ -3842,7 +3918,7 @@ Answer: D`;
     // Table Header: Students x Filtered Exams ONLY
     if (thead) {
       const examCols = exams.map((ex) => `
-        <th class="p-2.5 text-center whitespace-nowrap min-w-[115px]">
+        <th class="px-2.5 py-2.5 text-center whitespace-nowrap min-w-[115px] border-b border-l border-slate-200/80">
           <div class="font-black text-slate-900 text-[11.5px] truncate max-w-[130px] mx-auto" title="${escapeHtml(ex.subject)}">${escapeHtml(ex.subject)}</div>
           <div class="text-[9.5px] font-bold text-emerald-700">${escapeHtml(ex.examType || '')} • /${ex.totalScore}</div>
         </th>
@@ -3850,17 +3926,16 @@ Answer: D`;
 
       thead.innerHTML = `
         <tr>
-          <th class="p-2.5 text-center w-9">#</th>
-          <th class="p-2.5 sticky right-0 bg-slate-50 z-10 border-l border-slate-200 whitespace-nowrap min-w-[140px]">اسم الطالب</th>
-          <th class="p-2.5 text-center whitespace-nowrap">المرحلة</th>
-          <th class="p-2.5 text-center whitespace-nowrap">الكروب</th>
-          ${exams.length > 0 ? examCols : '<th class="p-2.5 text-center">الامتحانات</th>'}
-          ${exams.length > 1 ? '<th class="p-2.5 text-center whitespace-nowrap bg-emerald-50/60 text-emerald-900">المجموع</th>' : ''}
+          <th class="px-3 py-2.5 sticky right-0 bg-slate-50 z-10 border-b border-l border-slate-200 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)] whitespace-nowrap min-w-[130px] max-w-[165px]">اسم الطالب</th>
+          <th class="px-2.5 py-2.5 text-center whitespace-nowrap border-b border-slate-200">المرحلة</th>
+          <th class="px-2.5 py-2.5 text-center whitespace-nowrap border-b border-l border-slate-200">الكروب</th>
+          ${exams.length > 0 ? examCols : '<th class="px-2.5 py-2.5 text-center border-b border-slate-200">الامتحانات</th>'}
+          ${exams.length > 1 ? '<th class="px-2.5 py-2.5 text-center whitespace-nowrap bg-emerald-50/60 text-emerald-900 border-b border-slate-200">المجموع</th>' : ''}
         </tr>
       `;
     }
 
-    const totalCols = 4 + Math.max(1, exams.length) + (exams.length > 1 ? 1 : 0);
+    const totalCols = 3 + Math.max(1, exams.length) + (exams.length > 1 ? 1 : 0);
 
     if (exams.length === 0) {
       tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold text-xs">لا توجد امتحانات مسجلة في (${getLedgerStageFriendlyLabel(stageFilter)} • ${getLedgerTypeFriendlyLabel(typeFilter)}) حتى الآن.</td></tr>`;
@@ -3888,7 +3963,7 @@ Answer: D`;
           (st.username ? subMap.get(`u:${String(st.username).toLowerCase()}::${ex.id}`) : null);
 
         if (!sub) {
-          return `<td class="p-2.5 text-center text-slate-300 font-bold">—</td>`;
+          return `<td class="px-2.5 py-2.5 text-center text-slate-300 font-bold border-b border-l border-slate-100 whitespace-nowrap align-middle">—</td>`;
         }
 
         const earned = Number(sub.earnedScore ?? sub.autoEarnedScore ?? 0);
@@ -3906,10 +3981,11 @@ Answer: D`;
 
         const hasWrong = Number(sub.totalQuestions || 0) > Number(sub.correctCount || 0);
         return `
-          <td class="p-2 text-center whitespace-nowrap">
+          <td class="px-2 py-2 text-center border-b border-l border-slate-100 whitespace-nowrap align-middle">
             <button
               type="button"
               onclick="openStudentExamReviewModal('${sub.id}')"
+              dir="ltr"
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border ${tone} font-latin font-black text-[11.5px] cursor-pointer transition-all"
               title="اضغط لعرض إجابات وأخطاء الطالب"
             >
@@ -3922,15 +3998,19 @@ Answer: D`;
       }).join('');
 
       const sumCell = exams.length > 1
-        ? `<td class="p-2.5 text-center font-latin font-black text-emerald-800 bg-emerald-50/30 whitespace-nowrap">${takenCount > 0 ? `${Number(sumEarned.toFixed(2))} / ${Number(sumTotal.toFixed(2))}` : '—'}</td>`
+        ? `<td class="px-2.5 py-2.5 text-center font-latin font-black text-emerald-800 bg-emerald-50/30 border-b border-slate-100 whitespace-nowrap align-middle"><span dir="ltr">${takenCount > 0 ? `${Number(sumEarned.toFixed(2))} / ${Number(sumTotal.toFixed(2))}` : '—'}</span></td>`
         : '';
 
       return `
-        <tr class="hover:bg-slate-50/80 transition-colors">
-          <td class="p-2.5 text-center font-latin font-bold text-slate-400 text-[11px]">${idx + 1}</td>
-          <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-100 font-black text-slate-900 text-xs whitespace-nowrap">${escapeHtml(st.name)}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${stageBadge}</td>
-          <td class="p-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10.5px]">${escapeHtml(st.group || '-')}</span></td>
+        <tr class="group hover:bg-slate-50/80 transition-colors">
+          <td class="px-3 py-2.5 sticky right-0 bg-white group-hover:bg-slate-50 z-10 border-b border-l border-slate-200/80 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.06)] whitespace-nowrap align-middle max-w-[165px]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10.5px] font-latin font-bold text-slate-400 w-4 shrink-0 text-center">${idx + 1}</span>
+              <span class="font-black text-slate-900 text-xs truncate" title="${escapeHtml(st.name)}">${escapeHtml(st.name)}</span>
+            </div>
+          </td>
+          <td class="px-2.5 py-2.5 text-center border-b border-slate-100 whitespace-nowrap align-middle">${stageBadge}</td>
+          <td class="px-2.5 py-2.5 text-center border-b border-l border-slate-200/80 whitespace-nowrap align-middle"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10.5px]">${escapeHtml(st.group || '-')}</span></td>
           ${cells}
           ${sumCell}
         </tr>

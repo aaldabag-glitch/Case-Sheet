@@ -86,22 +86,7 @@ window.safeSessionStorage = safeSessionStorage;
 const STORAGE_KEY = 'cosmo_dental_college_erp_v3';
 const SESSION_KEY = 'cosmo_dental_college_session';
 const SAVED_USERS_KEY = 'cosmo_dental_saved_accounts';
-const PURGE_FLAG_KEY = 'cosmo_dental_root_purge_v8_clean_slate_all';
-
-// ============================================================================
-// ENFORCE CLEAN SLATE FROM ROOTS: Wipe all legacy colleges, students, and sessions
-// ============================================================================
-(function enforceCleanSlateFromRoots() {
-  try {
-    if (safeStorage.getItem(PURGE_FLAG_KEY) !== 'purged_v8') {
-      safeStorage.removeItem(STORAGE_KEY);
-      safeStorage.removeItem(SESSION_KEY);
-      safeSessionStorage.removeItem(SESSION_KEY);
-      safeStorage.removeItem(SAVED_USERS_KEY);
-      safeStorage.setItem(PURGE_FLAG_KEY, 'purged_v8');
-    }
-  } catch (e) {}
-})();
+// Legacy root purge removed: NEVER wipe an active login session created via auth-portal.html!
 
 // ============================================================================
 // DEFAULT ACCREDITED IRAQI DENTAL COLLEGES (قائمة الكليات والجامعات العراقية المعتمدة)
@@ -621,7 +606,7 @@ function getCurrentSession() {
   // Any other user must belong to an active college (do not invalidate while colleges are still syncing from cloud)
   const db = readErpDb();
   const parentCollege = (db.colleges || []).find(c => c.id === session.collegeId);
-  if (parentCollege && parentCollege.status && parentCollege.status !== 'Active') {
+  if (parentCollege && parentCollege.status && String(parentCollege.status).toLowerCase() !== 'active') {
     currentSession = null;
     safeSessionStorage.removeItem(SESSION_KEY);
     safeStorage.removeItem(SESSION_KEY);
@@ -972,12 +957,138 @@ function syncArabicStudentAppUsernameFromName() {
 }
 window.syncArabicStudentAppUsernameFromName = syncArabicStudentAppUsernameFromName;
 
+const HALAT_WA_PLAY_URL = 'https://play.google.com/store/apps/details?id=iq.dental.emtihanati';
+const HALAT_WA_APPSTORE_URL = 'https://apps.apple.com/app/id6854536194';
+const HALAT_WA_LOGIN_URL = 'https://halatdental.com/e-dental-casesheet/auth-portal.html';
+
+function transliterateArabicToEnglishSlug(text, fallback = 'dental') {
+  const raw = String(text || '').trim().toLowerCase();
+  if (!raw) return fallback;
+  const dict = [
+    ['الأنبار', 'anbar'], ['الانبار', 'anbar'], ['بغداد', 'baghdad'], ['الموصل', 'mosul'], ['نينوى', 'mosul'],
+    ['البصرة', 'basra'], ['القبس', 'alqabas'], ['قبس', 'alqabas'], ['الرافدين', 'alrafidain'],
+    ['الإسراء', 'alisraa'], ['الاسراء', 'alisraa'], ['المنصور', 'almansour'], ['الفراهيدي', 'alfarahidi'],
+    ['المستنصرية', 'mustansiriyah'], ['بابل', 'babylon'], ['كربلاء', 'karbala'], ['الكوفة', 'kufa'],
+    ['النجف', 'najaf'], ['القادسية', 'qadisiyah'], ['تكريت', 'tikrit'], ['صلاح الدين', 'tikrit'],
+    ['ديالى', 'diyala'], ['كركوك', 'kirkuk'], ['أربيل', 'erbil'], ['اربيل', 'erbil'],
+    ['دهوك', 'duhok'], ['السليمانية', 'sulaimani'], ['واسط', 'wasit'], ['ذي قار', 'dhiqar'],
+    ['ميسان', 'maysan'], ['المثنى', 'muthanna'], ['البيان', 'albayan'], ['أوروك', 'uruk'], ['اوروك', 'uruk'],
+    ['دجلة', 'dijlah'], ['آشور', 'ashur'], ['اشور', 'ashur'], ['الفارابي', 'alfarabi'],
+    ['التراث', 'alturath'], ['النخبة', 'alnukhba'], ['الكتاب', 'alkitab'], ['النور', 'alnoor'],
+    ['الحدباء', 'alhadbaa'], ['المعارف', 'almaarif'], ['العراقية', 'iraqia'], ['النهرين', 'nahrain'],
+    ['ابن سينا', 'ibnsina'], ['العميد', 'alameed'], ['الكفيل', 'alkafeel'], ['الوارث', 'alwarith']
+  ];
+  for (const [ar, en] of dict) {
+    if (raw.includes(ar)) return en;
+  }
+  const cleaned = raw
+    .replace(/(كلية|طب|الأسنان|الاسنان|اسنان|أسنان|جامعة|الجامعة|الاهلية|الأهلية|د\.|أ\.د\.|ا\.د\.|دكتور|الدكتور|الاستاذ|الأستاذ|-|\/)/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const charMap = {
+    'ا':'a','أ':'a','إ':'i','آ':'a','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh',
+    'ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q',
+    'ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'w','ي':'y','ى':'a','ئ':'e','ء':'','ؤ':'o'
+  };
+  let out = '';
+  for (const ch of cleaned) {
+    if (/[a-z0-9]/.test(ch)) out += ch;
+    else if (charMap[ch] !== undefined) out += charMap[ch];
+    else if (ch === ' ') out += '.';
+  }
+  return out.replace(/\.+/g, '.').replace(/^\.|\.$/g, '').slice(0, 16) || fallback;
+}
+
+function generateHard6CharPassword() {
+  const uppers = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lowers = 'abcdefghjkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const pick = (s) => s[Math.floor(Math.random() * s.length)];
+  return pick(uppers) + pick(digits) + pick(lowers) + pick(digits) + pick(uppers) + pick(digits);
+}
+window.generateHard6CharPassword = generateHard6CharPassword;
+
+function normalizeHalatWaPhone(raw) {
+  let digits = String(raw || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (digits.startsWith('07') && digits.length === 11) digits = '964' + digits.slice(1);
+  else if (digits.startsWith('7') && digits.length === 10) digits = '964' + digits;
+  return digits;
+}
+
+function openHalatWhatsAppCredentials({ phone, recipientName, roleTitle, collegeName, email, username, password }) {
+  const normalizedPhone = normalizeHalatWaPhone(phone);
+  const msg = [
+    '🦷 *منظومة حالات طب الأسنان (Halat Dental)*',
+    `مرحباً *${recipientName}* (${roleTitle})،`,
+    `🏛️ *الكلية:* ${collegeName || 'كلية طب الأسنان'}`,
+    '',
+    'تم إنشاء حسابك بنجاح، وهذه بيانات الدخول الخاصة بك:',
+    `📧 *الإيميل:* ${email || '—'}`,
+    `👤 *اسم المستخدم (Username):* ${username || '—'}`,
+    `🔐 *الرمز السري (كلمة المرور):* ${password || '—'}`,
+    '',
+    `🌐 *رابط الدخول:*\n${HALAT_WA_LOGIN_URL}`,
+    '',
+    `📱 *تحميل التطبيق للأندرويد (Google Play):*\n${HALAT_WA_PLAY_URL}`,
+    `🍎 *تحميل التطبيق للآيفون والآيباد (App Store):*\n${HALAT_WA_APPSTORE_URL}`
+  ].join('\n');
+
+  const waUrl = normalizedPhone
+    ? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(waUrl, '_blank', 'noopener');
+}
+window.openHalatWhatsAppCredentials = openHalatWhatsAppCredentials;
+
+function syncEnglishInstructorUsername() {
+  const nameEl = document.getElementById('new-inst-name');
+  const userEl = document.getElementById('new-inst-username');
+  if (!nameEl || !userEl) return;
+  if (userEl.dataset.manualEdit === '1' && userEl.value.trim() !== '') return;
+  const user = getCurrentSession();
+  const collegeSlug = transliterateArabicToEnglishSlug(user?.collegeName || user?.collegeCode || '', 'college');
+  const firstWord = (nameEl.value || '')
+    .replace(/(أ\.د\.|ا\.د\.|أ\.م\.د\.|د\.|دكتور|الدكتور|الاستاذ|الأستاذ)/g, ' ')
+    .trim().split(/\s+/)[0] || '';
+  const nameSlug = firstWord ? transliterateArabicToEnglishSlug(firstWord, 'dr') : '';
+  userEl.value = nameSlug ? `dr.${nameSlug}.${collegeSlug}` : `dr.${collegeSlug}`;
+}
+window.syncEnglishInstructorUsername = syncEnglishInstructorUsername;
+
+function sendInstructorWhatsAppById(instId) {
+  const db = readErpDb();
+  const user = getCurrentSession();
+  const inst = (db.instructors || []).find(i => i.id === instId);
+  if (!inst) return;
+  let phone = inst.phone || '';
+  if (!phone) {
+    const entered = prompt(`أدخل رقم واتساب التدريسي (${inst.name}) لإرسال بيانات الدخول:`, '07');
+    if (!entered) return;
+    phone = entered.trim();
+  }
+  openHalatWhatsAppCredentials({
+    phone,
+    recipientName: inst.name,
+    roleTitle: inst.title || 'تدريسي / مشرف سريري',
+    collegeName: user?.collegeName || 'كلية طب الأسنان',
+    email: inst.email,
+    username: inst.username,
+    password: inst.password
+  });
+}
+window.sendInstructorWhatsAppById = sendInstructorWhatsAppById;
+
 function regeneratePasswordField(inputId) {
   const el = document.getElementById(inputId);
   if (el) {
-    el.value = (inputId === 'new-std-password' || inputId === 'sapp-password')
-      ? generateUnique5DigitPassword()
-      : generateUniquePassword();
+    if (inputId === 'new-std-password' || inputId === 'sapp-password') {
+      el.value = generateUnique5DigitPassword();
+    } else if (inputId === 'new-inst-password' || inputId === 'new-dean-password') {
+      el.value = generateHard6CharPassword();
+    } else {
+      el.value = generateUniquePassword();
+    }
     el.focus();
     el.classList.add('ring-2', 'ring-teal-500');
     setTimeout(() => el.classList.remove('ring-2', 'ring-teal-500'), 400);
@@ -1970,16 +2081,7 @@ function handleLogout() {
     window.halatSendOfflineNow();
   }
   setCurrentSession(null);
-  const uInput = document.getElementById('login-username');
-  const pInput = document.getElementById('login-password');
-  if (uInput) uInput.value = '';
-  if (pInput) pInput.value = '';
-  const isLocalQa = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:';
-  if (!isLocalQa) {
-    window.location.replace('auth-portal.html');
-    return;
-  }
-  renderApp();
+  window.location.replace('auth-portal.html');
 }
 window.loginSuccess = loginSuccess;
 window.handleLogout = handleLogout;
@@ -2008,43 +2110,26 @@ function renderApp() {
   const navbarBrandTitle = document.getElementById('navbar-brand-title');
 
   if (!user) {
-    // Route all logged-out live users (Google Play, App Store & App URL) directly to the unified Welcome/Login/Signup portal
-    const isLocalQa = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:';
     const hasNfcAuto = location.search.indexOf('nfc_u=') !== -1 || location.search.indexOf('u=') !== -1;
-    if (!isLocalQa && !hasNfcAuto) {
+    if (!hasNfcAuto) {
       window.location.replace('auth-portal.html');
-      return;
     }
-    // Show login (local QA / NFC handoff fallback)
-    if (navbarBrandTitle) {
-      navbarBrandTitle.textContent = 'حالات طب الأسنان';
-    }
-    viewLogin?.classList.remove('hidden');
-    if (roleBadge) {
-      roleBadge.textContent = 'بوابة الدخول';
-      roleBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200';
-    }
-    if (authBox) {
-      authBox.innerHTML = `<a href="auth-portal.html" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1.5 transition-all shrink-0 shadow-2xs">
-             <span>إنشاء حساب</span>
-           </a>`;
-    }
-    renderSavedAccountsList();
     return;
   }
 
   // Populate Header Profile Pill (Logout is exclusively inside Settings ⚙️ menu)
   if (authBox) {
     authBox.innerHTML = `
-      <div class="flex items-center gap-1.5 bg-sky-50 px-2.5 sm:px-3 py-1 rounded-xl border border-sky-200 shrink-0">
-        <span class="text-[11px] sm:text-xs font-bold text-sky-950 max-w-[110px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
+      <div class="flex items-center gap-1.5 bg-sky-50 px-2 sm:px-3 py-1 rounded-full sm:rounded-xl border border-sky-200 shrink-0">
+        <span class="text-[10.5px] sm:text-xs font-bold text-sky-950 max-w-[84px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
       </div>
     `;
   }
 
+  const isMobile = window.innerWidth <= 640;
+
   // Keep unified brand name "حالات" with college context
   if (navbarBrandTitle) {
-    const isMobile = window.innerWidth <= 640;
     if (user.role === 'SUPER_ADMIN') {
       navbarBrandTitle.textContent = isMobile ? 'حالات' : 'حالات • الإدارة المركزية';
     } else if (user.collegeName) {
@@ -2059,13 +2144,13 @@ function renderApp() {
     case 'SUPER_ADMIN':
       // Super Admin dashboard moved exclusively to the private encrypted Owner Vault
       setCurrentSession(null);
-      viewLogin?.classList.remove('hidden');
+      window.location.replace('auth-portal.html');
       break;
 
     case 'COLLEGE_ADMIN':
       if (roleBadge) {
-        roleBadge.textContent = '🏛️ عمادة الكلية (الأدمن)';
-        roleBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-teal-100 text-teal-900 border border-teal-300';
+        roleBadge.textContent = isMobile ? '🏛️ العمادة' : '🏛️ عمادة الكلية (الأدمن)';
+        roleBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] sm:text-[11px] font-bold bg-teal-100 text-teal-900 border border-teal-300 whitespace-nowrap leading-tight w-fit';
       }
       if (topCollegeName) {
         topCollegeName.innerHTML = `<span class="text-teal-800 font-bold">${user.collegeName}</span>`;
@@ -2076,8 +2161,8 @@ function renderApp() {
 
     case 'INSTRUCTOR':
       if (roleBadge) {
-        roleBadge.textContent = '👨‍🏫 الكادر التدريسي والمشرفين';
-        roleBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300';
+        roleBadge.textContent = isMobile ? '👨‍🏫 الكادر التدريسي' : '👨‍🏫 الكادر التدريسي والمشرفين';
+        roleBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] sm:text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300 whitespace-nowrap leading-tight w-fit';
       }
       if (topCollegeName) {
         topCollegeName.innerHTML = `<span class="text-slate-700 font-bold">${user.collegeName}</span> • <span class="text-teal-700 font-semibold">${user.department || ''}</span>`;
@@ -2088,8 +2173,10 @@ function renderApp() {
 
     case 'STUDENT':
       if (roleBadge) {
-        roleBadge.textContent = `🎓 طالب المرحلة ${user.stage === '5th' ? 'الخامسة BDS' : 'الرابعة BDS'}`;
-        roleBadge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-300';
+        roleBadge.textContent = isMobile
+          ? `🎓 المرحلة ${user.stage === '5th' ? 'الخامسة' : 'الرابعة'}`
+          : `🎓 طالب المرحلة ${user.stage === '5th' ? 'الخامسة BDS' : 'الرابعة BDS'}`;
+        roleBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] sm:text-[11px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-300 whitespace-nowrap leading-tight w-fit';
       }
       if (topCollegeName) {
         topCollegeName.innerHTML = `<span class="text-slate-700 font-bold">${user.collegeName}</span> • <span class="text-indigo-700 font-bold">${user.group || ''}</span>`;
@@ -2685,15 +2772,25 @@ function renderCollegeInstructors() {
         <td data-label="الحالة" class="p-3 text-center whitespace-nowrap min-w-[80px]">
           <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">نشط</span>
         </td>
-        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[100px]">
-          <button 
-            type="button"
-            onclick="deleteInstructor('${inst.id}')" 
-            class="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-            title="حذف التدريسي نهائياً"
-          >
-            <span>🗑️</span><span>حذف التدريسي</span>
-          </button>
+        <td data-label="الإجراءات" class="p-3 text-center whitespace-nowrap min-w-[165px]">
+          <div class="inline-flex items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onclick="sendInstructorWhatsAppById('${inst.id}')"
+              class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer"
+              title="إرسال بيانات الدخول والروابط عبر واتساب"
+            >
+              <span>📲</span><span>واتساب</span>
+            </button>
+            <button 
+              type="button"
+              onclick="deleteInstructor('${inst.id}')" 
+              class="px-3 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1 transition-all cursor-pointer"
+              title="حذف التدريسي نهائياً"
+            >
+              <span>🗑️</span><span>حذف</span>
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -2752,10 +2849,23 @@ function renderCollegeEvaluations() {
 
 // College Modals
 function openAddInstructorModal() {
+  const user = getCurrentSession();
   const pwdInput = document.getElementById('new-inst-password');
   if (pwdInput) {
-    pwdInput.value = generateUniquePassword();
+    pwdInput.value = generateHard6CharPassword();
   }
+  const userInput = document.getElementById('new-inst-username');
+  if (userInput) {
+    userInput.dataset.manualEdit = '0';
+    const colSlug = transliterateArabicToEnglishSlug(user?.collegeName || user?.collegeCode || '', 'college');
+    userInput.value = `dr.${colSlug}`;
+  }
+  const nameInput = document.getElementById('new-inst-name');
+  if (nameInput) nameInput.value = '';
+  const emailInput = document.getElementById('new-inst-email');
+  if (emailInput) emailInput.value = '';
+  const phoneInput = document.getElementById('new-inst-phone');
+  if (phoneInput) phoneInput.value = '';
   const nfcInput = document.getElementById('new-inst-nfc-uid');
   if (nfcInput) nfcInput.value = '';
   document.getElementById('modal-add-instructor')?.classList.remove('hidden');
@@ -2784,6 +2894,7 @@ function handleCreateInstructorSubmit(event) {
   const department = document.getElementById('new-inst-dept').value;
   const stage = document.getElementById('new-inst-stage')?.value || 'ALL';
   const emailInput = document.getElementById('new-inst-email')?.value.trim();
+  const phone = (document.getElementById('new-inst-phone')?.value || '').trim();
   const username = document.getElementById('new-inst-username').value.trim().toLowerCase();
   const password = document.getElementById('new-inst-password').value.trim();
   const collegeDomain = (user.collegeCode || 'college').toLowerCase();
@@ -2829,6 +2940,7 @@ function handleCreateInstructorSubmit(event) {
     username,
     password,
     email,
+    phone,
     nfcUid: nfcUid || '',
     role: 'INSTRUCTOR',
     status: 'Active',
@@ -2854,7 +2966,21 @@ function handleCreateInstructorSubmit(event) {
   closeAddInstructorModal();
   renderCollegeAdminDashboard();
   unlockBtn();
-  alert(`تمت إضافة التدريسي (${name}) بنجاح!\nالمرحلة: ${stage === '5th' ? 'الخامسة' : (stage === '4th' ? 'الرابعة' : 'كافة المراحل')}\nالبريد: ${email}\nاسم المستخدم: ${username}`);
+
+  if (typeof window.halatShowToast === 'function') {
+    window.halatShowToast(`✅ تمت إضافة التدريسي (${name}) وفتح واتساب لإرسال البيانات والروابط!`);
+  }
+  if (phone) {
+    openHalatWhatsAppCredentials({
+      phone,
+      recipientName: name,
+      roleTitle: title || 'تدريسي / مشرف سريري',
+      collegeName: user.collegeName || 'كلية طب الأسنان',
+      email,
+      username,
+      password
+    });
+  }
 }
 
 function openAddStudentModal() {
@@ -3321,27 +3447,27 @@ function renderInstructorDashboard() {
       casesTbody.innerHTML = myCases.map(item => {
         const isPending = item.status === 'Pending';
         return `
-          <tr class="hover:bg-slate-50/90 transition-colors">
-            <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-200/80 whitespace-nowrap">
+          <tr class="group hover:bg-slate-50/90 transition-colors">
+            <td class="px-3 py-2.5 sticky right-0 bg-white group-hover:bg-slate-50 z-10 border-b border-l border-slate-200/80 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.06)] whitespace-nowrap align-middle">
               <strong class="font-extrabold text-slate-900 block text-xs">${escapeCaseEvalHtml(item.studentName)}</strong>
               <span class="text-[10.5px] text-teal-700 font-semibold">${item.stage === '5th' ? 'المرحلة الخامسة' : 'المرحلة الرابعة'}</span>
             </td>
-            <td class="p-2.5 whitespace-nowrap">
+            <td class="px-3 py-2.5 border-b border-slate-100 whitespace-nowrap align-middle">
               <span class="font-bold text-slate-800 block text-xs">${escapeCaseEvalHtml(item.type || 'Case Sheet')}</span>
               <span class="text-[10.5px] text-slate-500">${escapeCaseEvalHtml(item.patientName || '')}</span>
             </td>
-            <td class="p-2.5 text-center text-slate-500 font-latin text-[11px] whitespace-nowrap">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
-            <td class="p-2.5 text-center whitespace-nowrap">
-              <span class="px-2.5 py-1 rounded-lg text-[11px] font-black font-latin ${isPending ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+            <td class="px-2.5 py-2.5 text-center text-slate-500 font-latin text-[11px] border-b border-slate-100 whitespace-nowrap align-middle">${new Date(item.createdAt).toLocaleDateString('ar-EG')}</td>
+            <td class="px-2.5 py-2.5 text-center border-b border-slate-100 whitespace-nowrap align-middle">
+              <span dir="ltr" class="inline-block px-2.5 py-1 rounded-lg text-[11px] font-black font-latin ${isPending ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
                 ${isPending ? 'قيد التقييم' : item.assignedMark + ' / 10'}
               </span>
             </td>
-            <td class="p-2.5 text-center whitespace-nowrap">
+            <td class="px-2.5 py-2.5 text-center border-b border-slate-100 whitespace-nowrap align-middle">
               <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${isPending ? 'bg-amber-50 text-amber-800' : (item.forwardedToDean ? 'bg-emerald-100 text-emerald-800' : 'bg-teal-50 text-teal-800')}">
                 ${isPending ? 'بانتظار التقييم' : (item.forwardedToDean ? 'مرفوعة للعمادة' : 'مقيّمة')}
               </span>
             </td>
-            <td class="p-2.5 text-center whitespace-nowrap">
+            <td class="px-2.5 py-2.5 text-center border-b border-slate-100 whitespace-nowrap align-middle">
               <div class="inline-flex items-center justify-center gap-1.5">
                 <button
                   type="button"
@@ -3431,22 +3557,21 @@ function renderInstructorStudentsGradebook() {
 
   if (thead) {
     const caseThs = Array.from({ length: maxCaseCols }, (_, idx) =>
-      `<th class="p-2.5 whitespace-nowrap text-center bg-teal-50/60 text-teal-900 border-l border-slate-200/70">كيس شيت ${idx + 1}</th>`
+      `<th class="px-3 py-2.5 whitespace-nowrap text-center bg-teal-50/70 text-teal-900 border-b border-l border-slate-200/80 min-w-[92px]">كيس شيت ${idx + 1}</th>`
     ).join('');
 
     thead.innerHTML = `
       <tr>
-        <th class="p-2.5 whitespace-nowrap text-center text-slate-500">#</th>
-        <th class="p-2.5 whitespace-nowrap sticky right-0 bg-slate-50 z-10 border-l border-slate-200 min-w-[135px]">اسم الطالب</th>
-        <th class="p-2.5 whitespace-nowrap text-center">المرحلة</th>
-        <th class="p-2.5 whitespace-nowrap text-center border-l border-slate-200">الكروب</th>
+        <th class="px-3 py-2.5 whitespace-nowrap sticky right-0 bg-slate-50 z-10 border-b border-l border-slate-200 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)] min-w-[130px] max-w-[165px]">اسم الطالب</th>
+        <th class="px-2.5 py-2.5 whitespace-nowrap text-center border-b border-slate-200 min-w-[68px]">المرحلة</th>
+        <th class="px-2.5 py-2.5 whitespace-nowrap text-center border-b border-l border-slate-200 min-w-[60px]">الكروب</th>
         ${caseThs}
-        <th class="p-2.5 whitespace-nowrap text-center bg-emerald-50/70 text-emerald-900">المعدل السريري</th>
+        <th class="px-3 py-2.5 whitespace-nowrap text-center bg-emerald-50/70 text-emerald-900 border-b border-slate-200 min-w-[96px]">المعدل السريري</th>
       </tr>
     `;
   }
 
-  const totalCols = 5 + maxCaseCols;
+  const totalCols = 4 + maxCaseCols;
   if (filteredStudents.length === 0) {
     tbody.innerHTML = `<tr><td colspan="${totalCols}" class="text-center p-8 text-slate-400 font-semibold">لا يوجد طلبة مطابقون حالياً.</td></tr>`;
     return;
@@ -3458,18 +3583,19 @@ function renderInstructorStudentsGradebook() {
     const caseTds = Array.from({ length: maxCaseCols }, (_, idx) => {
       const c = stuCases[idx];
       if (!c) {
-        return `<td class="p-2.5 text-center text-slate-300 font-bold border-l border-slate-100 whitespace-nowrap">—</td>`;
+        return `<td class="px-2.5 py-2.5 text-center text-slate-300 font-bold border-b border-l border-slate-100 whitespace-nowrap align-middle">—</td>`;
       }
       const isPending = c.status === 'Pending' || c.assignedMark === undefined || c.assignedMark === null || c.assignedMark === 'Pending' || c.assignedMark === '';
       if (!isPending && !isNaN(parseFloat(c.assignedMark))) {
         gradedMarks.push(parseFloat(c.assignedMark));
       }
       return `
-        <td class="p-2 text-center border-l border-slate-100 whitespace-nowrap">
+        <td class="px-2 py-2 text-center border-b border-l border-slate-100 whitespace-nowrap align-middle">
           <button
             type="button"
             onclick="openCaseEvaluationSheetModal('${c.id}')"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-black font-latin cursor-pointer transition-all ${isPending ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'}"
+            ${isPending ? '' : 'dir="ltr"'}
+            class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-[11px] font-black font-latin cursor-pointer transition-all ${isPending ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'}"
             title="${escapeCaseEvalHtml((c.type || 'Case Sheet') + (c.patientName ? ' — ' + c.patientName : ''))}"
           >
             ${isPending ? 'قيد التقييم' : `${escapeCaseEvalHtml(c.assignedMark)} / 10`}
@@ -3479,25 +3605,27 @@ function renderInstructorStudentsGradebook() {
     }).join('');
 
     const avgBadge = gradedMarks.length > 0
-      ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-latin font-black text-[11px]">${(gradedMarks.reduce((a, b) => a + b, 0) / gradedMarks.length).toFixed(1)} / 10</span>`
+      ? `<span dir="ltr" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-latin font-black text-[11px]">${(gradedMarks.reduce((a, b) => a + b, 0) / gradedMarks.length).toFixed(1)} / 10</span>`
       : `<span class="text-slate-300 font-bold">—</span>`;
 
     return `
-      <tr class="hover:bg-slate-50/90 transition-colors">
-        <td class="p-2.5 text-center text-slate-400 font-latin font-bold text-[11px]">${rowIdx + 1}</td>
-        <td class="p-2.5 sticky right-0 bg-white z-10 border-l border-slate-200/80 whitespace-nowrap">
-          <strong class="font-extrabold text-slate-900 block text-xs">${escapeCaseEvalHtml(s.name)}</strong>
+      <tr class="group hover:bg-slate-50/90 transition-colors">
+        <td class="px-3 py-2.5 sticky right-0 bg-white group-hover:bg-slate-50 z-10 border-b border-l border-slate-200/80 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.06)] whitespace-nowrap align-middle max-w-[165px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10.5px] font-latin font-bold text-slate-400 w-4 shrink-0 text-center">${rowIdx + 1}</span>
+            <strong class="font-extrabold text-slate-900 text-xs truncate" title="${escapeCaseEvalHtml(s.name)}">${escapeCaseEvalHtml(s.name)}</strong>
+          </div>
         </td>
-        <td class="p-2.5 text-center whitespace-nowrap">
-          <span class="px-2 py-0.5 rounded-md text-[10.5px] font-extrabold ${s.stage === '5th' ? 'bg-sky-50 text-sky-800 border border-sky-200' : 'bg-teal-50 text-teal-800 border border-teal-200'}">
+        <td class="px-2.5 py-2.5 text-center border-b border-slate-100 whitespace-nowrap align-middle">
+          <span class="inline-block px-2 py-0.5 rounded-md text-[10.5px] font-extrabold ${s.stage === '5th' ? 'bg-sky-50 text-sky-800 border border-sky-200' : 'bg-teal-50 text-teal-800 border border-teal-200'}">
             ${s.stage === '5th' ? 'خامسة' : 'رابعة'}
           </span>
         </td>
-        <td class="p-2.5 text-center border-l border-slate-200 whitespace-nowrap">
-          <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-800 font-latin font-black text-[11px]">${escapeCaseEvalHtml(s.group || 'A')}</span>
+        <td class="px-2.5 py-2.5 text-center border-b border-l border-slate-200/80 whitespace-nowrap align-middle">
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-800 font-latin font-black text-[11px]">${escapeCaseEvalHtml(s.group || 'A')}</span>
         </td>
         ${caseTds}
-        <td class="p-2.5 text-center whitespace-nowrap bg-emerald-50/30">${avgBadge}</td>
+        <td class="px-2.5 py-2.5 text-center border-b border-slate-100 whitespace-nowrap bg-emerald-50/30 align-middle">${avgBadge}</td>
       </tr>
     `;
   }).join('');
