@@ -2117,12 +2117,21 @@ function renderApp() {
     return;
   }
 
-  // Populate Header Profile Pill (Logout is exclusively inside Settings ⚙️ menu)
+  // Populate Header Profile Pill + Direct Visible Logout Button
   if (authBox) {
     authBox.innerHTML = `
-      <div class="flex items-center gap-1.5 bg-sky-50 px-2 sm:px-3 py-1 rounded-full sm:rounded-xl border border-sky-200 shrink-0">
-        <span class="text-[10.5px] sm:text-xs font-bold text-sky-950 max-w-[84px] sm:max-w-xs truncate" title="${user.name}">${user.name}</span>
+      <div class="hidden sm:flex items-center gap-1.5 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200 shrink-0">
+        <span class="text-xs font-bold text-sky-950 max-w-xs truncate" title="${user.name}">${user.name}</span>
       </div>
+      <button
+        type="button"
+        onclick="handleLogout()"
+        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-[11px] sm:text-xs font-extrabold transition-all active:scale-95 cursor-pointer shrink-0 shadow-2xs"
+        title="تسجيل الخروج من الحساب"
+      >
+        <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>خروج</span>
+      </button>
     `;
   }
 
