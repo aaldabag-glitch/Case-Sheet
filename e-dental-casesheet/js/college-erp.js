@@ -6873,52 +6873,13 @@ async function handleDeanForgotPasswordSendOtp(isResend = false) {
     }
   }
 
-  // Support SuperAdmin if matching
-  if (!matchedCollege && db.superAdmin && (
-    (db.superAdmin.email && db.superAdmin.email.toLowerCase() === cleanInput) ||
-    (db.superAdmin.username && db.superAdmin.username.toLowerCase() === cleanInput)
-  )) {
-    matchedCollege = {
-      id: db.superAdmin.id,
-      isSuperAdmin: true,
-      name: 'الإدارة المركزية العامة',
-      deanName: db.superAdmin.name,
-      email: db.superAdmin.email,
-      phone: '',
-      adminUsername: db.superAdmin.username,
-      adminPassword: db.superAdmin.password
-    };
-  }
-
-  // If there's 1 active college and user entered an email
-  if (!matchedCollege && (db.colleges || []).length === 1 && cleanInput.includes('@')) {
-    matchedCollege = db.colleges[0];
-    if (!matchedCollege.email) matchedCollege.email = cleanInput;
-  }
-
-  let targetEmail = matchedCollege ? (matchedCollege.email || cleanInput) : cleanInput;
-  if (!targetEmail.includes('@')) {
-    showForgotStatus('⚠️ لم يتم العثور على كلية مسجلة بهذا الاسم. يرجى إدخال البريد الإلكتروني (Gmail) لعميد الكلية.', 'error');
+  // Strict match required: NEVER allow unknown emails or Super Admin recovery from public portal
+  if (!matchedCollege || !matchedCollege.email || !matchedCollege.email.includes('@')) {
+    showForgotStatus('⚠️ لم يتم العثور على كلية مسجلة بهذا الاسم أو البريد الإلكتروني الرسمي.', 'error');
     return;
   }
 
-  // If still not matched, bind to the first available college or create record for testing
-  if (!matchedCollege) {
-    if ((db.colleges || []).length > 0) {
-      matchedCollege = db.colleges[0];
-      matchedCollege.email = targetEmail;
-    } else {
-      matchedCollege = {
-        id: 'col_dean_' + Date.now(),
-        name: 'كلية طب الأسنان',
-        deanName: 'سيادة عميد الكلية',
-        email: targetEmail,
-        phone: '',
-        adminUsername: targetEmail.split('@')[0],
-        adminPassword: ''
-      };
-    }
-  }
+  let targetEmail = matchedCollege.email.trim().toLowerCase();
 
   // Generate 6-digit cryptographic-safe OTP
   const otpCode = Math.floor(100000 + Math.random() * 900000).toString();

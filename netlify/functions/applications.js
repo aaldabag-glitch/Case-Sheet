@@ -4,7 +4,45 @@ const path = require('path');
 const nodemailer = require('nodemailer');
 
 const SMTP_USER = process.env.SMTP_USER || 'aaldabag@gmail.com';
-const SMTP_PASS = process.env.SMTP_PASS || 'hsswsofnsnkuafcv';
+const SMTP_PASS = process.env.SMTP_PASS || '';
+
+const ALLOWED_ORIGINS = new Set([
+  'https://halatdental.com',
+  'https://www.halatdental.com',
+  'https://dental-casesheet-erp.netlify.app',
+  'capacitor://localhost',
+  'http://localhost',
+  'https://localhost'
+]);
+
+const writeHitsByIp = new Map();
+const WRITE_WINDOW_MS = 60 * 1000;
+const MAX_WRITES_PER_MIN = 80;
+
+function checkWriteRate(event) {
+  const ip =
+    event.headers?.['x-nf-client-connection-ip'] ||
+    event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
+    'unknown';
+  const now = Date.now();
+  const arr = (writeHitsByIp.get(ip) || []).filter(ts => now - ts < WRITE_WINDOW_MS);
+  if (arr.length >= MAX_WRITES_PER_MIN) {
+    writeHitsByIp.set(ip, arr);
+    return false;
+  }
+  arr.push(now);
+  writeHitsByIp.set(ip, arr);
+  return true;
+}
+
+function resolveCorsOrigin(event) {
+  const origin = event.headers?.origin || event.headers?.Origin || '';
+  if (!origin) return 'https://halatdental.com';
+  if (ALLOWED_ORIGINS.has(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin)) {
+    return origin;
+  }
+  return 'https://halatdental.com';
+}
 
 function getLocalFilePath(blobKey) {
   return path.join(__dirname, `${blobKey}_cache.json`);
@@ -35,8 +73,8 @@ function writeLocalApplications(apps, blobKey) {
 function getAppStore() {
   return getStore({
     name: 'dental_data',
-    siteID: process.env.NETLIFY_SITE_ID || '8a4f11a2-8e8a-43d6-a0e4-8a6169dde16b',
-    token: process.env.NETLIFY_AUTH_TOKEN || 'nfc_YRgWico8i5hogE7F87r55rhU1ijyrivY084b',
+    siteID: process.env.HALAT_MAIN_SITE_ID || process.env.NETLIFY_SITE_ID || '8a4f11a2-8e8a-43d6-a0e4-8a6169dde16b',
+    token: process.env.HALAT_BLOBS_TOKEN || process.env.NETLIFY_AUTH_TOKEN || '',
     consistency: 'strong'
   });
 }
@@ -317,14 +355,33 @@ async function notifySelectedCollegeNewStudentApp(app) {
 
 exports.handler = async function (event, context) {
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': resolveCorsOrigin(event),
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Cache-Control': 'no-store, no-cache, must-revalidate'
+    'Vary': 'Origin',
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    'X-Content-Type-Options': 'nosniff'
   };
 
   if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers, body: '' };
+    return { statusCode: 204, headers, body: '' };
+  }
+
+  if ((event.httpMethod === 'POST' || event.httpMethod === 'DELETE') && !checkWriteRate(event)) {
+    return {
+      statusCode: 429,
+      headers: { ...headers, 'Retry-After': '60' },
+      body: JSON.stringify({ success: false, error: 'تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار دقيقة واحدة.' })
+    };
+  }
+
+  if (event.body && event.body.length > 524288) {
+    return {
+      statusCode: 413,
+      headers,
+      body: JSON.stringify({ success: false, error: 'حجم البيانات يتجاوز الحد المسموح به.' })
+    };
   }
 
   try {
@@ -444,12 +501,10 @@ exports.handler = async function (event, context) {
       if (!Array.isArray(currentItems)) currentItems = [];
 
       if (action === 'clear_all' || action === 'clear_students' || action === 'clear_colleges') {
-        currentItems = [];
-        await setCloudApplications([], blobKey);
         return {
-          statusCode: 200,
+          statusCode: 403,
           headers,
-          body: JSON.stringify({ success: true, message: 'All items cleared successfully', type: blobKey, items: [], colleges: [], applications: [] })
+          body: JSON.stringify({ success: false, error: 'عملية المسح الجماعي محظورة أمنياً.' })
         };
       }
 
@@ -577,7 +632,7 @@ exports.handler = async function (event, context) {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ success: false, error: err.message })
+      body: JSON.stringify({ success: false, error: 'حدث خطأ داخلي مؤقت، يرجى المحاولة بعد قليل.' })
     };
   }
 };

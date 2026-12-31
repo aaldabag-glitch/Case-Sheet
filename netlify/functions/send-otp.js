@@ -1,22 +1,75 @@
 const nodemailer = require('nodemailer');
 
 const SMTP_USER = process.env.SMTP_USER || 'aaldabag@gmail.com';
-const SMTP_PASS = process.env.SMTP_PASS || 'hsswsofnsnkuafcv';
+const SMTP_PASS = process.env.SMTP_PASS || '';
+
+const ALLOWED_ORIGINS = new Set([
+  'https://halatdental.com',
+  'https://www.halatdental.com',
+  'https://dental-casesheet-erp.netlify.app',
+  'capacitor://localhost',
+  'http://localhost',
+  'https://localhost'
+]);
+
+const ipHits = new Map();
+const emailHits = new Map();
+const RATE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_PER_IP = 6;
+const MAX_PER_EMAIL = 4;
+
+function checkRateLimit(store, key, limit) {
+  const now = Date.now();
+  const arr = (store.get(key) || []).filter(ts => now - ts < RATE_WINDOW_MS);
+  if (arr.length >= limit) {
+    store.set(key, arr);
+    return false;
+  }
+  arr.push(now);
+  store.set(key, arr);
+  return true;
+}
+
+function getClientIp(event) {
+  return (
+    event.headers?.['x-nf-client-connection-ip'] ||
+    event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
+    'unknown'
+  );
+}
+
+function escHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolveCorsOrigin(event) {
+  const origin = event.headers?.origin || event.headers?.Origin || '';
+  if (!origin) return 'https://halatdental.com';
+  if (ALLOWED_ORIGINS.has(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin)) {
+    return origin;
+  }
+  return 'https://halatdental.com';
+}
 
 exports.handler = async function (event, context) {
-  // CORS Headers
+  // Strict Origin-Checked CORS & Security Headers
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': resolveCorsOrigin(event),
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS'
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    'X-Content-Type-Options': 'nosniff'
   };
 
   if (event.httpMethod === 'OPTIONS') {
-    return {
-      statusCode: 200,
-      headers,
-      body: ''
-    };
+    return { statusCode: 204, headers, body: '' };
   }
 
   if (event.httpMethod !== 'POST') {
@@ -27,18 +80,46 @@ exports.handler = async function (event, context) {
     };
   }
 
+  if (!SMTP_PASS) {
+    return {
+      statusCode: 503,
+      headers,
+      body: JSON.stringify({ success: false, error: 'خدمة البريد غير مفعلة حالياً.' })
+    };
+  }
+
   try {
+    if ((event.body || '').length > 16384) {
+      return { statusCode: 413, headers, body: JSON.stringify({ success: false, error: 'حجم الطلب غير مسموح به.' }) };
+    }
+
     const payload = JSON.parse(event.body || '{}');
-    const { email, otp, collegeName, deanName, phone } = payload;
+    const rawEmail = String(payload.email || '').trim().toLowerCase();
+    const rawOtp = String(payload.otp || '').trim();
     const isAccountApproved = payload.type === 'account_approved' || payload.action === 'account_approved';
 
-    if (!email || (!otp && !isAccountApproved)) {
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) || (!rawOtp && !isAccountApproved)) {
       return {
         statusCode: 400,
         headers,
-        body: JSON.stringify({ success: false, error: 'البريد الإلكتروني ورمز التحقق مطلوبان' })
+        body: JSON.stringify({ success: false, error: 'البريد الإلكتروني الصحيح ورمز التحقق مطلوبان' })
       };
     }
+
+    const clientIp = getClientIp(event);
+    if (!checkRateLimit(ipHits, clientIp, MAX_PER_IP) || !checkRateLimit(emailHits, rawEmail, MAX_PER_EMAIL)) {
+      return {
+        statusCode: 429,
+        headers: { ...headers, 'Retry-After': '600' },
+        body: JSON.stringify({ success: false, error: 'تم تجاوز الحد المسموح من المحاولات. يرجى الانتظار 10 دقائق والمحاولة مجدداً.' })
+      };
+    }
+
+    const email = rawEmail;
+    const otp = escHtml(rawOtp.slice(0, 12));
+    const collegeName = escHtml((payload.collegeName || '').slice(0, 140));
+    const deanName = escHtml((payload.deanName || '').slice(0, 120));
+    const phone = escHtml((payload.phone || '').slice(0, 32));
 
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
@@ -51,7 +132,7 @@ exports.handler = async function (event, context) {
     });
 
     const safeCollege = collegeName || 'كلية طب الأسنان';
-    const safeDean = deanName || payload.fullName || payload.username || 'مستخدم حالات';
+    const safeDean = deanName || escHtml(payload.fullName || payload.username || 'مستخدم حالات');
     const safePhone = phone || 'غير محدد';
     const isForgotPassword = payload.type === 'forgot_password' || payload.action === 'forgot_password';
     const isAccountSignup = payload.type === 'account_signup' || payload.action === 'account_signup';
@@ -59,8 +140,8 @@ exports.handler = async function (event, context) {
     let mailOptions;
 
     if (isAccountApproved) {
-      const approvedUser = payload.username || '';
-      const applicantName = payload.studentName || payload.fullName || 'مستخدم حالات';
+      const approvedUser = escHtml((payload.username || '').slice(0, 80));
+      const applicantName = escHtml((payload.studentName || payload.fullName || 'مستخدم حالات').slice(0, 120));
       const roleLabel = payload.role === 'INSTRUCTOR' ? 'تدريسي / مشرف سريري' : 'طالب طب أسنان';
       mailOptions = {
         from: `"حالات طب الأسنان • ${safeCollege}" <${SMTP_USER}>`,
@@ -352,7 +433,7 @@ exports.handler = async function (event, context) {
       headers,
       body: JSON.stringify({
         success: false,
-        error: 'حدث خطأ أثناء إرسال البريد الإلكتروني: ' + err.message
+        error: 'تعذر إرسال البريد الإلكتروني مؤقتاً، يرجى المحاولة بعد قليل.'
       })
     };
   }
